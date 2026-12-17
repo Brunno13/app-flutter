@@ -14,7 +14,7 @@ dart --version
 
 echo
 echo '===== PUB GET ====='
-flutter pub get
+flutter pub get --enforce-lockfile
 
 echo
 echo '===== FORMAT ====='
@@ -27,6 +27,10 @@ dart run tool/configure_app.dart --check
 echo
 echo '===== ARCHITECTURE ====='
 dart run tool/check_architecture.dart
+
+echo
+echo '===== GENERATED CODE ====='
+bash scripts/check_generated_code.sh
 
 echo
 echo '===== ANALYZE ====='

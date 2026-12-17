@@ -163,13 +163,25 @@ no SDK aprovado. O [script de qualidade](scripts/quality_flutter.sh) executa
 os comandos abaixo após conferir as versões.
 
 ```bash
-flutter pub get
+flutter pub get --enforce-lockfile
 dart format --output=none --set-exit-if-changed lib test tool
 dart run tool/configure_app.dart --check
 dart run tool/check_architecture.dart
+bash scripts/check_generated_code.sh
 flutter analyze
 flutter test
 ```
+
+Na validação, exija o lockfile versionado desde a primeira resolução. Se houver
+divergência, investigue a causa. Reserve a resolução sem `--enforce-lockfile`
+para atualizações intencionais e autorizadas, com revisão do diff de dependências.
+
+O mesmo script de geração atende macOS, Linux e Windows com Git Bash.
+A validação local passou no macOS. Windows e Woodpecker ainda aguardam
+homologação. Em diretório temporário, o script executa
+`flutter pub get --offline --enforce-lockfile` e realiza uma geração limpa de
+código. Compara os arquivos de `lib` e `test` com os do checkout local.
+Arquivos ausentes, extras ou com conteúdo diferente fazem o gate falhar.
 
 Os 44 testes são a referência histórica. Preserve a cobertura de comportamento.
 Inclua testes de unidade, widgets, integração e plataformas conforme o risco.
@@ -180,8 +192,8 @@ Não reduza escopo, thresholds ou amplie suppressions apenas para obter sucesso.
 
 Em entregas documentais, confira fatos, links, privacidade, Markdown e diff.
 A CI obrigatória da PR continua aplicável. Distinga resultados locais, evidência
-histórica e CI atual. Validação de drift dos gerados, cobertura, scanners, E2E
-e pipelines de release ainda são planejados.
+histórica e CI atual.
+Cobertura, scanners, E2E e pipelines de release ainda são planejados.
 
 ## 9. Segurança e credenciais
 
