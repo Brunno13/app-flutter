@@ -42,11 +42,12 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] Configure Woodpecker quality checks for PRs and pushes to `main`.
 - [x] Require the Gitea quality context `ci/woodpecker/pr/test` for merges into `main`.
 - [x] Validate the complete **PASS → FAIL → PASS** cycle using an intentional ARCH001 violation and its removal (PR #5).
+- [x] AFT-17 — Document the development workflow and verify required CI, human approval and owner merge on PR #25.
+- [x] AFT-18 — Validate the macOS quality gate and run Android and iOS debug builds for both flavors with Flutter 3.47.6 and Dart 3.13.5. Windows results remain historical. The CI image was unchanged and the existing CI result for the same commit was reused.
 
 ### 🔜 Development and Quality
 
-- [ ] Validate the full review and merge process on a real change, then qualify SDK and development environment updates separately.
-- [ ] Check generated-code reproducibility and drift in CI.
+- [ ] Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
 - [ ] Measure business and authored code coverage before setting thresholds.
 - [ ] Introduce Gitleaks, Opengrep and Trivy in separate validated gates. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
 
@@ -132,6 +133,7 @@ Additional project infrastructure:
 ci/artifacts.env
 ci/docker/flutter-quality/Dockerfile
 scripts/quality_flutter.sh
+scripts/check_generated_code.sh
 tool/configure_app.dart
 tool/check_architecture.dart
 tool/architecture/architecture_checker.dart
@@ -350,21 +352,30 @@ Non-sensitive runtime endpoints/configuration may later use versioned environmen
 
 ### Dependencies and Code Generation
 
-Use the validated SDK before resolving dependencies. The Dart constraint in `pubspec.yaml` allows later versions. Review any `pubspec.lock` changes separately from routine development.
+Use the validated SDK before resolving dependencies. The Dart constraint in `pubspec.yaml` allows later versions. Validation starts with `flutter pub get --enforce-lockfile` so an inconsistent lockfile stops the quality script before formatting. Investigate failures before changing the resolution. For an intentional dependency update, resolve the approved changes separately, review the `pubspec.lock` diff and rerun strict validation.
+
+To regenerate the committed files after changing generator inputs, run
 
 ```bash
-flutter pub get
+flutter pub get --enforce-lockfile
 dart run build_runner build
 ```
 
-Generated MobX and Injectable files are committed. Regenerate when relevant generator inputs change (source, annotations, configuration or approved tool versions), using the validated SDK. Review generated diffs before committing.
+Review the generated MobX and Injectable diffs before committing.
 
-### Identity, Architecture, Formatting and Tests
+macOS, Linux and Windows (Git Bash) share the same generated-code check. It has passed locally on macOS. Windows and Woodpecker validation are pending.
+
+To check without rewriting your sources, run `flutter pub get --enforce-lockfile` first, then `bash scripts/check_generated_code.sh` from the repository root (Git Bash on Windows). The script copies `lib/`, `test/` and package configuration into a temporary directory, removes `*.g.dart` and `*.config.dart` there, runs `flutter pub get --offline --enforce-lockfile` and regenerates the code from scratch. It compares both directories byte for byte, including local edits. Missing, extra or changed outputs fail the check.
+
+To reproduce a failure in a disposable checkout, change `@lazySingleton` to `@singleton` in `lib/app/theme/theme_view_model.dart` without regenerating. Expect exit code 1 and a difference in `dependency_injection.config.dart`. Undo that annotation change and rerun the check to confirm `GENERATED_CODE_CHECK=PASS`.
+
+### Identity, Architecture, Generated Code, Formatting and Tests
 
 ```bash
 dart format --output=none --set-exit-if-changed lib test tool
 dart run tool/configure_app.dart --check
 dart run tool/check_architecture.dart
+bash scripts/check_generated_code.sh
 flutter analyze
 flutter test
 ```
@@ -406,6 +417,7 @@ The October 2026 baseline recorded **44 passing tests** across two groups. The s
 | Identity | `dart run tool/configure_app.dart --check` → `APP_IDENTITY_CHECK=PASS` | Blocking |
 | Architecture | `dart run tool/check_architecture.dart` → `ARCHITECTURE_CHECK=PASS` | Blocking |
 | Formatting | `dart format --output=none --set-exit-if-changed lib test tool` | Blocking |
+| Generated code | `bash scripts/check_generated_code.sh` → `GENERATED_CODE_CHECK=PASS` | Blocking in the quality script |
 | Analysis | `flutter analyze` | Blocking; 0 issues |
 | Tests | `flutter test` | Blocking; 44 PASS |
 | Combined | `bash scripts/quality_flutter.sh` → `FLUTTER_QUALITY_GATE=PASS` | Blocking in Woodpecker |
@@ -421,7 +433,6 @@ Pure domain and ViewModel tests for real features
 Repository integration with temporary ObjectBox stores
 Offline reactivity / watch() end-to-end across layers
 Business and authored coverage baselines (no arbitrary threshold)
-Generated-code drift validation
 Gitleaks / Opengrep / Trivy
 jscpd diagnostics / Android Lint
 Patrol Android and iOS E2E
@@ -434,7 +445,7 @@ Quality gates are added incrementally: measure findings, correct them, prove pos
 
 ## ⚙️ CI/CD
 
-Woodpecker runs quality checks for pull requests targeting `main`, pushes to `main` and qualifying manual runs. Gitea is the writable origin and GitHub is the public mirror. For each PR, verify **`ci/woodpecker/pr/test`** against the latest head commit. The protected `main` branch blocks direct and force pushes. The development process also requires independent review, one valid human approval and merge by the project owner. These governance controls are being qualified separately from the historical quality baseline.
+Woodpecker runs quality checks for pull requests targeting `main`, pushes to `main` and qualifying manual runs. Gitea is the writable origin and GitHub is the public mirror. For each PR, verify **`ci/woodpecker/pr/test`** against the latest head commit. The protected `main` branch blocks direct and force pushes. The development process also requires independent review, one valid human approval and merge by the project owner. PR #25 demonstrated the required CI check, human approval and owner merge.
 
 The [quality image](ci/docker/flutter-quality/Dockerfile) uses Ubuntu 24.04 and a pinned Flutter 3.47.6 revision with Dart 3.13.5. It runs [the quality script](scripts/quality_flutter.sh) without Android SDK/NDK, signing or publishing credentials. PR #5 demonstrated merge blocking and recovery with an intentional architecture violation and its removal (merge `ced1947`).
 
