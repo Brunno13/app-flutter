@@ -14,7 +14,19 @@ labels:
 depends_on:
   - security-wake-x86
 
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      partial: false
+      depth: 0
+
 steps:
+  - name: gitleaks
+    image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+    commands:
+      - sh scripts/check_secrets.sh
+
   - name: flutter-quality
     image: app-flutter-ci:3.47.6-v1
     pull: false

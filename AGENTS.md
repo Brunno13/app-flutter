@@ -204,7 +204,14 @@ Não reduza escopo, thresholds ou amplie suppressions apenas para obter sucesso.
 Em entregas documentais, confira fatos, links, privacidade, Markdown e diff.
 A CI obrigatória da PR continua aplicável. Distinga resultados locais, evidência
 histórica e CI atual.
-Scanners, E2E e pipelines de release ainda são planejados.
+O workflow de teste inclui o [Gitleaks 8.30.1](scripts/check_secrets.sh)
+antes do gate Flutter. Execute `sh scripts/check_secrets.sh` em clone completo.
+O gate verifica a árvore e os ancestrais de HEAD, sem diff externo ou textconv.
+Exige Git sem erros nem saída em stderr no preflight, diagnósticos informativos,
+resumo limpo e contagem positiva no histórico. Commits sem adições podem ficar
+fora da contagem. Preserve a confidencialidade da saída temporária e revise
+as regras e o formato dos logs ao atualizar o scanner. A homologação em CI
+da AFT-5 está pendente. Opengrep, Trivy, E2E e pipelines de release seguem planejados.
 
 ## 9. Segurança e credenciais
 
