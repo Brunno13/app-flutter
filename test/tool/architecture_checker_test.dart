@@ -78,6 +78,14 @@ export 'package:app_flutter/features/home/home.dart';
     expect(check().single.code, 'ARCH003');
   });
 
+  test('ARCH004 rejects conditional exports escaping lib from shared', () {
+    write(
+      'lib/shared/value.dart',
+      "export 'local.dart' if (dart.library.io) '../../outside.dart';",
+    );
+    expect(check().single.code, 'ARCH004');
+  });
+
   test('ARCH004 catches a relative path leaving lib/', () {
     write('lib/features/home/home.dart', "import '../../../outside.dart';");
 

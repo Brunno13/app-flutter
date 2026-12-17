@@ -1,0 +1,140 @@
+import 'dart:io';
+
+bool generated(String path) =>
+    ['.g.dart', '.config.dart', '.freezed.dart'].any(path.endsWith);
+
+// Current application behavior. Revisit this list when feature logic lands.
+const behavior = {
+  'lib/app/environment/app_environment.dart',
+  'lib/app/theme/theme_view_model.dart',
+};
+
+typedef Lines = ({int hit, int found});
+
+int? parseMinimum(List<String> args) {
+  if (args.isEmpty) return null;
+  if (args.length != 1 ||
+      !RegExp(r'^(?:[0-9]{1,2}|100)$').hasMatch(args.single)) {
+    throw const FormatException(
+      'Usage: dart run tool/check_coverage.dart [0-100]',
+    );
+  }
+  return int.parse(args.single);
+}
+
+String sourcePath(String value, String root) {
+  final path = value.replaceAll('\\', '/');
+  final prefix = "${root.replaceAll('\\', '/')}/";
+  final windows = RegExp(r'^[A-Za-z]:/').hasMatch(prefix);
+  if (path.startsWith(prefix) ||
+      (windows && path.toLowerCase().startsWith(prefix.toLowerCase()))) {
+    return path.substring(prefix.length);
+  }
+  return path.startsWith('./') ? path.substring(2) : path;
+}
+
+Map<String, Lines> readLcov(String input, String root) {
+  if (input.trim().isEmpty) throw const FormatException('Empty LCOV report');
+  final result = <String, Lines>{};
+  final entries = input
+      .replaceAll('\r\n', '\n')
+      .split(RegExp(r'^end_of_record$', multiLine: true));
+  if (entries.removeLast().trim().isNotEmpty) {
+    throw const FormatException('Unterminated LCOV record');
+  }
+  for (final entry in entries) {
+    final rows = entry.trim().split('\n');
+    if (!rows.first.startsWith('SF:')) {
+      throw const FormatException('Missing source path');
+    }
+    final path = sourcePath(rows.first.substring(3), root);
+    if (result.containsKey(path)) {
+      throw FormatException('Duplicate file: $path');
+    }
+    final numbers = <int>{};
+    var hit = 0;
+    for (final row in rows.skip(1)) {
+      if (row.startsWith('DA:')) {
+        final match = RegExp(r'^DA:([1-9]\d*),(\d+)$').firstMatch(row);
+        if (match == null || !numbers.add(int.parse(match[1]!))) {
+          throw FormatException('Invalid or duplicate line in $path: $row');
+        }
+        if (int.parse(match[2]!) > 0) hit++;
+      } else if (!row.startsWith('BRDA:') &&
+          !row.startsWith('LF:') &&
+          !row.startsWith('LH:')) {
+        throw FormatException('Unexpected LCOV row: $row');
+      }
+    }
+    if (rows.where((r) => r.startsWith('LF:')).singleOrNull !=
+            'LF:${numbers.length}' ||
+        rows.where((r) => r.startsWith('LH:')).singleOrNull != 'LH:$hit') {
+      throw FormatException('Inconsistent line totals: $path');
+    }
+    result[path] = (hit: hit, found: numbers.length);
+  }
+  return result;
+}
+
+Lines summarize(Map<String, Lines> records, Set<String> files) {
+  var hit = 0;
+  var found = 0;
+  for (final file in files) {
+    hit += records[file]?.hit ?? 0;
+    found += records[file]?.found ?? 0;
+  }
+  return (hit: hit, found: found);
+}
+
+String describe(Lines lines) => lines.found == 0
+    ? 'N/A'
+    : '${lines.hit}/${lines.found} (${(100 * lines.hit / lines.found).toStringAsFixed(2)}%)';
+
+void checkBehavior(Map<String, Lines> records, int? minimum) {
+  for (final file in behavior) {
+    if ((records[file]?.hit ?? 0) == 0) {
+      throw FormatException('Missing or untested behavior: $file');
+    }
+  }
+  final lines = summarize(records, behavior);
+  if (minimum != null && lines.hit * 100 < minimum * lines.found) {
+    throw FormatException('Behavior coverage below $minimum%');
+  }
+}
+
+void main(List<String> args) {
+  try {
+    final minimum = parseMinimum(args);
+    final sources = Directory('lib')
+        .listSync(recursive: true, followLinks: false)
+        .whereType<File>()
+        .map((f) => f.path.replaceAll('\\', '/'))
+        .where((path) => path.endsWith('.dart'))
+        .toSet();
+    final records = readLcov(
+      File('coverage/lcov.info').readAsStringSync(),
+      Directory.current.path,
+    );
+    final unexpected = records.keys.toSet().difference(sources);
+    if (unexpected.isNotEmpty) {
+      throw FormatException('Unknown sources: $unexpected');
+    }
+    final authored = sources.where((path) => !generated(path)).toSet();
+    stdout.writeln(
+      'Authored lines reported: ${describe(summarize(records, authored))}',
+    );
+    stdout.writeln(
+      'Application behavior: ${describe(summarize(records, behavior))}',
+    );
+    for (final file in authored.toList()..sort()) {
+      if ((records[file]?.found ?? 0) == 0) {
+        stdout.writeln('No line data: $file');
+      }
+    }
+    checkBehavior(records, minimum);
+    stdout.writeln('COVERAGE_CHECK=PASS');
+  } on Exception catch (error) {
+    stderr.writeln('COVERAGE_CHECK=FAIL: $error');
+    exitCode = 1;
+  }
+}

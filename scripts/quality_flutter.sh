@@ -38,7 +38,10 @@ flutter analyze
 
 echo
 echo '===== TEST ====='
-flutter test
+# Require this run to produce its own report.
+rm -f -- coverage/lcov.info
+flutter test --coverage
+dart run tool/check_coverage.dart
 
 echo
 echo 'FLUTTER_QUALITY_GATE=PASS'
