@@ -4,7 +4,7 @@ import 'package:mobx/mobx.dart';
 
 part 'theme_view_model.g.dart';
 
-@singleton
+@lazySingleton
 class ThemeViewModel = ThemeViewModelBase with _$ThemeViewModel;
 
 abstract class ThemeViewModelBase with Store {
