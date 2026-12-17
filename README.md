@@ -47,8 +47,9 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 
 ### 🔜 Development and Quality
 
-- [ ] Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
-- [ ] Measure business and authored code coverage before setting thresholds.
+- [x] AFT-3 — Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
+- [x] Measure reported authored lines and check coverage of the current environment and theme behavior locally.
+- [ ] Measure feature business logic before setting percentage thresholds.
 - [ ] Introduce Gitleaks, Opengrep and Trivy in separate validated gates. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
 
 ### 🔜 Application and API Quarkus Integration
@@ -363,7 +364,7 @@ dart run build_runner build
 
 Review the generated MobX and Injectable diffs before committing.
 
-macOS, Linux and Windows (Git Bash) share the same generated-code check. It has passed locally on macOS. Windows and Woodpecker validation are pending.
+macOS, Linux and Windows (Git Bash) share the same generated-code check. AFT-3 validated generation on macOS, Windows and Linux CI.
 
 To check without rewriting your sources, run `flutter pub get --enforce-lockfile` first, then `bash scripts/check_generated_code.sh` from the repository root (Git Bash on Windows). The script copies `lib/`, `test/` and package configuration into a temporary directory, removes `*.g.dart` and `*.config.dart` there, runs `flutter pub get --offline --enforce-lockfile` and regenerates the code from scratch. It compares both directories byte for byte, including local edits. Missing, extra or changed outputs fail the check.
 
@@ -377,7 +378,9 @@ dart run tool/configure_app.dart --check
 dart run tool/check_architecture.dart
 bash scripts/check_generated_code.sh
 flutter analyze
-flutter test
+rm -f -- coverage/lcov.info
+flutter test --coverage
+dart run tool/check_coverage.dart
 ```
 
 These are the same validation commands used by [`scripts/quality_flutter.sh`](scripts/quality_flutter.sh) in CI, after dependency resolution.
@@ -419,12 +422,22 @@ The October 2026 baseline recorded **44 passing tests** across two groups. The s
 | Formatting | `dart format --output=none --set-exit-if-changed lib test tool` | Blocking |
 | Generated code | `bash scripts/check_generated_code.sh` → `GENERATED_CODE_CHECK=PASS` | Blocking in the quality script |
 | Analysis | `flutter analyze` | Blocking; 0 issues |
-| Tests | `flutter test` | Blocking; 44 PASS |
+| Tests and coverage | `flutter test --coverage` and `dart run tool/check_coverage.dart` | Blocking for tests, report integrity and behavior presence |
 | Combined | `bash scripts/quality_flutter.sh` → `FLUTTER_QUALITY_GATE=PASS` | Blocking in Woodpecker |
 
 The architecture gate was validated with deliberate source violations that returned `ARCHITECTURE_CHECK=FAIL` and exit code `1`. The PR-required Woodpecker check was also validated with a real **PASS → FAIL → PASS** cycle: an intentional `ARCH001` violation blocked merge in Gitea, and its removal restored eligibility. The temporary probe is not present in the final `main` tree.
 
 The checker is a **source import/export boundary gate**; it is not a substitute for domain unit tests, integration tests, dependency scanning or end-to-end validation.
+
+### Line coverage
+
+Run `bash scripts/quality_flutter.sh` from the repository root on macOS, Linux or Windows (Git Bash). The script removes the previous LCOV file, runs the test suite once and checks the fresh report. Missing, empty or inconsistent line reports fail the gate. Flutter writes `coverage/lcov.info`. The [checker](tool/check_coverage.dart) validates Flutter line records and compares the report with all Dart files under `lib/`. Tests and tooling are outside the application scope. Generated MobX, Injectable and Freezed outputs (`*.g.dart`, `*.config.dart`, `*.freezed.dart`) are excluded from authored totals.
+
+The macOS baseline at `26c1fd5` used Flutter 3.47.6 and Dart 3.13.5. Two runs of the 44 original tests produced identical LCOV files. Raw coverage was 51/54 lines. Six of nine authored files appeared, with 37/37 reported lines hit. This 100% applies only to reported authored lines. Application-wide coverage remains unknown. The checker lists missing files separately because LCOV provides no executable line count for them. Here they were the entry point, bootstrap wiring and the export-only Home library.
+
+The initial behavior check requires at least one executed line in each of `AppEnvironment` (flavor validation) and `ThemeViewModel` (theme changes). Together they recorded 6/6 lines. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. There is no feature Domain/Data baseline yet. Branch coverage remains experimental.
+
+To test a candidate minimum locally, run `dart run tool/check_coverage.dart 90`. The optional decimal integer percentage (0–100) applies to combined behavior lines before rounding. In a disposable copy, change a hit in the environment record to zero and decrement its LH count. The example should fail at 5/6 and pass again after regenerating coverage. The shared script sets no percentage until representative features provide a baseline.
 
 ### Planned Additional Coverage
 
@@ -432,7 +445,7 @@ The checker is a **source import/export boundary gate**; it is not a substitute 
 Pure domain and ViewModel tests for real features
 Repository integration with temporary ObjectBox stores
 Offline reactivity / watch() end-to-end across layers
-Business and authored coverage baselines (no arbitrary threshold)
+Business coverage thresholds after real feature baselines
 Gitleaks / Opengrep / Trivy
 jscpd diagnostics / Android Lint
 Patrol Android and iOS E2E

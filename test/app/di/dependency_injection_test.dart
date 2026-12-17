@@ -1,10 +1,26 @@
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
+import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:app_flutter/app/theme/theme_view_model.dart';
 
 void main() {
+  test('keeps theme state isolated between environments', () async {
+    final staging = GetIt.asNewInstance();
+    final production = GetIt.asNewInstance();
+    addTearDown(() => staging.reset());
+    addTearDown(() => production.reset());
+    await configureDependencies(staging, environment: AppEnvironment.staging);
+    await configureDependencies(
+      production,
+      environment: AppEnvironment.production,
+    );
+    staging<ThemeViewModel>().setDarkMode(true);
+    expect(production<ThemeViewModel>().themeMode, ThemeMode.light);
+    expect(staging<ThemeViewModel>().themeMode, ThemeMode.dark);
+  });
+
   for (final environment in AppEnvironment.values) {
     test(
       'registers $environment in an isolated dependency container',

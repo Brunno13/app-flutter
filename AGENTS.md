@@ -169,7 +169,9 @@ dart run tool/configure_app.dart --check
 dart run tool/check_architecture.dart
 bash scripts/check_generated_code.sh
 flutter analyze
-flutter test
+rm -f -- coverage/lcov.info
+flutter test --coverage
+dart run tool/check_coverage.dart
 ```
 
 Na validação, exija o lockfile versionado desde a primeira resolução. Se houver
@@ -177,11 +179,20 @@ divergência, investigue a causa. Reserve a resolução sem `--enforce-lockfile`
 para atualizações intencionais e autorizadas, com revisão do diff de dependências.
 
 O mesmo script de geração atende macOS, Linux e Windows com Git Bash.
-A validação local passou no macOS. Windows e Woodpecker ainda aguardam
-homologação. Em diretório temporário, o script executa
+A AFT-3 homologou a geração no macOS, Windows e Woodpecker. Em diretório temporário, o script executa
 `flutter pub get --offline --enforce-lockfile` e realiza uma geração limpa de
 código. Compara os arquivos de `lib` e `test` com os do checkout local.
 Arquivos ausentes, extras ou com conteúdo diferente fazem o gate falhar.
+
+O script compartilhado remove o LCOV anterior e roda a suíte uma vez. O
+[verificador](tool/check_coverage.dart) exige um relatório de linhas válido e
+ao menos uma linha atingida em cada arquivo de `behavior` (ambiente e tema).
+O percentual autoral considera só as linhas informadas de `lib`, excluindo
+`*.g.dart`, `*.config.dart` e `*.freezed.dart`. Confira também a lista de
+arquivos sem dados. Mesmo 100% no relatório não comprova cobertura integral.
+Revise `behavior` e os testes ao adicionar regras de Domain, repositórios,
+mapeadores ou ViewModels. A cobertura de ramificações é experimental.
+Reserve limites percentuais obrigatórios para uma base representativa de negócio.
 
 Os 44 testes são a referência histórica. Preserve a cobertura de comportamento.
 Inclua testes de unidade, widgets, integração e plataformas conforme o risco.
@@ -193,7 +204,7 @@ Não reduza escopo, thresholds ou amplie suppressions apenas para obter sucesso.
 Em entregas documentais, confira fatos, links, privacidade, Markdown e diff.
 A CI obrigatória da PR continua aplicável. Distinga resultados locais, evidência
 histórica e CI atual.
-Cobertura, scanners, E2E e pipelines de release ainda são planejados.
+Scanners, E2E e pipelines de release ainda são planejados.
 
 ## 9. Segurança e credenciais
 
