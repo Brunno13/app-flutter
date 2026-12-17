@@ -1,11 +1,10 @@
 # 📱 App-Flutter
 
-Reusable Flutter base project for **Android and iOS**, designed for incremental adoption of **MVVM**, reactive UI, feature isolation, offline-first persistence, automated quality, and self-hosted CI/CD.
+App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. The Home screen and reactive light/dark theme run without a backend.
 
-This is a reusable **base app**, not a finished product. Product identity, native flavors, deep-link schemes, and artifact naming are centralized to keep future derived applications maintainable. The project follows the engineering conventions of [`app-kmp`](https://github.com/Brunno13/app-kmp) and [`app-react-native`](https://github.com/Brunno13/app-react-native) without copying their technology stacks.
+[**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend for future HTTP/OpenAPI integration, authentication, authorization, profiles and device sessions. The app has no network client or login flow yet. Each fork will be able to select its own endpoints and implement the backend contract through Data adapters.
 
-> **Validated foundation (October 2026):** Flutter **3.47.6** / Dart **3.13.5**; Android/iOS `production` and `staging` flavors; feature-first bootstrap; GetIt + Injectable; MobX light/dark theming; **ARCH000–ARCH009** architecture checks; **44 passing tests**; and mandatory Woodpecker quality checks for Gitea pull requests. **Not yet implemented:** ObjectBox, production networking/authentication, `go_router`, advanced security gates, E2E, and signed release pipelines.
-
+**Validated foundation (October 2026)** — Flutter **3.47.6** / Dart **3.13.5**, native flavors, feature-first MVVM, GetIt + Injectable, MobX, **ARCH000–ARCH009** and **44 passing tests** in the recorded baseline. See [AGENTS.md](AGENTS.md) for development and review rules.
 
 ---
 
@@ -16,9 +15,9 @@ This is a reusable **base app**, not a finished product. Product identity, nativ
 - **Application Foundation (implemented):** A single `lib/main.dart`, explicit bootstrap, runtime `AppEnvironment` and composition root with GetIt + Injectable.
 - **Reactive Theme (validated):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. The choice is currently in-memory only.
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
-- **Self-Hosted Quality Gate (validated):** PR checks run on a dedicated Flutter 3.47.6 Linux/amd64 image using the VM104 Woodpecker agent. Gitea requires a successful quality status to merge into `main`.
+- **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Direction (planned):** ObjectBox as local source of truth, reactive repository streams and mapping into pure Domain models.
-- **Secure Integration (planned):** Dio, authentication adapters, secure credential storage, biometrics, E2E and release workflows will be implemented only when validated independently.
+- **Secure Integration (planned):** Dio and authentication adapters based on validated API Quarkus contracts, secure credential storage and optional biometrics. E2E and release workflows have their own validation steps.
 
 ---
 
@@ -35,30 +34,34 @@ This is a reusable **base app**, not a finished product. Product identity, nativ
 - [x] Introduce GetIt + Injectable, constructor-driven composition and strict runtime `AppEnvironment` selection.
 - [x] Introduce MobX with a working light/dark theme and widget tests on both platforms/flavors.
 
-### ✅ Testing, Governance and CI
+### ✅ Testing and CI
 
 - [x] Implement parser-based `ARCH000–ARCH009` architecture boundaries with positive and negative tests.
 - [x] Validate **44 tests** on Windows, macOS and the Linux/amd64 CI container.
-- [x] Build the dedicated `app-flutter-ci:3.47.6-v1` quality image without Android SDK/NDK.
-- [x] Configure Woodpecker wake and quality workflows for PRs and pushes to `main`.
+- [x] Build a dedicated Flutter 3.47.6 quality image without Android SDK/NDK.
+- [x] Configure Woodpecker quality checks for PRs and pushes to `main`.
 - [x] Require the Gitea quality context `ci/woodpecker/pr/test` for merges into `main`.
 - [x] Validate the complete **PASS → FAIL → PASS** cycle using an intentional ARCH001 violation and its removal (PR #5).
 
-### 🔜 Reactive Offline Foundation
+### 🔜 Development and Quality
 
-- [ ] Introduce ObjectBox and version its schema model once real persistent entities exist.
-- [ ] Prove repository-to-ObjectBox `watch()` streams with a complete feature slice.
-- [ ] Add Dio, `go_router`, secure credential storage, authentication and biometrics where needed.
-- [ ] Add persisted theme preference and optional system theme follow-up.
+- [ ] Validate the full review and merge process on a real change, then qualify SDK and development environment updates separately.
+- [ ] Check generated-code reproducibility and drift in CI.
+- [ ] Measure business and authored code coverage before setting thresholds.
+- [ ] Introduce Gitleaks, Opengrep and Trivy in separate validated gates. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
 
-### 🔜 Quality, Security and Distribution
+### 🔜 Application and API Quarkus Integration
 
-- [ ] Add reproducible generated-code drift validation to CI.
-- [ ] Measure meaningful business coverage before setting thresholds.
-- [ ] Add Gitleaks, Opengrep, Trivy, optional jscpd diagnostics and Android Lint in separate validated gates.
-- [ ] Add Android build workflows and iOS manual/release workflows; do not treat the quality image as a release image.
-- [ ] Introduce Patrol E2E and signing/packaging only after the native build flows are stable.
-- [ ] Integrate Garage, Gitea Releases, GitHub mirror/release, and Gotify into authorized artifact/release pipelines.
+- [ ] Introduce non-sensitive per-flavor configuration and `go_router`.
+- [ ] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
+- [ ] Add Dio adapters, error mapping and secure credential storage.
+- [ ] Validate the current API Quarkus OpenAPI contract before implementing login, token refresh, profile and avatar management, device sessions and revocation.
+- [ ] Add persisted theme preferences and evaluate system theme support and biometrics.
+
+### 🔜 Builds and Distribution
+
+- [ ] Validate manual Android and iOS build workflows on the appropriate executors, then validate both flavors with Patrol E2E.
+- [ ] Evolve build and release automation; validate signing, protected tag-based releases, artifact distribution and a complete fork of the mobile and backend templates.
 
 ### Future Evaluation
 
@@ -78,20 +81,20 @@ The table intentionally separates the **current implementation** from selected f
 | Architecture | Feature-first MVVM foundation; layered feature boundaries | Implemented / enforced |
 | Dependency injection | GetIt 9.3.x + Injectable 3.x | Implemented |
 | Reactive state | MobX 2.7.x + `flutter_mobx` 2.4.x | Implemented (global theme) |
-| Testing | `flutter_test` (unit, DI and widget tests) | 44 PASS |
+| Testing | `flutter_test` (unit, DI and widget tests) | 44 passed in the validated baseline |
 | Static / architecture checks | `flutter analyze`; Analyzer 14.1.0; `tool/check_architecture.dart` | Blocking in CI |
 | Code generation | `build_runner`, `injectable_generator`, `mobx_codegen` | Implemented; generated sources versioned |
-| CI | Woodpecker, Gitea required status, Linux/amd64 VM104 | Validated |
-| Quality container | `app-flutter-ci:3.47.6-v1` | Validated (quality only) |
+| CI | Woodpecker with required Gitea status | Validated |
+| Quality container | Dedicated Flutter 3.47.6 image on Linux/amd64 | Validated (quality only) |
 | Navigation | `go_router` | Planned |
 | Offline database | ObjectBox | Planned |
 | Networking / serialization | Dio / `json_serializable` | Planned |
-| Authentication | Backend adapter / Better Auth integration | Planned |
+| Authentication | API Quarkus authentication adapter | Planned |
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Planned |
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Security / additional analysis | Gitleaks, Opengrep, Trivy, jscpd, Android Lint | Planned |
-| Release distribution | Garage, Gitea Releases, signing and macOS iOS builds | Planned for this repository |
+| Release distribution | Signed mobile builds and artifact publishing | Planned for this repository |
 
 ---
 
@@ -135,7 +138,6 @@ tool/architecture/architecture_checker.dart
 test/app/
 test/tool/architecture_checker_test.dart
 test/widget_test.dart
-.woodpecker/security-wake-x86.yml
 .woodpecker/test.yml
 ```
 
@@ -161,11 +163,11 @@ The committed checker uses the **Dart Analyzer parser** for imports and exports 
 | `ARCH001` | `features/**` cannot depend on `app/**` |
 | `ARCH002` | `shared/**` cannot depend on `app/**` or `features/**` |
 | `ARCH003` | `features/**` and `shared/**` cannot import/export GetIt |
-| `ARCH004` | Relative imports/exports cannot escape `lib/` |
+| `ARCH004` | Relative imports/exports from `features/**` and `shared/**` cannot escape `lib/` |
 | `ARCH005` | Cross-feature imports/exports must use the target feature's public barrel (`features/<name>/<name>.dart`) |
 | `ARCH006` | Feature Domain cannot import local Data or Presentation |
 | `ARCH007` | Feature Data cannot import local Presentation |
-| `ARCH008` | MobX is restricted to feature/shared Presentation, `app/theme` and the approved app-level UI |
+| `ARCH008` | MobX is restricted to feature/shared Presentation, `app/theme` and `app/app.dart` |
 | `ARCH009` | Direct GetIt imports are restricted to `app/bootstrap` and `app/di`; re-exporting is forbidden |
 
 Example public API:
@@ -182,7 +184,7 @@ The `app_arch_lints` analyzer plugin is **not implemented**: the current, blocki
 
 ## 🧩 Base App Configuration
 
-The versioned, non-sensitive contract lives in [`ci/artifacts.env`](ci/artifacts.env). Current keys are:
+For a new fork, edit the public identity in [`ci/artifacts.env`](ci/artifacts.env). The identity tool reads these keys:
 
 ```text
 APP_DISPLAY_NAME
@@ -195,12 +197,9 @@ APP_SCHEME
 APP_STAGING_NAME_SUFFIX
 APP_STAGING_ID_SUFFIX
 APP_STAGING_SCHEME_SUFFIX
-ARTIFACT_BASENAME
-GARAGE_REGION
-GARAGE_BUCKET
-GARAGE_ANDROID_PREFIX
-GARAGE_IOS_PREFIX
 ```
+
+Artifact naming (`ARTIFACT_BASENAME`) and distribution settings in the same file are separate from the identity contract. The identity tool does not validate them.
 
 After deliberate identity edits, apply and validate the supported native configuration:
 
@@ -209,7 +208,11 @@ dart run tool/configure_app.dart --apply
 dart run tool/configure_app.dart --check
 ```
 
-For normal local development and CI, run **`--check` only**, so unexpected drift fails rather than being silently rewritten. The tool synchronizes the supported Android and iOS identity settings, Xcode shared schemes/build configurations and related paths. Positive, negative and idempotency tests have been performed on Windows and macOS.
+For normal local development and CI, use **`--check` only** to detect drift. Positive, negative and idempotency tests were performed on Windows and macOS.
+
+- `--apply` writes the package name in `pubspec.yaml`, supported Android identity settings and activity location, and selected iOS configuration and project settings.
+- `--check` also verifies existing flavor definitions, shared Xcode schemes and build configurations. Review failures manually. Running `--apply` does not recreate every checked file.
+- If you change `DART_PACKAGE_NAME`, update Dart package imports in source, tools and tests, regenerate affected code and review the diff. Verify both flavors and their deep links on both platforms.
 
 The runtime `AppEnvironment` is selected strictly from Flutter's `appFlavor` (`production` or `staging`); unsupported or missing flavors fail instead of silently falling back. The project uses a single `lib/main.dart`, with `flutter.default-flavor: production` configured in `pubspec.yaml`.
 
@@ -298,7 +301,7 @@ Sensitive credentials are intentionally kept outside ObjectBox entities and pres
 May store:
 
 - offline application data;
-- cached user/profile data;
+- non-sensitive cached profile data;
 - local preferences when appropriate;
 - non-sensitive session metadata.
 
@@ -347,19 +350,21 @@ Non-sensitive runtime endpoints/configuration may later use versioned environmen
 
 ### Dependencies and Code Generation
 
+Use the validated SDK before resolving dependencies. The Dart constraint in `pubspec.yaml` allows later versions. Review any `pubspec.lock` changes separately from routine development.
+
 ```bash
 flutter pub get
 dart run build_runner build
 ```
 
-Generated MobX and Injectable files are committed. Regenerate after annotations change and review generated diffs before committing.
+Generated MobX and Injectable files are committed. Regenerate when relevant generator inputs change (source, annotations, configuration or approved tool versions), using the validated SDK. Review generated diffs before committing.
 
 ### Identity, Architecture, Formatting and Tests
 
 ```bash
+dart format --output=none --set-exit-if-changed lib test tool
 dart run tool/configure_app.dart --check
 dart run tool/check_architecture.dart
-dart format --output=none --set-exit-if-changed lib test tool
 flutter analyze
 flutter test
 ```
@@ -386,7 +391,7 @@ flutter build ios --debug --flavor production --no-codesign
 flutter build ios --debug --flavor staging --no-codesign
 ```
 
-The two flavors were run in Android emulators and an iOS Simulator; both support switching the theme. Debug/unsigned builds do **not** imply release signing or device distribution is ready.
+The two flavors were run in Android emulators and an iOS Simulator, and both support switching the theme. Debug/unsigned builds do **not** imply release signing or device distribution is ready.
 
 ---
 
@@ -394,9 +399,9 @@ The two flavors were run in Android emulators and an iOS Simulator; both support
 
 ### Current Validated Baseline
 
-The current suite contains **44 passing tests**: **35 checker tests** for the architecture gate and **9 application tests** (environment, dependency injection, MobX and widgets). These passed on Windows, macOS and the dedicated Linux/amd64 Flutter CI image.
+The October 2026 baseline recorded **44 passing tests** across two groups. The suite included **35 checker tests** for the architecture gate and **9 application tests** (environment, dependency injection, MobX and widgets). These passed on Windows, macOS and the dedicated Linux/amd64 Flutter CI image.
 
-| Check | Command / contract | Current status |
+| Check | Command / contract | Validated baseline |
 |---|---|---|
 | Identity | `dart run tool/configure_app.dart --check` → `APP_IDENTITY_CHECK=PASS` | Blocking |
 | Architecture | `dart run tool/check_architecture.dart` → `ARCHITECTURE_CHECK=PASS` | Blocking |
@@ -429,37 +434,13 @@ Quality gates are added incrementally: measure findings, correct them, prove pos
 
 ## ⚙️ CI/CD
 
-**Implemented:** self-hosted Woodpecker quality CI for pull requests targeting `main`, pushes to `main` and qualifying manual quality runs. Gitea is the source of truth; GitHub is the read-only mirror for this workflow.
+Woodpecker runs quality checks for pull requests targeting `main`, pushes to `main` and qualifying manual runs. Gitea is the writable origin and GitHub is the public mirror. For each PR, verify **`ci/woodpecker/pr/test`** against the latest head commit. The protected `main` branch blocks direct and force pushes. The development process also requires independent review, one valid human approval and merge by the project owner. These governance controls are being qualified separately from the historical quality baseline.
 
-```text
-Gitea PR targeting main / push to main
-              │
-              ▼
-.woodpecker/security-wake-x86.yml
-  always-on Linux/ARM64 Woodpecker agent
-  Energy Manager wake / readiness for VM104
-              │ depends_on
-              ▼
-.woodpecker/test.yml
-  VM104 Woodpecker agent (linux/amd64; role: build-linux)
-  local image: app-flutter-ci:3.47.6-v1 (pull: false)
-              │
-              ▼
-scripts/quality_flutter.sh
-  pub get → format → identity → architecture → analyze → tests
-              │
-              ▼
-Gitea commit status: ci/woodpecker/pr/test
-  mandatory to merge into protected main
-```
+The [quality image](ci/docker/flutter-quality/Dockerfile) uses Ubuntu 24.04 and a pinned Flutter 3.47.6 revision with Dart 3.13.5. It runs [the quality script](scripts/quality_flutter.sh) without Android SDK/NDK, signing or publishing credentials. PR #5 demonstrated merge blocking and recovery with an intentional architecture violation and its removal (merge `ced1947`).
 
-The quality image is defined in [`ci/docker/flutter-quality/Dockerfile`](ci/docker/flutter-quality/Dockerfile): Ubuntu 24.04 with a pinned Flutter 3.47.6 revision and Dart 3.13.5. It is **quality-only** (no Android SDK/NDK, signing, publishing or release secrets). The prebuilt image was validated on VM104; the workflow uses a locally available image rather than pulling it from a registry.
+The runner preparation workflow is separate from the required quality job. The quality job runs on Linux/amd64 using the dedicated, locally available `app-flutter-ci:3.47.6-v1` image (`pull: false`); provision that image on the appropriate runner before enabling the workflow. Runner preparation is not a substitute for the required quality status. Future iOS-specific builds and releases will use macOS, not the routine Linux quality executor.
 
-The Gitea `main` branch has a protection rule with direct/force push disabled and the required status context **`ci/woodpecker/pr/test`**. The check was exercised in PR #5 with valid code, an intentional architecture failure, then a restored clean result; the PR was merged as commit `ced1947`. A separate wake workflow is infrastructure support, **not** a substitute for the required quality status.
-
-The Linux/amd64 executor is used for routine quality checks. The macOS/ARM64 agent is reserved for **future manual iOS builds** and **tag-triggered releases**; those workflows do not exist in this repository yet. Android build pipelines, artifact publishing, Garage, Gotify, security scanning and E2E are also future steps.
-
-CI jobs handling untrusted PRs must not receive signing keys, publication credentials or other release secrets. Configuration and specific wake endpoints are managed privately, not documented as reusable public values here.
+**For forks**, review the workflows before enabling CI. Provide your own runners and quality image, adapt environment-specific prerequisites and configure branch protection on your origin. Keep signing keys and release credentials out of PR jobs. Mobile build pipelines, E2E and signed distribution remain planned.
 
 ---
 
@@ -471,12 +452,11 @@ CI jobs handling untrusted PRs must not receive signing keys, publication creden
 - Use the feature's public API for cross-feature imports. Keep Domain independent of Data, Presentation and infrastructure.
 - Keep GetIt confined to the application composition root; use constructor injection and explicit UI parameters.
 - Keep MobX in presentation/UI state. Do not introduce MobX, ObjectBox or platform APIs into Domain models.
-- Keep generated files versioned and regenerate only when annotations change.
+- Keep generated files versioned; regenerate when relevant generator inputs change and review the output.
 - Create layers and shared abstractions only for real behavior; avoid artificial coverage or duplication targets.
 - Put no client-side secrets in Dart defines, source files, binary assets or ObjectBox. Keep signing/publishing secrets outside PR checks.
 - Validate quality/security changes incrementally, including negative tests before making gates blocking.
-- Keep the Flutter CI image separate from the validated CI environments of sibling projects.
-- Reserve the macOS agent for iOS-specific builds/releases, not routine Linux quality checks.
+- Review the [development guide](AGENTS.md) before contributing. Document changes to behavior and keep operational details in the project's own Wiki.
 
 ---
 
@@ -484,7 +464,7 @@ CI jobs handling untrusted PRs must not receive signing keys, publication creden
 
 - [Brunno13/app-react-native](https://github.com/Brunno13/app-react-native) — feature isolation, architecture boundaries, security gates, E2E, and React Native CI/CD reference.
 - [Brunno13/app-kmp](https://github.com/Brunno13/app-kmp) — MVVM, Presentation/Domain/Data, constructor injection, business coverage, and KMP CI/CD reference.
-- [Brunno13/api-bun](https://github.com/Brunno13/api-bun) — backend used by the sibling mobile projects and initial backend target for this project.
+- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for planned HTTP/OpenAPI, authentication, authorization, profile and session contracts.
 
 ---
 This repository is intended to remain a reusable Flutter foundation and evolve incrementally as architecture, platform integrations, and quality gates are validated in real code.
