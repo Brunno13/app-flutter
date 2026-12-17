@@ -41,6 +41,7 @@ echo '===== TEST ====='
 # Require this run to produce its own report.
 rm -f -- coverage/lcov.info
 flutter test --coverage
+rm -f -- coverage/lcov.info
 dart run tool/check_coverage.dart
 
 echo
