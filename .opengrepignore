@@ -1,0 +1,11 @@
+# App-Flutter AFT-6: Opengrep scan scope.
+# Authored sources only: generated code is governed by the AFT-3 drift gate,
+# not by SAST rules curated for handwritten Dart.
+*.g.dart
+*.config.dart
+*.freezed.dart
+# Safeguards if the scan scope grows (mirrors sibling-project practice).
+build/
+.gradle/
+node_modules/
+vendor/

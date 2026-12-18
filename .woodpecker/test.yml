@@ -27,6 +27,29 @@ steps:
     commands:
       - sh scripts/check_secrets.sh
 
+  - name: opengrep-download-verified
+    image: curlimages/curl:8.22.0
+    commands:
+      - |
+        set -eu
+        mkdir -p .opengrep-bin
+        url='https://github.com/opengrep/opengrep/releases/download/v2.1.0/opengrep_linux_x86'
+        expected='d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974'
+        curl --fail --location --silent --show-error \
+          --retry 2 --connect-timeout 10 --max-time 300 \
+          --output .opengrep-bin/opengrep.download "$url"
+        printf '%s  %s\n' "$expected" '.opengrep-bin/opengrep.download' | sha256sum -c -
+        mv .opengrep-bin/opengrep.download .opengrep-bin/opengrep
+        chmod 0755 .opengrep-bin/opengrep
+        echo 'OPENGREP_BINARY_VERIFIED=PASS'
+
+  - name: opengrep-sast
+    image: app-flutter-ci:3.47.6-v1
+    pull: false
+    commands:
+      - OPENGREP_BIN=.opengrep-bin/opengrep sh scripts/test_sast.sh
+      - OPENGREP_BIN=.opengrep-bin/opengrep sh scripts/check_sast.sh
+
   - name: flutter-quality
     image: app-flutter-ci:3.47.6-v1
     pull: false

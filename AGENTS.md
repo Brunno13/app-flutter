@@ -210,8 +210,19 @@ O gate verifica a árvore e os ancestrais de HEAD, sem diff externo ou textconv.
 Exige Git sem erros nem saída em stderr no preflight, diagnósticos informativos,
 resumo limpo e contagem positiva no histórico. Commits sem adições podem ficar
 fora da contagem. Preserve a confidencialidade da saída temporária e revise
-as regras e o formato dos logs ao atualizar o scanner. A homologação em CI
-da AFT-5 está pendente. Opengrep, Trivy, E2E e pipelines de release seguem planejados.
+as regras e o formato dos logs ao atualizar o scanner. O workflow também
+inclui o [Opengrep 2.1.0](scripts/check_sast.sh) antes do gate Flutter.
+Execute `OPENGREP_BIN=<binário> sh scripts/check_sast.sh` com o binário
+oficial verificado; a CI baixa o v2.1.0 Linux x86 e confere o SHA-256. O
+gate verifica as cinco regras com 11 achados esperados e exemplos seguros.
+O [validador Dart](scripts/validate_sast.dart) compara o JSON com os arquivos
+Dart versionados em `lib`, `test` e `tool`, excluindo apenas `*.g.dart`,
+`*.config.dart` e `*.freezed.dart`. Divergências de escopo, achados, erros
+e regras ignoradas bloqueiam a análise. Supressões inline ficam desativadas.
+Execute `sh scripts/test_sast.sh` com o mesmo binário para testar falhas e
+recuperação. Investigue em privado e não publique relatórios brutos.
+A homologação da AFT-6 no Woodpecker está pendente. Trivy,
+jscpd, Android Lint, E2E e pipelines de release seguem planejados.
 
 ## 9. Segurança e credenciais
 

@@ -1,0 +1,58 @@
+# App-Flutter AFT-6: curated Opengrep SAST rules for Dart/Flutter sources.
+#
+# Scope and policy:
+# - High-signal security patterns in authored Dart code (lib/, test/, tool/).
+# - Generated code (*.g.dart, *.config.dart, *.freezed.dart) is excluded via
+#   .opengrepignore; build/vendor exclusions remain as a safeguard.
+# - Any finding blocks scripts/check_sast.sh. A future exception requires
+#   justification, minimal scope/fingerprint, independent review and a
+#   regression (see the development methodology); never to silence noise.
+# - Hardcoded-credential detection stays with Gitleaks (AFT-5) so the gates
+#   do not overlap. Rules are Dart-specific; sibling Kotlin rulesets are
+#   not reused.
+# - Behaviour verified against Opengrep 2.1.0 (CI binary pinned by SHA-256).
+#   Pattern matching depends on the pinned engine; upgrades require
+#   re-validating fixtures, probe and diagnostics.
+rules:
+  - id: flutter-insecure-bad-certificate-callback
+    languages: [dart]
+    severity: ERROR
+    message: "badCertificateCallback accepts any certificate, disabling TLS validation; reject the connection or validate the certificate chain instead."
+    pattern-either:
+      - pattern: "$CLIENT.badCertificateCallback = (...) => true"
+      - pattern: "$CLIENT.badCertificateCallback = (...) { return true; }"
+
+  - id: dart-weak-hash-md5-sha1
+    languages: [dart]
+    severity: WARNING
+    message: "MD5/SHA-1 are cryptographically weak; use SHA-256 or stronger for security-relevant hashing."
+    pattern-either:
+      - pattern: "md5.convert(...)"
+      - pattern: "sha1.convert(...)"
+
+  - id: dart-insecure-http-uri
+    languages: [dart]
+    severity: WARNING
+    message: "Cleartext http:// URI; use https:// except for local development endpoints."
+    patterns:
+      - pattern: "Uri.parse($URI)"
+      - metavariable-regex:
+          metavariable: $URI
+          regex: '(?i)^[''"]http://(?!(?:localhost|127\.0\.0\.1)(?::[0-9]+)?[/?#''"])'
+
+  - id: dart-process-shell-execution
+    languages: [dart]
+    severity: ERROR
+    message: "Process launched through a shell (runInShell: true); pass arguments explicitly without shell interpolation."
+    pattern-either:
+      - pattern: "Process.run($CMD, $ARGS, ..., runInShell: true)"
+      - pattern: "Process.start($CMD, $ARGS, ..., runInShell: true)"
+      - pattern: "Process.runSync($CMD, $ARGS, ..., runInShell: true)"
+
+  # Preventive: webview_flutter is not a dependency yet; the rule stays ready
+  # for when a WebView is adopted.
+  - id: flutter-webview-javascript-unrestricted
+    languages: [dart]
+    severity: WARNING
+    message: "WebView JavaScript mode unrestricted; restrict it to a needed mode when a WebView is adopted."
+    pattern: "$CTRL.setJavaScriptMode(JavaScriptMode.unrestricted)"
