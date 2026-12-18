@@ -38,7 +38,8 @@ rules:
       - pattern: "Uri.parse($URI)"
       - metavariable-regex:
           metavariable: $URI
-          regex: '(?i)^[''"]http://(?!(?:localhost|127\.0\.0\.1)(?::[0-9]+)?[/?#''"])'
+          regex: >-
+            (?i)^r?(?:'''|"""|['"])http://(?!(?:localhost|127\.0\.0\.1)(?::[0-9]+)?[/?#'"])
 
   - id: dart-process-shell-execution
     languages: [dart]

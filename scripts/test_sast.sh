@@ -12,7 +12,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/sast-test.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir "$work/scripts" "$work/lib" "$work/test" "$work/tool"
-cp scripts/check_sast.sh scripts/validate_sast.dart "$work/scripts/"
+cp scripts/check_sast.sh scripts/validate_sast.dart scripts/test_sast_uri.dart "$work/scripts/"
 cp .opengrep.yml .opengrepignore "$work/"
 cd "$work"
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR
@@ -36,6 +36,7 @@ expect_failure() {
 }
 
 sh scripts/check_sast.sh
+dart scripts/test_sast_uri.dart
 cp .opengrepignore original.ignore
 printf '\nlib/main.dart\n' >> .opengrepignore
 expect_failure scope_mismatch sh scripts/check_sast.sh
