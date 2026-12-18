@@ -50,7 +50,8 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-3 — Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
 - [x] Measure reported authored lines and check coverage of the current environment and theme behavior locally.
 - [ ] Measure feature business logic before setting percentage thresholds.
-- [ ] Introduce Opengrep and Trivy in separate validated gates. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
+- [ ] AFT-6 — Validate the Opengrep gate in Woodpecker (local baseline established).
+- [ ] Introduce Trivy in a separate validated gate. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
 
 ### 🔜 Application and API Quarkus Integration
 
@@ -96,7 +97,8 @@ The table intentionally separates the **current implementation** from selected f
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
-| Security / additional analysis | Opengrep, Trivy, jscpd, Android Lint | Planned |
+| Static analysis (SAST) | Opengrep 2.1.0 with curated Dart/Flutter rules | Locally validated, CI verification pending |
+| Dependency and native analysis | Trivy, jscpd, Android Lint | Planned |
 | Release distribution | Signed mobile builds and artifact publishing | Planned for this repository |
 
 ---
@@ -448,6 +450,22 @@ To verify recovery in a disposable clean checkout, run the gate, then create a n
 printf 'github_token = "ghp_%s%s"\n' 'Q7xB2qV9mL4nR8aZ6k' 'F2pT8cY3hJ7vS5dG4w' > aft5-probe.txt
 ```
 
+### Dart and Flutter SAST
+
+From a clean checkout with the pinned Dart SDK on PATH, use the [official Opengrep 2.1.0 release](https://github.com/opengrep/opengrep/releases/tag/v2.1.0). Verify the platform binary against its release SHA-256 before running it. The [workflow](.woodpecker/test.yml) verifies the Linux x86 binary between Gitleaks and Flutter.
+
+```sh
+export OPENGREP_BIN=/absolute/path/to/opengrep
+sh scripts/check_sast.sh
+sh scripts/test_sast.sh
+```
+
+The initial macOS baseline was **19 tracked Dart files, 2 generated files excluded, 5 rules, 0 findings**. The [validator](scripts/validate_sast.dart) compares the actual file list with Git on every run. It includes `lib`, `test` and `tool` because tests and development utilities also execute in CI. Only `*.g.dart`, `*.config.dart` and `*.freezed.dart` are excluded. Run from a clean tree so local files do not change the scope.
+
+The [rules](.opengrep.yml) check permissive TLS callbacks, MD5/SHA-1, literal HTTP URLs passed to `Uri.parse`, shell execution and unrestricted WebView JavaScript. The HTTP rule allows exact loopback hosts `localhost` and `127.0.0.1` for local development. Review production endpoints separately. These patterns do not cover every API or dynamically constructed value.
+
+Each run checks 11 expected findings and safe examples before scanning the project. Any finding (including warnings), invalid report, analysis error, skipped rule or scope mismatch blocks the script. Inline suppressions are disabled. Investigate code and reports privately. Document and independently review any narrowly scoped exception with a regression test. The regression script exercises failure and recovery in a disposable repository. Verify blocking and recovery in Woodpecker before marking AFT-6 complete.
+
 ### Line coverage
 
 Run `bash scripts/quality_flutter.sh` from the repository root on macOS, Linux or Windows (Git Bash). The script removes the previous LCOV file, runs the test suite once and checks the fresh report. Missing, empty or inconsistent line reports fail the gate. Flutter writes `coverage/lcov.info`. The [checker](tool/check_coverage.dart) validates Flutter line records and compares the report with all Dart files under `lib/`. Tests and tooling are outside the application scope. Generated MobX, Injectable and Freezed outputs (`*.g.dart`, `*.config.dart`, `*.freezed.dart`) are excluded from authored totals.
@@ -465,7 +483,7 @@ Pure domain and ViewModel tests for real features
 Repository integration with temporary ObjectBox stores
 Offline reactivity / watch() end-to-end across layers
 Business coverage thresholds after real feature baselines
-Opengrep / Trivy
+Trivy
 jscpd diagnostics / Android Lint
 Patrol Android and iOS E2E
 Build/release smoke tests and signing checks
