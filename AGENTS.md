@@ -221,7 +221,27 @@ Dart versionados em `lib`, `test` e `tool`, excluindo apenas `*.g.dart`,
 e regras ignoradas bloqueiam a análise. Supressões inline ficam desativadas.
 Execute `sh scripts/test_sast.sh` com o mesmo binário para testar falhas e
 recuperação. Investigue em privado e não publique relatórios brutos.
-A homologação da AFT-6 no Woodpecker está pendente. Trivy,
+
+A AFT-6 foi homologada no Woodpecker. O workflow também inclui o
+[Trivy 0.77.0](scripts/check_trivy.sh) para todo o `pubspec.lock`. Exporte
+`TRIVY_BIN` com o caminho do binário oficial verificado e execute
+`sh scripts/test_trivy.sh` e `sh scripts/check_trivy.sh`. A CI confere o
+SHA-256 do arquivo Linux x86-64. Mantenha a configuração e as exclusões do
+scanner isoladas dos filtros locais.
+
+O [validador](scripts/validate_trivy.dart) compara nomes e versões com o
+lockfile. HIGH e CRITICAL exigem correspondência exata de identificador,
+pacote, versão e severidade na [baseline](security/trivy-baseline.json).
+Documente justificativa e data de revisão de cada exceção upstream.
+Entradas duplicadas ou obsoletas bloqueiam o gate. MEDIUM, LOW e UNKNOWN
+são diagnósticos. Preserve os relatórios em privado.
+
+O gate Trivy da AFT-7 foi homologado no Woodpecker. A execução #26 passou,
+a #27 bloqueou dois achados HIGH na contraprova e a #28 passou após a
+restauração do lockfile. A avaliação da imagem de CI foi concluída. A AFT-19
+trata da atualização e do hardening da imagem. Mantenha os achados da imagem
+fora da baseline Dart.
+
 jscpd, Android Lint, E2E e pipelines de release seguem planejados.
 
 ## 9. Segurança e credenciais

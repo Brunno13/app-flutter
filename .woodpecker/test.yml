@@ -50,6 +50,31 @@ steps:
       - OPENGREP_BIN=.opengrep-bin/opengrep sh scripts/test_sast.sh
       - OPENGREP_BIN=.opengrep-bin/opengrep sh scripts/check_sast.sh
 
+  - name: trivy-download-verified
+    image: app-flutter-ci:3.47.6-v1
+    pull: false
+    commands:
+      - |
+        set -eu
+        mkdir -p .trivy-bin
+        url='https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz'
+        expected='c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6'
+        curl --fail --location --silent --show-error \
+          --retry 2 --connect-timeout 10 --max-time 300 \
+          --output .trivy-bin/trivy.download.tar.gz "$url"
+        printf '%s  %s\n' "$expected" '.trivy-bin/trivy.download.tar.gz' | sha256sum -c -
+        tar -xzf .trivy-bin/trivy.download.tar.gz -C .trivy-bin trivy
+        rm .trivy-bin/trivy.download.tar.gz
+        chmod 0755 .trivy-bin/trivy
+        echo 'TRIVY_BINARY_VERIFIED=PASS'
+
+  - name: trivy-sca
+    image: app-flutter-ci:3.47.6-v1
+    pull: false
+    commands:
+      - TRIVY_BIN=.trivy-bin/trivy sh scripts/test_trivy.sh
+      - TRIVY_BIN=.trivy-bin/trivy sh scripts/check_trivy.sh
+
   - name: flutter-quality
     image: app-flutter-ci:3.47.6-v1
     pull: false
