@@ -236,7 +236,12 @@ Documente justificativa e data de revisão de cada exceção upstream.
 Entradas duplicadas ou obsoletas bloqueiam o gate. MEDIUM, LOW e UNKNOWN
 são diagnósticos. Preserve os relatórios em privado.
 
-A AFT-7 aguarda homologação na CI e avaliação da imagem dedicada completa.
+O gate Trivy da AFT-7 foi homologado no Woodpecker. A execução #26 passou,
+a #27 bloqueou dois achados HIGH na contraprova e a #28 passou após a
+restauração do lockfile. A avaliação da imagem de CI foi concluída. A AFT-19
+trata da atualização e do hardening da imagem. Mantenha os achados da imagem
+fora da baseline Dart.
+
 jscpd, Android Lint, E2E e pipelines de release seguem planejados.
 
 ## 9. Segurança e credenciais
