@@ -50,7 +50,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-3 — Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
 - [x] Measure reported authored lines and check coverage of the current environment and theme behavior locally.
 - [ ] Measure feature business logic before setting percentage thresholds.
-- [ ] Introduce Gitleaks, Opengrep and Trivy in separate validated gates. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
+- [ ] Introduce Opengrep and Trivy in separate validated gates. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
 
 ### 🔜 Application and API Quarkus Integration
 
@@ -95,7 +95,8 @@ The table intentionally separates the **current implementation** from selected f
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Planned |
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
-| Security / additional analysis | Gitleaks, Opengrep, Trivy, jscpd, Android Lint | Planned |
+| Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
+| Security / additional analysis | Opengrep, Trivy, jscpd, Android Lint | Planned |
 | Release distribution | Signed mobile builds and artifact publishing | Planned for this repository |
 
 ---
@@ -429,6 +430,24 @@ The architecture gate was validated with deliberate source violations that retur
 
 The checker is a **source import/export boundary gate**; it is not a substitute for domain unit tests, integration tests, dependency scanning or end-to-end validation.
 
+### Secret scanning
+
+Run `sh scripts/check_secrets.sh` at the root of a full checkout with Git and [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) on PATH. Woodpecker runs this step before Flutter in the [test workflow](.woodpecker/test.yml), using a digest-pinned image without release credentials. Run it before building locally to avoid scanning build output.
+
+The gate scans the working tree and the full ancestry of the checked-out HEAD, including merge diffs. Unrelated branches are outside this scope. Shallow history, a wrong scanner version, execution errors and findings fail the step. Only the reachable commit count and fixed status messages are logged. Never attach raw output, matching text or reports to a PR.
+
+Before scanning history, the gate runs the same Git log command with external diffs and text conversion disabled. A failed command or any Git diagnostic on stderr stops the gate. [Gitleaks 8.30.1 can return success after a Git error](https://github.com/gitleaks/gitleaks/issues/2129). Both scans must produce a clean summary with only informational records. The history scan must also report a positive commit count. Commits without additions may be absent from this count. The gate checks the pinned output format and removes its private temporary log on exit.
+
+These checks cannot prove every byte was scanned. Bundled exclusions apply, symbolic links are not followed and nested archives are not unpacked. Review the output checks before changing scanner versions.
+
+The initial scan required no exceptions. Use the bundled rules. Inline allow comments are ignored and local configuration or ignore files are rejected. Investigate findings privately. Revoke and rotate exposed credentials immediately. Removing a file leaves earlier commits detectable. Prefer replacing false-positive examples with generated test data. Any exception requires separate review, a documented reason, the exact historical fingerprint or narrowly scoped fixture, and a test proving new occurrences still fail.
+
+To verify recovery in a disposable clean checkout, run the gate, then create a new untracked file with the following command. Expect `TREE_finding`. Move the file outside the checkout and run again for `GITLEAKS_CHECK=PASS`. Never commit the probe.
+
+```sh
+printf 'github_token = "ghp_%s%s"\n' 'Q7xB2qV9mL4nR8aZ6k' 'F2pT8cY3hJ7vS5dG4w' > aft5-probe.txt
+```
+
 ### Line coverage
 
 Run `bash scripts/quality_flutter.sh` from the repository root on macOS, Linux or Windows (Git Bash). The script removes the previous LCOV file, runs the test suite once and checks the fresh report. Missing, empty or inconsistent line reports fail the gate. Flutter writes `coverage/lcov.info`. The [checker](tool/check_coverage.dart) validates Flutter line records and compares the report with all Dart files under `lib/`. Tests and tooling are outside the application scope. Generated MobX, Injectable and Freezed outputs (`*.g.dart`, `*.config.dart`, `*.freezed.dart`) are excluded from authored totals.
@@ -446,7 +465,7 @@ Pure domain and ViewModel tests for real features
 Repository integration with temporary ObjectBox stores
 Offline reactivity / watch() end-to-end across layers
 Business coverage thresholds after real feature baselines
-Gitleaks / Opengrep / Trivy
+Opengrep / Trivy
 jscpd diagnostics / Android Lint
 Patrol Android and iOS E2E
 Build/release smoke tests and signing checks
