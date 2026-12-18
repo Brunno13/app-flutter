@@ -33,6 +33,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Trivy binary downloaded and SHA-256 verified by CI (AFT-7).
+.trivy-bin/
+
 # Symbolication related
 app.*.symbols
 

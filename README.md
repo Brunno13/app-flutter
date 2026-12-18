@@ -50,8 +50,9 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-3 — Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
 - [x] Measure reported authored lines and check coverage of the current environment and theme behavior locally.
 - [ ] Measure feature business logic before setting percentage thresholds.
-- [ ] AFT-6 — Validate the Opengrep gate in Woodpecker (local baseline established).
-- [ ] Introduce Trivy in a separate validated gate. Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
+- [x] AFT-6 — Validate Opengrep blocking and recovery in Woodpecker.
+- [ ] AFT-7 — Verify the Trivy dependency gate in Woodpecker and assess the dedicated CI image.
+- [ ] Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
 
 ### 🔜 Application and API Quarkus Integration
 
@@ -97,8 +98,9 @@ The table intentionally separates the **current implementation** from selected f
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
-| Static analysis (SAST) | Opengrep 2.1.0 with curated Dart/Flutter rules | Locally validated, CI verification pending |
-| Dependency and native analysis | Trivy, jscpd, Android Lint | Planned |
+| Static analysis (SAST) | Opengrep 2.1.0 with curated Dart/Flutter rules | Validated locally and in Woodpecker |
+| Dependency scanning (SCA) | Trivy 0.77.0 on `pubspec.lock` | Locally validated, CI verification pending |
+| Duplication and native analysis | jscpd, Android Lint | Planned |
 | Release distribution | Signed mobile builds and artifact publishing | Planned for this repository |
 
 ---
@@ -464,7 +466,35 @@ The initial macOS baseline was **19 tracked Dart files, 2 generated files exclud
 
 The [rules](.opengrep.yml) check permissive TLS callbacks, MD5/SHA-1, literal HTTP URLs passed to `Uri.parse`, shell execution and unrestricted WebView JavaScript. The HTTP rule allows exact loopback hosts `localhost` and `127.0.0.1` for local development. Review production endpoints separately. These patterns do not cover every API or dynamically constructed value.
 
-Each run checks 11 expected findings and safe examples before scanning the project. Any finding (including warnings), invalid report, analysis error, skipped rule or scope mismatch blocks the script. Inline suppressions are disabled. Investigate code and reports privately. Document and independently review any narrowly scoped exception with a regression test. The regression script exercises failure and recovery in a disposable repository. Verify blocking and recovery in Woodpecker before marking AFT-6 complete.
+Each run checks 11 expected findings and safe examples before scanning the project. Any finding (including warnings), invalid report, analysis error, skipped rule or scope mismatch blocks the script. Inline suppressions are disabled. Investigate code and reports privately. Document and independently review any narrowly scoped exception with a regression test. The regression script exercises failure and recovery in a disposable repository. Woodpecker verified blocking and recovery in AFT-6.
+
+### Dependency and container scanning (Trivy)
+
+From a clean checkout with the pinned Dart SDK on PATH, use the [official Trivy 0.77.0 release](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0). Verify the platform archive against its release SHA-256 before running it. The [workflow](.woodpecker/test.yml) verifies the Linux x86-64 archive between SAST and Flutter quality and runs the gate inside the quality image.
+
+```sh
+export TRIVY_BIN=/absolute/path/to/trivy
+sh scripts/check_trivy.sh
+sh scripts/test_trivy.sh
+```
+
+The gate scans the entire `pubspec.lock`, including development dependencies. The [validator](scripts/validate_trivy.dart) compares package names and versions with the lockfile. It rejects malformed reports, unexpected severity labels and scope mismatches. The initial local scan on 2026-12-18 covered 79 packages and reported zero vulnerabilities.
+
+**HIGH and CRITICAL findings block** unless an exact upstream exception appears in the [reviewed baseline](security/trivy-baseline.json). MEDIUM, LOW and UNKNOWN are diagnostic. The gate uses an empty configuration and ignore file and isolates scanner settings from environment filters. Keep raw reports private.
+
+Use baseline schema version 1 with a `reviewedAt` date and a `findings` array. Each exception requires `vulnerabilityID`, `package`, `version`, `severity` (HIGH or CRITICAL), a nonempty `reason` explaining the upstream risk and a `reviewedAt` date. Use YYYY-MM-DD for both dates. Review changes independently. Duplicate and stale entries fail validation. A severity change requires a fresh review.
+
+The [regression script](scripts/test_trivy.sh) checks that a vulnerable fixture still blocks with local suppressions present. Fixed JSON cases cover baseline acceptance, escalation, stale exceptions, diagnostics and malformed reports independently of advisory updates. Verify blocking and recovery in Woodpecker before closing AFT-7.
+
+**Container scope.** A diagnostic scan of the [quality Dockerfile](ci/docker/flutter-quality/Dockerfile) reported DS-0002 (HIGH, runs as root) and DS-0026 (LOW, missing `HEALTHCHECK`). Both await assessment. The full image scan is pending and does not block pull requests. On an authorized host with the local image, run the following commands in a private session with the verified binary.
+
+```bash
+docker image inspect --format '{{.Id}}' app-flutter-ci:3.47.6-v1
+"$TRIVY_BIN" image --image-src docker --scanners vuln --format json --list-all-pkgs app-flutter-ci:3.47.6-v1
+"$TRIVY_BIN" --version
+```
+
+Record the image ID, database timestamp, package coverage, severity counts, applicability and remediation decisions privately. Keep image changes separate. Gitleaks remains the primary secret scanner.
 
 ### Line coverage
 
@@ -483,7 +513,6 @@ Pure domain and ViewModel tests for real features
 Repository integration with temporary ObjectBox stores
 Offline reactivity / watch() end-to-end across layers
 Business coverage thresholds after real feature baselines
-Trivy
 jscpd diagnostics / Android Lint
 Patrol Android and iOS E2E
 Build/release smoke tests and signing checks
