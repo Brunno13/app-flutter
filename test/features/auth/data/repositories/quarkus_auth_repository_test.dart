@@ -108,23 +108,36 @@ void main() {
     expect(sent['password'], 'p@ss wörd  x');
   });
 
+  // Status-to-failure mapping as a map, not a record table: record
+  // literals in this file trip the pinned SAST engine's Dart grammar
+  // (opengrep 2.1.0 reports a parse error and the gate blocks on it).
   test('maps every documented status onto a typed failure', () async {
-    final cases = <(int, String?, AuthFailure)>[
-      (400, null, const InvalidRequestFailure()),
-      (401, null, const InvalidCredentialsFailure()),
-      (403, null, const PermissionDeniedFailure()),
-      (404, null, const UnexpectedResponseFailure()),
-      (429, null, const RateLimitedFailure(null)),
-      (429, '30', const RateLimitedFailure(Duration(seconds: 30))),
-      (429, 'soon', const RateLimitedFailure(null)),
-      (429, '9999', const RateLimitedFailure(null)),
-      (500, null, const ServiceUnavailableFailure()),
-      (503, null, const ServiceUnavailableFailure()),
-    ];
-    for (final (status, retryAfter, expected) in cases) {
-      final failure = await loginFailure(status, retryAfter: retryAfter);
-      expect(failure, expected, reason: 'status $status');
+    const expectations = <int, AuthFailure>{
+      400: InvalidRequestFailure(),
+      401: InvalidCredentialsFailure(),
+      403: PermissionDeniedFailure(),
+      404: UnexpectedResponseFailure(),
+      429: RateLimitedFailure(null),
+      500: ServiceUnavailableFailure(),
+      503: ServiceUnavailableFailure(),
+    };
+    for (final entry in expectations.entries) {
+      final failure = await loginFailure(entry.key);
+      expect(failure, entry.value, reason: 'status ${entry.key}');
     }
+    // Retry-After variants of 429.
+    expect(
+      await loginFailure(429, retryAfter: '30'),
+      const RateLimitedFailure(Duration(seconds: 30)),
+    );
+    expect(
+      await loginFailure(429, retryAfter: 'soon'),
+      const RateLimitedFailure(null),
+    );
+    expect(
+      await loginFailure(429, retryAfter: '9999'),
+      const RateLimitedFailure(null),
+    );
   });
 
   test('rejects a successful status that deviates from 200', () async {
