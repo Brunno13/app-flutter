@@ -1,5 +1,7 @@
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
+import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
@@ -16,8 +18,14 @@ import 'dependency_injection.config.dart';
   asExtension: true,
   // Registered manually below: the store with its runtime directory and
   // close callback, the platform secure storage with its security options,
-  // and the transport with the configured endpoint and dispose callback.
-  ignoreUnregisteredTypes: [Store, FlutterSecureStorage, HttpTransport],
+  // the transport with the configured endpoint and dispose callback, and
+  // the auth adapter registered with the transport.
+  ignoreUnregisteredTypes: [
+    Store,
+    FlutterSecureStorage,
+    HttpTransport,
+    AuthRepository,
+  ],
 )
 Future<void> configureDependencies(
   GetIt container, {
@@ -65,6 +73,17 @@ Future<void> configureDependencies(
     container.registerLazySingleton<HttpTransport>(
       () => DioHttpTransport(baseUrl: endpoint),
       dispose: (transport) => transport.dispose(),
+    );
+    // Auth adapter: registered with the transport so the offline demo never
+    // resolves it. The published /auth/login contract backs sign-in;
+    // refresh and server-side revocation arrive with the AQK-11 homologation.
+    container.registerLazySingleton<AuthRepository>(
+      () => QuarkusAuthRepository(container<HttpTransport>()),
+      dispose: (repository) {
+        if (repository case final QuarkusAuthRepository concrete) {
+          concrete.dispose();
+        }
+      },
     );
   }
 

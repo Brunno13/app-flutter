@@ -73,6 +73,46 @@ void main() {
     expect(failure.toString(), 'UnknownFailure');
   });
 
+  test('maps Retry-After of bad responses to a typed duration', () {
+    Response<dynamic> withRetryAfter(List<String>? values) => Response<dynamic>(
+      requestOptions: RequestOptions(path: '/probe'),
+      statusCode: 429,
+      headers: Headers.fromMap({'retry-after': ?values}),
+      data: 'server detail that must not leak',
+    );
+
+    final withWait = mapDioFailure(
+      dioError(DioExceptionType.badResponse, response: withRetryAfter(['30'])),
+    ) as HttpFailure;
+    expect(withWait.statusCode, 429);
+    expect(withWait.retryAfter, const Duration(seconds: 30));
+    expect(withWait.toString(), contains('retryAfter'));
+    expect(withWait.toString(), isNot(contains('server detail')));
+
+    final withoutHeader = mapDioFailure(
+      dioError(DioExceptionType.badResponse, response: withRetryAfter(null)),
+    ) as HttpFailure;
+    expect(withoutHeader.retryAfter, isNull);
+    expect(withoutHeader.toString(), 'HttpFailure(statusCode: 429)');
+
+    // Invalid formats, HTTP dates and duplicated values stay unknown.
+    for (final values in [
+      ['soon'],
+      ['1.5'],
+      ['-5'],
+      ['Wed, 21 Oct 2026 07:28:00 GMT'],
+      ['30', '60'],
+    ]) {
+      final failure = mapDioFailure(
+        dioError(
+          DioExceptionType.badResponse,
+          response: withRetryAfter(values),
+        ),
+      ) as HttpFailure;
+      expect(failure.retryAfter, isNull, reason: '$values');
+    }
+  });
+
   test('maps unknown errors to UnknownFailure', () {
     final failure = mapDioFailure(dioError(DioExceptionType.unknown));
     expect(failure, isA<UnknownFailure>());

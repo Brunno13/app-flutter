@@ -5,6 +5,8 @@ class HomeView extends StatelessWidget {
     required this.isDarkMode,
     required this.onOpenNotes,
     required this.onDarkModeChanged,
+    this.signedInEmail,
+    this.onSignOut,
     super.key,
   });
 
@@ -12,8 +14,15 @@ class HomeView extends StatelessWidget {
   final VoidCallback onOpenNotes;
   final ValueChanged<bool> onDarkModeChanged;
 
+  /// Email of the signed-in user; `null` hides the session section.
+  final String? signedInEmail;
+
+  /// Ends the local session; `null` hides the sign-out control.
+  final VoidCallback? onSignOut;
+
   @override
   Widget build(BuildContext context) {
+    final email = signedInEmail;
     return Scaffold(
       appBar: AppBar(title: const Text('Home')),
       body: Center(
@@ -22,6 +31,22 @@ class HomeView extends StatelessWidget {
           children: [
             const Text('Foundation ready'),
             const SizedBox(height: 24),
+            if (email != null) ...[
+              ListTile(
+                title: const Text('Signed in'),
+                subtitle: Text(email),
+                leading: const Icon(Icons.person_outline),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (onSignOut != null) ...[
+              OutlinedButton.icon(
+                onPressed: onSignOut,
+                icon: const Icon(Icons.logout),
+                label: const Text('Sign out'),
+              ),
+              const SizedBox(height: 8),
+            ],
             ListTile(
               title: const Text('Notes'),
               leading: const Icon(Icons.note_outlined),

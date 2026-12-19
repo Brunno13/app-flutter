@@ -4,6 +4,8 @@ import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
@@ -153,6 +155,52 @@ void main() {
       await expectLater(
         transport.send(HttpRequest(method: HttpMethod.get, path: '/probe')),
         throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'registers the auth adapter only when an endpoint is configured',
+    () async {
+      final withoutEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withoutEndpoint.reset());
+
+      await configureDependencies(
+        withoutEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: '',
+      );
+
+      expect(withoutEndpoint.isRegistered<AuthRepository>(), isFalse);
+
+      final withEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withEndpoint.reset());
+
+      await configureDependencies(
+        withEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: 'https://api.example.com',
+      );
+
+      expect(withEndpoint.isRegistered<AuthRepository>(), isTrue);
+      final repository = withEndpoint<AuthRepository>();
+      expect(withEndpoint<AuthRepository>(), same(repository));
+      expect(repository, isA<QuarkusAuthRepository>());
+
+      // The sign-in ViewModel factory resolves the adapter through the
+      // generated registration.
+      final viewModel = withEndpoint<AuthViewModel>();
+      expect(viewModel, isA<AuthViewModel>());
+      viewModel.dispose();
+
+      // Container disposal releases the adapter's session broadcast:
+      // watchers observe the stream completing after the snapshot instead
+      // of hanging on an open controller. (The teardown reset below is a
+      // no-op afterwards; GetIt reset is idempotent.)
+      await withEndpoint.reset();
+      await expectLater(
+        repository.watchSession().toList(),
+        completion(<AuthSession?>[null]),
       );
     },
   );
