@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 void main() {
   Future<GoRouter> pumpRouter(WidgetTester tester) async {
     final router = createAppRouter(
-      homeBuilder: (_) => const HomeView(
+      notesBuilder: (_) => const SizedBox(),
+      homeBuilder: (_) => HomeView(
+        onOpenNotes: () {},
         isDarkMode: false,
         onDarkModeChanged: _noopThemeChange,
       ),

@@ -1,6 +1,6 @@
 # 📱 App-Flutter
 
-App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. The Home screen and reactive light/dark theme run without a backend.
+App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. Home, the reactive light/dark theme and the offline Notes demo run without a backend.
 
 [**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend for future HTTP/OpenAPI integration, authentication, authorization, profiles and device sessions. The app has no network client or login flow yet. Each fork will be able to select its own endpoints and implement the backend contract through Data adapters.
 
@@ -17,7 +17,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Reactive Theme (validated):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. The choice is currently in-memory only.
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
-- **Offline-First Direction (planned):** ObjectBox as local source of truth, reactive repository streams and mapping into pure Domain models.
+- **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
 - **Secure Integration (planned):** Dio and authentication adapters based on validated API Quarkus contracts, secure credential storage and optional biometrics. E2E and release workflows have their own validation steps.
 
 ---
@@ -57,7 +57,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 ### 🔜 Application and API Quarkus Integration
 
 - [x] Introduce non-sensitive per-flavor configuration and `go_router`.
-- [ ] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
+- [x] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
 - [ ] Add Dio adapters, error mapping and secure credential storage.
 - [ ] Validate the current API Quarkus OpenAPI contract before implementing login, token refresh, profile and avatar management, device sessions and revocation.
 - [ ] Add persisted theme preferences and evaluate system theme support and biometrics.
@@ -85,14 +85,14 @@ The table intentionally separates the **current implementation** from selected f
 | Native flavors | Android product flavors / iOS shared schemes | Validated |
 | Architecture | Feature-first MVVM foundation; layered feature boundaries | Implemented / enforced |
 | Dependency injection | GetIt 9.3.x + Injectable 3.x | Implemented |
-| Reactive state | MobX 2.7.x + `flutter_mobx` 2.4.x | Implemented (global theme) |
+| Reactive state | MobX 2.7.x + `flutter_mobx` 2.4.x | Implemented (global theme and note slice) |
 | Testing | `flutter_test` (unit, DI and widget tests) | 44 passed in the validated baseline |
 | Static / architecture checks | `flutter analyze`; Analyzer 14.1.0; `tool/check_architecture.dart` | Blocking in CI |
-| Code generation | `build_runner`, `injectable_generator`, `mobx_codegen` | Implemented; generated sources versioned |
+| Code generation | `build_runner`, `injectable_generator`, `mobx_codegen`, `objectbox_generator` | Implemented; generated sources versioned |
 | CI | Woodpecker with required Gitea status | Validated |
 | Quality container | Dedicated Flutter 3.47.6 image on Linux/amd64 | Validated (quality only) |
 | Navigation | `go_router` 18.x | Implemented |
-| Offline database | ObjectBox | Planned |
+| Offline database | ObjectBox 6.0.0-rc.1 | Implemented (offline note slice) |
 | Networking / serialization | Dio / `json_serializable` | Planned |
 | Authentication | API Quarkus authentication adapter | Planned |
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Planned |
@@ -108,11 +108,13 @@ The table intentionally separates the **current implementation** from selected f
 
 ## 🏗️ Project Architecture
 
-The application uses **one Dart entrypoint** and a composition root; only the implemented Home feature exists today. Domain, Data and other feature directories will be added when they contain real behavior.
+The application uses **one Dart entrypoint** and a composition root. The Home feature is intentionally UI-only; the note feature implements the full Domain/Data/Presentation stack as the offline vertical slice.
 
 ```text
 lib/
 ├── main.dart
+├── objectbox.g.dart                      # Generated and versioned
+├── objectbox-model.json                  # Versioned schema history
 ├── app/
 │   ├── app.dart
 │   ├── bootstrap/
@@ -132,13 +134,34 @@ lib/
 │       ├── theme_view_model.dart
 │       └── theme_view_model.g.dart            # Generated and versioned
 └── features/
-    └── home/
-        ├── home.dart                          # Public API
+    ├── home/
+    │   ├── home.dart                          # Public API
+    │   └── presentation/
+    │       ├── routes/
+    │       │   └── home_route.dart            # Public navigation contract
+    │       └── views/
+    │           └── home_view.dart
+    └── note/
+        ├── note.dart                          # Public API
+        ├── data/
+        │   └── objectbox/
+        │       ├── note_entity.dart           # Storage entity, Data-only
+        │       ├── note_mapper.dart           # Entity <-> Domain boundary
+        │       └── objectbox_notes_repository.dart
+        ├── domain/
+        │   ├── errors/notes_failure.dart
+        │   ├── models/
+        │   │   └── note.dart                  # Pure Domain model
+        │   └── repositories/
+        │       └── notes_repository.dart      # Pure Dart contract
         └── presentation/
-            ├── routes/
-            │   └── home_route.dart            # Public navigation contract
+            ├── routes/notes_route.dart
+            ├── viewmodels/
+            │   ├── notes_view_model.dart
+            │   └── notes_view_model.g.dart    # Generated and versioned
             └── views/
-                └── home_view.dart
+                ├── notes_page.dart
+                └── notes_view.dart
 ```
 
 Additional project infrastructure:
@@ -148,6 +171,7 @@ ci/artifacts.env
 ci/docker/flutter-quality/Dockerfile
 scripts/quality_flutter.sh
 scripts/check_generated_code.sh
+scripts/fetch_objectbox_library.sh
 tool/configure_app.dart
 tool/check_architecture.dart
 tool/architecture/architecture_checker.dart
@@ -165,7 +189,7 @@ The long-term layered model remains:
 Presentation ─────► Domain ◄───── Data
 ```
 
-The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Home through a boolean and callback; Home never resolves GetIt or imports `app/theme`. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. Domain/Data repository implementations are **not** present yet.
+The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Home through a boolean and callback; Home never resolves GetIt or imports `app/theme`. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel.
 
 ---
 
@@ -251,9 +275,9 @@ Keep signing keys, storage credentials and CI tokens out of build definitions an
 
 ## 🔄 Reactive Offline-First Model
 
-*Planned architecture; ObjectBox and the repository flow have not yet been implemented.*
+*Implemented in the offline note vertical slice; remote synchronization remains future work.*
 
-ObjectBox is intended as the local source of truth for persistent offline-capable data.
+ObjectBox is the local source of truth for persistent offline-capable data.
 
 ```text
 Remote API
@@ -290,7 +314,11 @@ Domain Model
 ViewModel / UI State
 ```
 
-`objectbox-model.json` will be part of the schema history and must be versioned when ObjectBox is introduced.
+`lib/objectbox-model.json` is versioned and forms the schema history; the generated `lib/objectbox.g.dart` is reproducible offline from the versioned generators.
+
+Open **Notes** from Home (or navigate to `/notes`). Tap **+** to create a sample note and the trash icon to delete it. Each visit creates a ViewModel and leaving the page cancels its subscription. Updates to missing IDs fail without inserting or restoring deleted notes. Storage errors are translated to domain failures and the page shows a recovery message.
+
+The current slice stores non-sensitive notes only. `NoteEntity` (Data) never leaves the Data layer: `NoteMapper` converts it to the pure `Note` domain model, `ObjectBoxNotesRepository` exposes `Stream<List<Note>>` backed by a storage watch, and the factory-scoped `NotesViewModel` observes that stream. The store has an explicit lifecycle — opened lazily by the composition root from the platform documents directory and closed on container reset — and a real write → watch → repository → ViewModel test runs against a temporary database on the host, including close/reopen recovery.
 
 
 ---
@@ -313,7 +341,7 @@ MaterialApp + HomeView
 
 `ThemeViewModel` owns a MobX `@observable` `ThemeMode` and an `@action`. Its generated store and Injectable registration are versioned. `App` observes the mode and provides `AppTheme.light` and `AppTheme.dark` to `MaterialApp`. The Home feature receives only `isDarkMode` and `onDarkModeChanged`, preserving feature boundaries.
 
-Both modes were validated in `production` and `staging` on Android and iOS. The default is currently light mode, and the preference is **not yet persisted**. No ObjectBox/reactive repository flow has been implemented.
+Both modes were validated in `production` and `staging` on Android and iOS. The default is currently light mode, and the preference is **not yet persisted**. The first reactive repository flow (the offline note slice) is described in the Reactive Offline-First Model section above.
 
 For future features, MobX stays in Presentation, Domain remains framework-independent, and shared data should generally be exposed via repositories rather than global feature ViewModels.
 
@@ -333,6 +361,8 @@ May store:
 - non-sensitive cached profile data;
 - local preferences when appropriate;
 - non-sensitive session metadata.
+
+The implemented offline slice follows this policy: the note schema stores non-sensitive fields only, and no token, credential or secret field exists in the schema.
 
 ### Secure Storage
 
@@ -375,7 +405,7 @@ Non-sensitive runtime endpoints/configuration use `AppConfig`, fed by the `API_B
 - Flutter **3.47.6**, Dart **3.13.5** (validated baseline).
 - Android Studio/SDK for Android development.
 - macOS with Xcode for iOS development (the validated Mac baseline used Xcode **26.6**); minimum iOS target **15.0**.
-- No backend, ObjectBox or live credentials are necessary for the current Home/theme demo.
+- No backend or live credentials are necessary. Flutter supplies ObjectBox on Android and iOS (Swift Package Manager on iOS).
 
 ### Dependencies and Code Generation
 
@@ -395,6 +425,16 @@ macOS, Linux and Windows (Git Bash) share the same generated-code check. AFT-3 v
 To check without rewriting your sources, run `flutter pub get --enforce-lockfile` first, then `bash scripts/check_generated_code.sh` from the repository root (Git Bash on Windows). The script copies `lib/`, `test/` and package configuration into a temporary directory, removes `*.g.dart` and `*.config.dart` there, runs `flutter pub get --offline --enforce-lockfile` and regenerates the code from scratch. It compares both directories byte for byte, including local edits. Missing, extra or changed outputs fail the check.
 
 To reproduce a failure in a disposable checkout, change `@lazySingleton` to `@singleton` in `lib/app/theme/theme_view_model.dart` without regenerating. Expect exit code 1 and a difference in `dependency_injection.config.dart`. Undo that annotation change and rerun the check to confirm `GENERATED_CODE_CHECK=PASS`.
+
+### Native library for host tests
+
+Before running the test suite or the quality script on macOS, Linux x64 or Windows x64 (Git Bash), run this from the project root:
+
+```bash
+bash scripts/fetch_objectbox_library.sh
+```
+
+The script verifies the ObjectBox C 6.0.0-rc archive with SHA-256 before extracting the library into the ignored `.objectbox-bin/` directory. CI runs this step before the Flutter gate. For an offline run, prepare the library in advance or set `OBJECTBOX_LIBRARY_PATH` to the absolute path of a trusted matching library. Keep `lib/objectbox-model.json` under version control to preserve schema IDs.
 
 ### Identity, Architecture, Generated Code, Formatting and Tests
 
@@ -570,16 +610,13 @@ Run `bash scripts/quality_flutter.sh` from the repository root on macOS, Linux o
 
 The macOS baseline at `26c1fd5` used Flutter 3.47.6 and Dart 3.13.5. Two runs of the 44 original tests produced identical LCOV files. Raw coverage was 51/54 lines. Six of nine authored files appeared, with 37/37 reported lines hit. This 100% applies only to reported authored lines. Application-wide coverage remains unknown. The checker lists missing files separately because LCOV provides no executable line count for them. Here they were the entry point, bootstrap wiring and the export-only Home library.
 
-The original behavior baseline covered 6/6 lines in `AppEnvironment` and `ThemeViewModel`. The current gate requires at least one executed line in each of those files and in `app_config.dart` and `app_router.dart`. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. There is no feature Domain/Data baseline yet. Branch coverage remains experimental.
+The original behavior baseline covered 6/6 lines in `AppEnvironment` and `ThemeViewModel`. The current gate requires at least one executed line in each of those files and in `app_config.dart`, `app_router.dart`, the note model, mapper, repository and ViewModel. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. Branch coverage remains experimental.
 
 To test a candidate minimum locally, run `dart run tool/check_coverage.dart 90`. The optional decimal integer percentage (0–100) applies to combined behavior lines before rounding. To verify the per-file check in a disposable copy, set every `DA` hit count and the `LH` total for `app_environment.dart` to zero in `coverage/lcov.info`. Run `dart run tool/check_coverage.dart` and expect a missing or untested behavior error. Regenerate coverage and confirm the check passes. Run `flutter test test/tool/coverage_test.dart` to verify the weighted percentage boundary. The shared script sets no percentage until representative features provide a baseline.
 
 ### Planned Additional Coverage
 
 ```text
-Pure domain and ViewModel tests for real features
-Repository integration with temporary ObjectBox stores
-Offline reactivity / watch() end-to-end across layers
 Business coverage thresholds after real feature baselines
 Patrol Android and iOS E2E
 Build/release smoke tests and signing checks
