@@ -45,14 +45,13 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-17 — Document the development workflow and verify required CI, human approval and owner merge on PR #25.
 - [x] AFT-18 — Validate the macOS quality gate and run Android and iOS debug builds for both flavors with Flutter 3.47.6 and Dart 3.13.5. Windows results remain historical. The CI image was unchanged and the existing CI result for the same commit was reused.
 
-### 🔜 Development and Quality
+### ✅ Development and Quality Baseline
 
 - [x] AFT-3 — Verify that generated-code drift blocks a pull request and that regeneration restores the required CI check.
 - [x] Measure reported authored lines and check coverage of the current environment and theme behavior locally.
-- [ ] Measure feature business logic before setting percentage thresholds.
 - [x] AFT-6 — Validate Opengrep blocking and recovery in Woodpecker.
-- [ ] AFT-7 — Verify the Trivy dependency gate in Woodpecker and assess the dedicated CI image.
-- [ ] Start duplication checks and Android Lint as diagnostics before promoting justified rules to blocking checks.
+- [x] AFT-7 — Validate the Trivy dependency gate in Woodpecker and assess the dedicated CI image.
+- [x] AFT-8 — Completed the [local quality diagnostics](#local-quality-diagnostics-aft-8) for Dart duplication and Android Lint. Established both baselines, classified the findings and verified failure handling and recovery.
 
 ### 🔜 Application and API Quarkus Integration
 
@@ -69,6 +68,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 
 ### Future Evaluation
 
+- [ ] Measure feature business logic before setting percentage thresholds.
 - [ ] Evaluate Shorebird OTA after standard release validation.
 - [ ] Introduce offline mutation/outbox only when a feature requires it.
 
@@ -99,8 +99,8 @@ The table intentionally separates the **current implementation** from selected f
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
 | Static analysis (SAST) | Opengrep 2.1.0 with curated Dart/Flutter rules | Validated locally and in Woodpecker |
-| Dependency scanning (SCA) | Trivy 0.77.0 on `pubspec.lock` | Locally validated, CI verification pending |
-| Duplication and native analysis | jscpd, Android Lint | Planned |
+| Dependency scanning (SCA) | Trivy 0.77.0 on `pubspec.lock` | Validated locally and in Woodpecker |
+| Duplication and native analysis | jscpd 5.4.4 and Android Lint (Gradle wrapper 9.3.1) | Validated locally on macOS in AFT-8 |
 | Release distribution | Signed mobile builds and artifact publishing | Planned for this repository |
 
 ---
@@ -428,6 +428,8 @@ The October 2026 baseline recorded **44 passing tests** across two groups. The s
 | Generated code | `bash scripts/check_generated_code.sh` → `GENERATED_CODE_CHECK=PASS` | Blocking in the quality script |
 | Analysis | `flutter analyze` | Blocking; 0 issues |
 | Tests and coverage | `flutter test --coverage` and `dart run tool/check_coverage.dart` | Blocking for tests, report integrity and behavior presence |
+| Duplication (diagnostic) | `bash scripts/check_duplication.sh` → `DUPLICATION_CHECK=PASS` | 2 clones, 19 duplicated lines (0.81%) |
+| Android Lint (diagnostic) | `bash scripts/check_android_lint.sh` → `ANDROID_LINT_CHECK=PASS` | `productionDebug` · 0 fatal findings, 0 errors, 2 warnings |
 | Combined | `bash scripts/quality_flutter.sh` → `FLUTTER_QUALITY_GATE=PASS` | Blocking in Woodpecker |
 
 The architecture gate was validated with deliberate source violations that returned `ARCHITECTURE_CHECK=FAIL` and exit code `1`. The PR-required Woodpecker check was also validated with a real **PASS → FAIL → PASS** cycle: an intentional `ARCH001` violation blocked merge in Gitea, and its removal restored eligibility. The temporary probe is not present in the final `main` tree.
@@ -484,9 +486,9 @@ The gate scans the entire `pubspec.lock`, including development dependencies. Th
 
 Use baseline schema version 1 with a `reviewedAt` date and a `findings` array. Each exception requires `vulnerabilityID`, `package`, `version`, `severity` (HIGH or CRITICAL), a nonempty `reason` explaining the upstream risk and a `reviewedAt` date. Use YYYY-MM-DD for both dates. Review changes independently. Duplicate and stale entries fail validation. A severity change requires a fresh review.
 
-The [regression script](scripts/test_trivy.sh) checks that a vulnerable fixture still blocks with local suppressions present. Fixed JSON cases cover baseline acceptance, escalation, stale exceptions, diagnostics and malformed reports independently of advisory updates. Verify blocking and recovery in Woodpecker before closing AFT-7.
+The [regression script](scripts/test_trivy.sh) checks that a vulnerable fixture still blocks with local suppressions present. Fixed JSON cases cover baseline acceptance, escalation, stale exceptions, diagnostics and malformed reports independently of advisory updates. Woodpecker runs #26–28 confirmed that the gate passed, blocked the vulnerable fixture and passed again after restoration.
 
-**Container scope.** A diagnostic scan of the [quality Dockerfile](ci/docker/flutter-quality/Dockerfile) reported DS-0002 (HIGH, runs as root) and DS-0026 (LOW, missing `HEALTHCHECK`). Both await assessment. The full image scan is pending and does not block pull requests. On an authorized host with the local image, run the following commands in a private session with the verified binary.
+**Container scope.** A diagnostic scan of the [quality Dockerfile](ci/docker/flutter-quality/Dockerfile) reported DS-0002 (HIGH, runs as root) and DS-0026 (LOW, missing `HEALTHCHECK`). The image assessment is complete. AFT-19 tracks hardening separately from the blocking Dart dependency gate. On an authorized host with the local image, run the following commands in a private session with the verified binary.
 
 ```bash
 docker image inspect --format '{{.Id}}' app-flutter-ci:3.47.6-v1
@@ -495,6 +497,51 @@ docker image inspect --format '{{.Id}}' app-flutter-ci:3.47.6-v1
 ```
 
 Record the image ID, database timestamp, package coverage, severity counts, applicability and remediation decisions privately. Keep image changes separate. Gitleaks remains the primary secret scanner.
+
+### Local quality diagnostics (AFT-8)
+
+AFT-8 established the macOS baselines below. All **32 regression cases passed** locally, with 16 cases for each diagnostic. These scripts run independently of the Flutter test suite and the required Woodpecker workflow.
+
+Both scripts use the Python 3 standard library to validate reports. `PASS` confirms a successful measurement even when findings are present. Android Lint reports `SKIP` when the required Android toolchain is unavailable. Invalid reports and execution failures produce `FAIL`.
+
+#### Duplication (jscpd)
+
+```sh
+bash scripts/check_duplication.sh
+bash scripts/test_duplication.sh
+```
+
+`scripts/check_duplication.sh` measures duplication in the authored Dart code (`lib`, `test` and `tool`) with a pinned jscpd 5.4.4. The engine comes from `JSCPD_BIN`, from `jscpd` on PATH (must report the pinned version), or from `npx` (Node.js ≥ 18; the first run downloads the pinned package). The scanner is restricted to Dart. Generated sources (`*.g.dart`, `*.config.dart`, `*.freezed.dart`) are excluded, and the run fails when the scope would be empty, so a measurement never silently proves nothing.
+
+The duplication percentage is informational. Operational problems (missing or wrong-version engine, empty scope, engine errors) fail with a fixed reason. The JSON report contains code fragments, so it stays private and ephemeral; set `JSCPD_REPORT_DIR` to preserve a copy, and the script refuses relative paths and repository paths for it.
+
+The initial measurement on macOS on 2026-12-18 covered **17 sources and 2357 lines** and reported **2 clones (19 duplicated lines, 0.81%)**; both clones are inside `tool/configure_app.dart`. The repeated iOS project file checks are acceptable boilerplate. The shared bundle identifier pattern is a candidate for extraction when the configuration logic changes. Neither warrants a percentage target. The [regression script](scripts/test_duplication.sh) verifies in a disposable repository that injected clones are measured, generated-file duplication is excluded, and the operational failure paths return their fixed reasons.
+
+Any future blocking threshold requires a separate review of the measured baseline and the classified findings.
+
+#### Android Lint
+
+```sh
+bash scripts/check_android_lint.sh
+bash scripts/test_android_lint.sh
+```
+
+The diagnostic runs `:app:lintProductionDebug` through the Gradle wrapper with `--no-daemon`. Coverage is limited to `productionDebug`. A temporary Gradle init script disables `abortOnError` for this invocation only. Findings of all severities remain visible. A nonzero Gradle exit always fails the diagnostic, even if Gradle wrote a report.
+
+Java resolves from `JAVA_HOME`, macOS `java_home` or Android Studio JBR. Set `ANDROID_HOME` or `ANDROID_SDK_ROOT`, or provide `sdk.dir` in `android/local.properties`. Run a Flutter Android build once to generate the local properties and wrapper files. Missing Java, SDK, properties or wrapper script produces `ANDROID_LINT_CHECK=SKIP` with a reason.
+
+The script clears the previous production debug XML before running. Missing, empty or malformed reports and unknown severities fail validation. Keep reports in the ignored build directory private. The [regression tests](scripts/test_android_lint.sh) simulate the wrapper to check findings, execution failures, stale reports, invalid XML and recovery.
+
+The initial macOS run on 2026-12-18 (JBR 25.0.4, Gradle 9.3.1, lint 9.1.0) reported **0 errors and 2 warnings**.
+
+| Finding | Classification and follow-up |
+| --- | --- |
+| `AndroidGradlePluginVersion` | Tooling advisory. Review the pinned Gradle version during a toolchain update. |
+| `ObsoleteSdkInt` | Actionable. With minSdk 24, consolidate `drawable-v21` into `drawable` after verifying the splash screen in light and dark modes. Preserve the active `?android:colorBackground` value. |
+
+In a disposable copy, a translation without a default resource triggered `ExtraTranslation` (fatal) and `UnusedResources` (warning). The diagnostic completed successfully and returned to the two-warning baseline after removal.
+
+Introducing a blocking Android Lint check in CI would require a separate review of the rules and the Android build environment.
 
 ### Line coverage
 
@@ -513,7 +560,6 @@ Pure domain and ViewModel tests for real features
 Repository integration with temporary ObjectBox stores
 Offline reactivity / watch() end-to-end across layers
 Business coverage thresholds after real feature baselines
-jscpd diagnostics / Android Lint
 Patrol Android and iOS E2E
 Build/release smoke tests and signing checks
 ```

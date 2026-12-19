@@ -242,7 +242,14 @@ restauração do lockfile. A avaliação da imagem de CI foi concluída. A AFT-1
 trata da atualização e do hardening da imagem. Mantenha os achados da imagem
 fora da baseline Dart.
 
-jscpd, Android Lint, E2E e pipelines de release seguem planejados.
+A AFT-8 mantém jscpd e Android Lint como diagnósticos locais, fora da CI.
+Use Python 3 para validar os relatórios. Execute `bash scripts/check_duplication.sh`
+e `bash scripts/check_android_lint.sh` e as regressões `bash scripts/test_duplication.sh`
+e `bash scripts/test_android_lint.sh`. O jscpd mede apenas Dart autoral em
+`lib`, `test` e `tool`. O Lint cobre `productionDebug`. PASS confirma a medição
+mesmo com achados. SKIP indica ausência de medição. Falhas do Gradle e relatórios
+inválidos devem falhar. Para promover regras a bloqueantes, revise a baseline,
+a classificação dos achados e a justificativa. E2E e releases seguem planejados.
 
 ## 9. Segurança e credenciais
 
