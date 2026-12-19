@@ -18,7 +18,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
-- **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default.
+- **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default. A cancellation token can group sequential or concurrent requests. Each request detaches when it finishes. Cancellation is permanent, so start a new scope with a new token.
 - **Secure Integration (planned):** Authentication adapters based on validated API Quarkus contracts and optional biometrics. E2E and release workflows have their own validation steps.
 
 ---
@@ -384,6 +384,10 @@ The implemented offline slice follows this policy: the note schema stores non-se
 ### Secure Storage
 
 The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. The implementation is in place; no credentials are stored until authentication lands. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
+
+Android excludes the default secure storage preferences, wrapped keys and configuration from Auto Backup and device transfers. Other app data remains eligible. Review both XML rule sets when changing the storage namespace or plugin version. Run `python3 scripts/test_android_backup.py` to validate the manifest and exclusions.
+
+On iOS, `first_unlock_this_device` prevents migration to a different device. A reinstall or same-device restore may retain Keychain items. A future authentication flow must validate session state with the backend before trusting any recovered credential.
 
 Credentials must never be stored in:
 

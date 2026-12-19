@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' as io;
 
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
@@ -235,26 +236,83 @@ void main() {
     );
   });
 
-  test('cancels an in-flight request through the token', () async {
+  test(
+    'a reusable token detaches after success, HTTP error and timeout',
+    () async {
+      final server = await LoopbackServer.start(
+        handler: (request) async {
+          if (request.uri.path == '/slow') return;
+          if (request.uri.path == '/error') request.response.statusCode = 500;
+          await request.response.close();
+        },
+      );
+      addTearDown(server.stop);
+      final transport = transportFor(server.origin);
+      addTearDown(transport.dispose);
+      final token = CancellationToken();
+      HttpRequest request(String path, {Duration? timeout}) => HttpRequest(
+        method: HttpMethod.get,
+        path: path,
+        cancelToken: token,
+        timeout: timeout,
+      );
+
+      for (var i = 0; i < 20; i++) {
+        await transport.send(request('/ok'));
+        expect(token.hasListeners, isFalse);
+      }
+      await expectLater(
+        transport.send(request('/error')),
+        throwsA(isA<HttpFailure>()),
+      );
+      expect(token.hasListeners, isFalse);
+      await expectLater(
+        transport.send(
+          request('/slow', timeout: const Duration(milliseconds: 250)),
+        ),
+        throwsA(isA<TimeoutFailure>()),
+      );
+      expect(token.hasListeners, isFalse);
+      expect(token.isCancelled, isFalse);
+    },
+  );
+
+  test('a shared token cancels only the requests still in flight', () async {
+    final bothPending = Completer<void>();
+    var pending = 0;
     final server = await LoopbackServer.start(
       handler: (request) async {
-        await Future<void>.delayed(const Duration(seconds: 1));
-        request.response.statusCode = 200;
-        await request.response.close();
+        if (request.uri.path == '/fast') {
+          await request.response.close();
+        } else if (++pending == 2) {
+          bothPending.complete();
+        }
       },
     );
     addTearDown(server.stop);
     final transport = transportFor(server.origin);
     addTearDown(transport.dispose);
-
     final token = CancellationToken();
-    final pending = transport.send(
-      HttpRequest(method: HttpMethod.get, path: '/slow', cancelToken: token),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+    HttpRequest request(String path) =>
+        HttpRequest(method: HttpMethod.get, path: path, cancelToken: token);
+    final checks = [
+      for (final path in ['/one', '/two'])
+        expectLater(
+          transport.send(request(path)),
+          throwsA(isA<CancelledFailure>()),
+        ),
+    ];
+    await bothPending.future.timeout(const Duration(seconds: 5));
+    expect((await transport.send(request('/fast'))).statusCode, 200);
+    expect(token.hasListeners, isTrue);
     token.cancel();
-
-    await expectLater(pending, throwsA(isA<CancelledFailure>()));
+    await Future.wait(checks);
+    expect(token.hasListeners, isFalse);
+    await expectLater(
+      transport.send(request('/late')),
+      throwsA(isA<CancelledFailure>()),
+    );
+    expect(server.requests, hasLength(3));
   });
 
   test('fails immediately with a pre-cancelled token', () async {

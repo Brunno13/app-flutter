@@ -79,10 +79,9 @@ class DioHttpTransport implements HttpTransport {
     }
 
     final cancelToken = token == null ? null : CancelToken();
-    if (token != null && cancelToken != null) {
-      // Bridge the domain token into Dio's cancellation mechanism.
-      token.whenCancelled.then((_) => cancelToken.cancel());
-    }
+    final subscription = cancelToken == null
+        ? null
+        : token!.onCancel(cancelToken.cancel);
 
     try {
       final response = await _dio.request<List<int>>(
@@ -111,6 +110,8 @@ class DioHttpTransport implements HttpTransport {
       );
     } on DioException catch (error) {
       throw mapDioFailure(error);
+    } finally {
+      await subscription?.cancel();
     }
   }
 
