@@ -52,11 +52,10 @@ void main() {
     controller.addListener(() => notifications++);
     await Future<void>.delayed(const Duration(milliseconds: 60));
 
-    // The expiry timer fired exactly once and the controller now reports
-    // anonymous; the repository keeps the session until the next login or
-    // logout.
+    // Expiration clears the repository and notifies the router once.
     expect(notifications, 1);
-    expect(controller.session, isNotNull);
+    expect(controller.session, isNull);
+    expect(repository.currentSession, isNull);
     expect(controller.isAuthenticated, isFalse);
   });
 

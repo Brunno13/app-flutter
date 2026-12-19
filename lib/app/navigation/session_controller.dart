@@ -8,13 +8,15 @@ import 'package:flutter/foundation.dart';
 ///
 /// Owned by the composition root and disposed with it. Owns the expiry
 /// timer: once the session passes [AuthSession.expiresAt] the controller
-/// reports anonymous and the router returns to sign-in. The repository
-/// keeps its own session until the next login or logout.
+/// reports anonymous and the router returns to sign-in. Expiration clears the
+/// matching repository session as well.
 class SessionController extends ChangeNotifier {
-  SessionController(this._repository) {
+  SessionController(this._repository, {DateTime Function()? now})
+    : _now = now ?? DateTime.now {
     _subscription = _repository.watchSession().listen(_onSession);
   }
 
+  final DateTime Function() _now;
   final AuthRepository _repository;
   StreamSubscription<AuthSession?>? _subscription;
   Timer? _expiryTimer;
@@ -26,7 +28,7 @@ class SessionController extends ChangeNotifier {
   /// Whether a session inside its validity window is currently held.
   bool get isAuthenticated {
     final session = _session;
-    return session != null && session.isActiveAt(DateTime.now());
+    return session != null && session.isActiveAt(_now());
   }
 
   /// Ends the local session through the repository contract.
@@ -34,24 +36,27 @@ class SessionController extends ChangeNotifier {
 
   void _onSession(AuthSession? session) {
     _session = session;
-    _restartExpiryTimer(session);
-    notifyListeners();
+    revalidate();
   }
 
-  void _restartExpiryTimer(AuthSession? session) {
+  /// Recheck on foreground entry even if timers were suspended.
+  void revalidate() {
     _expiryTimer?.cancel();
     _expiryTimer = null;
-    if (session == null) return;
-    final remaining = session.expiresAt.difference(DateTime.now());
-    if (remaining > Duration.zero) {
-      _expiryTimer = Timer(remaining, _onExpired);
+    final current = _session;
+    if (current != null) {
+      final now = _now();
+      if (current.isActiveAt(now)) {
+        _expiryTimer = Timer(current.expiresAt.difference(now), revalidate);
+      } else {
+        _session = null;
+        if (identical(_repository.currentSession, current)) {
+          unawaited(_repository.logout());
+          // The logout event will notify the router.
+          return;
+        }
+      }
     }
-  }
-
-  void _onExpired() {
-    _expiryTimer = null;
-    // The session object stays until the next login or logout; the
-    // controller now reports anonymous and routing re-evaluates.
     notifyListeners();
   }
 

@@ -20,7 +20,13 @@ class FakeAuthRepository implements AuthRepository {
   Completer<void>? loginGate;
 
   /// Pushes [session] as the new session state to current watchers.
-  void emit(AuthSession? session) => _controller.add(session);
+  void emit(AuthSession? session) {
+    currentSession = session;
+    _controller.add(session);
+  }
+
+  @override
+  AuthSession? currentSession;
 
   @override
   Stream<AuthSession?> watchSession() => _controller.stream;

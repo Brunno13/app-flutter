@@ -2,6 +2,7 @@ import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
+import 'package:app_flutter/features/note/data/objectbox/objectbox_notes_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
@@ -19,9 +20,9 @@ import 'dependency_injection.config.dart';
   // Registered manually below: the store with its runtime directory and
   // close callback, the platform secure storage with its security options,
   // the transport with the configured endpoint and dispose callback, and
-  // the auth adapter registered with the transport.
+  // the auth adapter and session-scoped notes repository.
   ignoreUnregisteredTypes: [
-    Store,
+    NotesRepository,
     FlutterSecureStorage,
     HttpTransport,
     AuthRepository,
@@ -85,6 +86,30 @@ Future<void> configureDependencies(
         }
       },
     );
+  }
+
+  if (endpoint == null) {
+    container.registerLazySingleton<NotesRepository>(
+      () => ObjectBoxNotesRepository(container<Store>()),
+    );
+  } else {
+    // Capture one session per screen. A stale reference must never switch
+    // to a new account, even when the same user signs back in.
+    container.registerFactory<NotesRepository>(() {
+      final auth = container<AuthRepository>();
+      final session = auth.currentSession;
+      if (session == null || !session.isActiveAt(DateTime.now())) {
+        throw NotesFailure.storage;
+      }
+      final base = endpoint.toString().replaceFirst(RegExp(r'/$'), '');
+      return ObjectBoxNotesRepository.scoped(
+        container<Store>(),
+        '${environment.name}|$base|${session.user.id}',
+        () =>
+            identical(auth.currentSession, session) &&
+            session.isActiveAt(DateTime.now()),
+      );
+    });
   }
 
   container.init();

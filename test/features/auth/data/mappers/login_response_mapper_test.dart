@@ -24,57 +24,52 @@ String mutatedBody(void Function(Map<String, dynamic>) mutate) {
   return jsonEncode(map);
 }
 
+final requestedAt = DateTime.utc(2026, 12, 19);
+
+AuthSession parse(String body) =>
+    LoginResponseMapper.toSession(body, requestedAt: requestedAt);
+
 void expectUnexpected(String body) {
-  expect(
-    () => LoginResponseMapper.toLoginResult(body),
-    throwsA(isA<UnexpectedResponseFailure>()),
-  );
+  expect(() => parse(body), throwsA(isA<UnexpectedResponseFailure>()));
 }
 
 void main() {
   test('maps the published payload onto the session', () {
-    final before = DateTime.now().toUtc();
-    final result = LoginResponseMapper.toLoginResult(validBody);
-    final after = DateTime.now().toUtc();
-
-    expect(result.accessToken, 'opaque-fixture-access-token');
-    final session = result.session;
+    final session = parse(validBody);
+    expect(session.toString(), isNot(contains('opaque-fixture-access-token')));
     expect(session.user.id, 'f2b4538e-fdb5-4a53-95b0-aa19e064ad55');
     expect(session.user.name, 'Test User');
     expect(session.user.email, 'tester@example.org');
     expect(session.user.roles, ['USER']);
     expect(session.issuedAt.isUtc, isTrue);
     expect(session.expiresAt.isUtc, isTrue);
-    expect(session.issuedAt.isBefore(before), isFalse);
-    expect(session.issuedAt.isAfter(after), isFalse);
+    expect(session.issuedAt, requestedAt);
     // expiresIn counts seconds from issuance.
     expect(
       session.expiresAt.difference(session.issuedAt),
       const Duration(seconds: 900),
     );
-    expect(session.isActiveAt(before), isTrue);
+    expect(session.isActiveAt(requestedAt), isTrue);
   });
 
   test('accepts the boundary expiresIn values', () {
     for (final seconds in [1, 3600]) {
-      final result = LoginResponseMapper.toLoginResult(
-        mutatedBody((map) => map['expiresIn'] = seconds),
-      );
+      final result = parse(mutatedBody((map) => map['expiresIn'] = seconds));
       expect(
-        result.session.expiresAt.difference(result.session.issuedAt),
+        result.expiresAt.difference(result.issuedAt),
         Duration(seconds: seconds),
       );
     }
   });
 
   test('accepts an empty roles list', () {
-    final result = LoginResponseMapper.toLoginResult(
+    final result = parse(
       mutatedBody((map) {
         final user = map['user'] as Map<String, dynamic>;
         user['roles'] = <String>[];
       }),
     );
-    expect(result.session.user.roles, isEmpty);
+    expect(result.user.roles, isEmpty);
   });
 
   test('rejects malformed JSON and non-object payloads', () {
@@ -82,6 +77,13 @@ void main() {
     expectUnexpected('[]');
     expectUnexpected('"text"');
     expectUnexpected('');
+  });
+
+  test('rejects non-UUID strings and whitespace credentials', () {
+    for (final id in ['7', ' ', 'f2b4538e-fdb5-4a53-95b0-aa19e064ad5Z']) {
+      expectUnexpected(mutatedBody((map) => map['user']['id'] = id));
+    }
+    expectUnexpected(mutatedBody((map) => map['accessToken'] = '   '));
   });
 
   test('rejects deviations in the token fields', () {

@@ -8,7 +8,7 @@
 Duration? parseRetryAfter(List<String>? values, {int maxSeconds = 3600}) {
   if (values == null || values.length != 1) return null;
   final trimmed = values.single.trim();
-  if (trimmed.isEmpty) return null;
+  if (!RegExp(r'^[0-9]+$').hasMatch(trimmed)) return null;
   final seconds = int.tryParse(trimmed);
   if (seconds == null || seconds < 0 || seconds > maxSeconds) return null;
   return Duration(seconds: seconds);

@@ -21,6 +21,9 @@ void main() {
   });
 
   test('reports invalid formats as unknown', () {
+    for (final invalid in ['+30', '0x3c', '-0']) {
+      expect(parseRetryAfter([invalid]), isNull);
+    }
     expect(parseRetryAfter(['abc']), isNull);
     expect(parseRetryAfter(['1.5']), isNull);
     expect(parseRetryAfter(['-5']), isNull);

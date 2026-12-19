@@ -8,6 +8,9 @@ import '../models/auth_session.dart';
 /// directory). The access credential never appears in this interface:
 /// callers observe the session state and the adapter owns the credential.
 abstract interface class AuthRepository {
+  /// Latest session snapshot. Check its validity before accessing local data.
+  AuthSession? get currentSession;
+
   /// Emits the current session and every subsequent change.
   ///
   /// A `null` emission means anonymous. Each new listener receives the

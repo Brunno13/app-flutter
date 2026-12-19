@@ -2,7 +2,7 @@
 
 App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. Home, the reactive light/dark theme and the offline Notes demo run without a backend.
 
-[**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend for future HTTP/OpenAPI integration, authentication, authorization, profiles and device sessions. The app now ships a backend-independent networking foundation — a Dio adapter behind a pure-Dart port — but has no login flow yet. Each fork will be able to select its own endpoints and implement the backend contract through Data adapters.
+[**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend. Set `API_BASE_URL` to enable sign-in with `POST /auth/login`. Each fork supplies its own endpoint and can adapt its backend contract in Data.
 
 **Validated foundation (October 2026)** — Flutter **3.47.6** / Dart **3.13.5**, native flavors, feature-first MVVM, GetIt + Injectable, MobX, **ARCH000–ARCH009** and **44 passing tests** in the recorded baseline. See [AGENTS.md](AGENTS.md) for development and review rules.
 
@@ -19,7 +19,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
 - **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default. A cancellation token can group sequential or concurrent requests. Each request detaches when it finishes. Cancellation is permanent, so start a new scope with a new token.
-- **Secure Integration (planned):** Authentication adapters based on validated API Quarkus contracts and optional biometrics. E2E and release workflows have their own validation steps.
+- **Authentication:** Login, guarded routes, local expiry and sign-out are implemented. Refresh, server-side revocation and optional biometrics are planned. E2E and release workflows have their own validation steps.
 
 ---
 
@@ -60,7 +60,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] Introduce non-sensitive per-flavor configuration and `go_router`.
 - [x] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
 - [x] AFT-11 — Add Dio adapters, error mapping and secure credential storage.
-- [ ] Validate the current API Quarkus OpenAPI contract before implementing login, token refresh, profile and avatar management, device sessions and revocation.
+- [ ] Validate the current API Quarkus OpenAPI contract before implementing token refresh, profile and avatar management, device sessions and revocation.
 - [ ] Add persisted theme preferences and evaluate system theme support and biometrics.
 
 ### 🔜 Builds and Distribution
@@ -95,7 +95,7 @@ The table intentionally separates the **current implementation** from selected f
 | Navigation | `go_router` 18.x | Implemented |
 | Offline database | ObjectBox 6.0.0-rc.1 | Implemented (offline note slice) |
 | Networking / serialization | Dio 5.x / `json_serializable` | Dio implemented (AFT-11); JSON serialization planned |
-| Authentication | API Quarkus authentication adapter | Planned |
+| Authentication | API Quarkus authentication adapter | Login and local sessions implemented |
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics planned |
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
@@ -366,7 +366,9 @@ For future features, MobX stays in Presentation, Domain remains framework-indepe
 
 ## 🔐 Security
 
-*Secure storage is implemented (AFT-11); the rest of the security model below is planned and authentication is not yet integrated.*
+With an endpoint configured, Home and Notes require a successful login. The adapter checks the user UUID, Bearer token and lifetime, then discards the token. The app keeps the user and expiry in memory. Expiration, sign-out and restart require another login. Local sign-out does not revoke a token on the server.
+
+Notes belong to the combination of build environment, API base URL and user UUID. Signing out preserves them for the same account. The offline demo only opens unowned notes, including pre-existing notes from versions without account isolation. These notes are never assigned to the first account that signs in.
 
 Sensitive credentials are intentionally kept outside ObjectBox entities and presentation models.
 
@@ -383,7 +385,7 @@ The implemented offline slice follows this policy: the note schema stores non-se
 
 ### Secure Storage
 
-The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. The implementation is in place; no credentials are stored until authentication lands. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
+The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. Login currently persists no credentials. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
 
 Android excludes the default secure storage preferences, wrapped keys and configuration from Auto Backup and device transfers. Other app data remains eligible. Review both XML rule sets when changing the storage namespace or plugin version. Run `python3 scripts/test_android_backup.py` to validate the manifest and exclusions.
 
@@ -679,7 +681,7 @@ The runner preparation workflow is separate from the required quality job. The q
 
 - [Brunno13/app-react-native](https://github.com/Brunno13/app-react-native) — feature isolation, architecture boundaries, security gates, E2E, and React Native CI/CD reference.
 - [Brunno13/app-kmp](https://github.com/Brunno13/app-kmp) — MVVM, Presentation/Domain/Data, constructor injection, business coverage, and KMP CI/CD reference.
-- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for planned HTTP/OpenAPI, authentication, authorization, profile and session contracts.
+- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for login and future profile and session contracts.
 
 ---
 This repository is intended to remain a reusable Flutter foundation and evolve incrementally as architecture, platform integrations, and quality gates are validated in real code.

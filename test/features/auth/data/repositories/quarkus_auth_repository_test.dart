@@ -155,6 +155,24 @@ void main() {
     },
   );
 
+  test('invalid identity or blank token never establishes a session', () async {
+    for (final body in [
+      successBody.replaceFirst('f2b4538e-fdb5-4a53-95b0-aa19e064ad55', '7'),
+      successBody.replaceFirst('opaque-fixture-access-token', '   '),
+    ]) {
+      final server = await serverResponding(200, body: body);
+      addTearDown(server.stop);
+      final repository = repositoryFor(server);
+      addTearDown(repository.dispose);
+      await expectLater(
+        repository.login(email: 'tester@example.org', password: 'fixture'),
+        throwsA(isA<UnexpectedResponseFailure>()),
+      );
+      expect(repository.currentSession, isNull);
+      expect(await repository.watchSession().first, isNull);
+    }
+  });
+
   test('rejects blank credentials without contacting the server', () async {
     final server = await serverResponding(200, body: successBody);
     addTearDown(server.stop);

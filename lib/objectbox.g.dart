@@ -22,7 +22,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(1, 6641920714940908548),
     name: 'NoteEntity',
-    lastPropertyId: const obx_int.IdUid(4, 6476566852814313215),
+    lastPropertyId: const obx_int.IdUid(5, 1801576774058151472),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -47,6 +47,12 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(4, 6476566852814313215),
         name: 'updatedAt',
         type: 10,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 1801576774058151472),
+        name: 'owner',
+        type: 9,
         flags: 0,
       ),
     ],
@@ -119,11 +125,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
       objectToFB: (NoteEntity object, fb.Builder fbb) {
         final titleOffset = fbb.writeString(object.title);
         final bodyOffset = fbb.writeString(object.body);
-        fbb.startTable(5);
+        final ownerOffset = object.owner == null
+            ? null
+            : fbb.writeString(object.owner!);
+        fbb.startTable(6);
         fbb.addInt64(0, object.id);
         fbb.addOffset(1, titleOffset);
         fbb.addOffset(2, bodyOffset);
         fbb.addInt64(3, object.updatedAt.millisecondsSinceEpoch);
+        fbb.addOffset(4, ownerOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -144,12 +154,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
           const fb.Int64Reader().vTableGet(buffer, rootOffset, 10, 0),
           isUtc: true,
         );
-        final object = NoteEntity(
-          id: idParam,
-          title: titleParam,
-          body: bodyParam,
-          updatedAt: updatedAtParam,
-        );
+        final object =
+            NoteEntity(
+                id: idParam,
+                title: titleParam,
+                body: bodyParam,
+                updatedAt: updatedAtParam,
+              )
+              ..owner = const fb.StringReader(asciiOptimization: true)
+                  .vTableGetNullable(buffer, rootOffset, 12);
 
         return object;
       },
@@ -179,5 +192,10 @@ class NoteEntity_ {
   /// See [NoteEntity.updatedAt].
   static final updatedAt = obx.QueryDateProperty<NoteEntity>(
     _entities[0].properties[3],
+  );
+
+  /// See [NoteEntity.owner].
+  static final owner = obx.QueryStringProperty<NoteEntity>(
+    _entities[0].properties[4],
   );
 }

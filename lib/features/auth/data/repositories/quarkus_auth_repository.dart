@@ -33,6 +33,9 @@ class QuarkusAuthRepository implements AuthRepository {
       StreamController<AuthSession?>.broadcast();
   AuthSession? _currentSession;
 
+  @override
+  AuthSession? get currentSession => _currentSession;
+
   /// Incremented on every local session change, so a late login response
   /// cannot restore a session that was closed while the request was in
   /// flight.
@@ -69,6 +72,7 @@ class QuarkusAuthRepository implements AuthRepository {
       throw const InvalidRequestFailure();
     }
     final generation = _generation;
+    final requestedAt = DateTime.now().toUtc();
     final HttpResponse response;
     try {
       response = await _transport.send(
@@ -88,9 +92,12 @@ class QuarkusAuthRepository implements AuthRepository {
       // from the published payload.
       throw const UnexpectedResponseFailure();
     }
-    final LoginResult result;
+    final AuthSession session;
     try {
-      result = LoginResponseMapper.toLoginResult(response.bodyUtf8());
+      session = LoginResponseMapper.toSession(
+        response.bodyUtf8(),
+        requestedAt: requestedAt,
+      );
     } on FormatException {
       throw const UnexpectedResponseFailure();
     }
@@ -99,9 +106,11 @@ class QuarkusAuthRepository implements AuthRepository {
       // late response must not restore it.
       throw const CancelledFailure();
     }
-    _currentSession = result.session;
-    _sessionChanges.add(result.session);
-    return result.session;
+    if (!session.isActiveAt(DateTime.now())) throw const TimedOutFailure();
+    _generation++;
+    _currentSession = session;
+    _sessionChanges.add(session);
+    return session;
   }
 
   @override
@@ -115,6 +124,8 @@ class QuarkusAuthRepository implements AuthRepository {
   /// The repository must not be used afterwards. The container disposes
   /// the adapter together with the transport (composition root).
   void dispose() {
+    _generation++;
+    _currentSession = null;
     _sessionChanges.close();
   }
 

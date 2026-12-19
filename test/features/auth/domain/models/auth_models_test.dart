@@ -33,10 +33,10 @@ void main() {
       expect(_user(), isNot(_user(roles: ['USER', 'USER'])));
     });
 
-    test('toString exposes identifiers but no credentials', () {
+    test('toString redacts personal data', () {
       final text = _user().toString();
-      expect(text, contains('f2b4538e-fdb5-4a53-95b0-aa19e064ad55'));
-      expect(text, contains('tester@example.org'));
+      expect(text, isNot(contains(_user().id)));
+      expect(text, isNot(contains(_user().email)));
     });
   });
 
@@ -57,6 +57,10 @@ void main() {
         user: _user(),
         issuedAt: issued,
         expiresAt: issued.add(const Duration(seconds: 900)),
+      );
+      expect(
+        session.isActiveAt(issued.subtract(const Duration(seconds: 1))),
+        isFalse,
       );
       expect(session.isActiveAt(issued), isTrue);
       expect(

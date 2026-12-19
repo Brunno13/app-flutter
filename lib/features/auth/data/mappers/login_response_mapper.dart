@@ -4,10 +4,6 @@ import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
 import 'package:app_flutter/features/auth/domain/models/auth_session.dart';
 import 'package:app_flutter/features/auth/domain/models/auth_user.dart';
 
-/// Result of parsing the published login payload: the local session plus
-/// the opaque access credential, which stays inside the Data adapter.
-typedef LoginResult = ({AuthSession session, String accessToken});
-
 /// Maps the `/auth/login` response body onto domain models.
 ///
 /// Pure Data helper: validates the contract strictly and throws
@@ -18,7 +14,11 @@ abstract final class LoginResponseMapper {
   /// Upper bound of the published `expiresIn` contract, in seconds.
   static const maxExpiresInSeconds = 3600;
 
-  static LoginResult toLoginResult(String body) {
+  static final _uuid = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static AuthSession toSession(String body, {required DateTime requestedAt}) {
     final Object? decoded;
     try {
       decoded = jsonDecode(body);
@@ -30,7 +30,7 @@ abstract final class LoginResponseMapper {
     }
 
     final accessToken = decoded['accessToken'];
-    if (accessToken is! String || accessToken.isEmpty) {
+    if (accessToken is! String || accessToken.trim().isEmpty) {
       throw const UnexpectedResponseFailure();
     }
     if (decoded['tokenType'] != 'Bearer') {
@@ -47,7 +47,10 @@ abstract final class LoginResponseMapper {
     }
     final id = user['id'];
     final email = user['email'];
-    if (id is! String || id.isEmpty || email is! String || email.isEmpty) {
+    if (id is! String ||
+        !_uuid.hasMatch(id) ||
+        email is! String ||
+        email.trim().isEmpty) {
       throw const UnexpectedResponseFailure();
     }
     final name = user['name'];
@@ -66,14 +69,17 @@ abstract final class LoginResponseMapper {
       roleList.add(role);
     }
 
-    // expiresIn counts seconds from issuance; the issuance instant is the
-    // moment the successful response was received.
-    final issuedAt = DateTime.now().toUtc();
-    final session = AuthSession(
-      user: AuthUser(id: id, name: name, email: email, roles: roleList),
-      issuedAt: issuedAt,
-      expiresAt: issuedAt.add(Duration(seconds: expiresIn)),
+    // The server issues the credential during the request. Use the start
+    // as a conservative bound so network latency cannot extend validity.
+    return AuthSession(
+      user: AuthUser(
+        id: id.toLowerCase(),
+        name: name,
+        email: email,
+        roles: roleList,
+      ),
+      issuedAt: requestedAt,
+      expiresAt: requestedAt.add(Duration(seconds: expiresIn)),
     );
-    return (session: session, accessToken: accessToken);
   }
 }

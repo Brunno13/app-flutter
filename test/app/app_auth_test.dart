@@ -13,7 +13,11 @@ void main() {
     tester,
   ) async {
     final repository = FakeAuthRepository();
-    final session = SessionController(repository);
+    var offset = Duration.zero;
+    final session = SessionController(
+      repository,
+      now: () => DateTime.now().add(offset),
+    );
     addTearDown(session.dispose);
 
     await tester.pumpWidget(
@@ -48,6 +52,16 @@ void main() {
     expect(repository.logouts, 1);
     expect(find.byType(LoginView), findsOneWidget);
     expect(find.byType(HomeView), findsNothing);
+
+    await repository.login(email: 'other@example.org', password: 'fixture');
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeView), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    offset = const Duration(hours: 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(repository.currentSession, isNull);
+    expect(find.byType(LoginView), findsOneWidget);
   });
 
   testWidgets('the offline app stays unchanged without a session', (

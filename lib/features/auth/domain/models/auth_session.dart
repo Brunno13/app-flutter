@@ -17,14 +17,15 @@ class AuthSession {
 
   final AuthUser user;
 
-  /// Moment the session was issued, normalized to UTC.
+  /// Conservative lower bound for issuance, normalized to UTC.
   final DateTime issuedAt;
 
   /// Moment the issued credential stops being valid, normalized to UTC.
   final DateTime expiresAt;
 
   /// Whether [now] falls strictly inside the validity window.
-  bool isActiveAt(DateTime now) => now.toUtc().isBefore(expiresAt);
+  bool isActiveAt(DateTime now) =>
+      !now.isBefore(issuedAt) && now.isBefore(expiresAt);
 
   @override
   bool operator ==(Object other) {
@@ -39,5 +40,5 @@ class AuthSession {
   int get hashCode => Object.hash(user, issuedAt, expiresAt);
 
   @override
-  String toString() => 'AuthSession(user: ${user.id}, expiresAt: $expiresAt)';
+  String toString() => 'AuthSession(expiresAt: $expiresAt)';
 }

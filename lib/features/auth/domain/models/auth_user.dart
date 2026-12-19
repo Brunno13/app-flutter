@@ -43,5 +43,5 @@ class AuthUser {
   int get hashCode => Object.hash(id, name, email, Object.hashAll(roles));
 
   @override
-  String toString() => 'AuthUser(id: $id, email: $email)';
+  String toString() => 'AuthUser([redacted])';
 }
