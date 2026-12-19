@@ -257,4 +257,37 @@ run_gate 'DUPLICATION_CHECK=PASS' 0 -- "JSCPD_REPORT_DIR=$kept"
 [ -s "$kept/duplication.json" ] \
   || { echo 'DUPLICATION_TEST=FAIL case=report_preserved_missing' >&2; exit 1; }
 
+# Replacing a symlink must leave its repository target untouched. Replacing
+# an existing public file must discard its permissions as well as its content.
+check_replacement() {
+  local name="$1" out
+  out=$(JSCPD_REPORT_DIR="$kept" bash scripts/check_duplication.sh)
+  [[ "$out" == *'DUPLICATION_CHECK=PASS'* ]] || exit 1
+  python3 - "$kept/duplication.json" <<'PYTHON'
+import json
+import os
+import stat
+import sys
+
+info = os.lstat(sys.argv[1])
+if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600:
+    sys.exit("Expected a regular report with mode 0600")
+with open(sys.argv[1], encoding="utf-8") as stream:
+    if json.load(stream)["statistics"]["total"]["sources"] != 1:
+        sys.exit("Expected a fresh report")
+PYTHON
+  cmp "$work/expected" sentinel.txt
+  echo "DUPLICATION_TEST_CASE=PASS $name"
+}
+
+printf 'unchanged\n' > sentinel.txt
+cp sentinel.txt "$work/expected"
+rm "$kept/duplication.json"
+ln -s "$PWD/sentinel.txt" "$kept/duplication.json"
+check_replacement report_symlink
+
+printf 'old report\n' > "$kept/duplication.json"
+chmod 0644 "$kept/duplication.json"
+check_replacement report_mode_0600
+
 echo 'DUPLICATION_TEST=PASS'

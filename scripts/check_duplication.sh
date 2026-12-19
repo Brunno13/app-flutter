@@ -139,7 +139,31 @@ print("DUPLICATION_MEASURED sources={sources} lines={lines} clones={clones} "
 PYTHON
 
 if [ -n "$report_dir" ]; then
-  cp "$report" "$report_dir/duplication.json" || fail report_dir
+  # Publish a new private inode atomically. Never open the old destination,
+  # which may be a symlink or have permissions inherited from an earlier run.
+  python3 - "$report" "$report_dir" <<'PYTHON' || fail report_dir
+import os
+import shutil
+import sys
+import tempfile
+
+try:
+    report = os.path.abspath(sys.argv[1])
+    os.chdir(sys.argv[2])
+    if os.getcwd() != sys.argv[2]:
+        sys.exit(1)
+    fd, temporary = tempfile.mkstemp(dir=".", prefix=".duplication-")
+    try:
+        with os.fdopen(fd, "wb") as output, open(report, "rb") as source:
+            os.fchmod(output.fileno(), 0o600)
+            shutil.copyfileobj(source, output)
+        os.replace(temporary, "duplication.json")
+    except BaseException:
+        os.unlink(temporary)
+        raise
+except OSError:
+    sys.exit(1)
+PYTHON
   echo "DUPLICATION_REPORT=preserved at $report_dir (private)"
 else
   echo 'DUPLICATION_REPORT=private-ephemeral set JSCPD_REPORT_DIR to preserve'
