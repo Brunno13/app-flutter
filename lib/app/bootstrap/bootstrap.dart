@@ -2,18 +2,31 @@ import 'package:app_flutter/app/app.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:app_flutter/features/note/note.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final environment = AppEnvironment.fromFlavor(appFlavor);
+  final documentsDirectory = await getApplicationDocumentsDirectory();
 
-  await configureDependencies(GetIt.instance, environment: environment);
+  await configureDependencies(
+    GetIt.instance,
+    environment: environment,
+    objectBoxDirectory: p.join(documentsDirectory.path, 'objectbox'),
+  );
 
   final themeViewModel = GetIt.instance<ThemeViewModel>();
 
-  runApp(App(themeViewModel: themeViewModel));
+  runApp(
+    App(
+      themeViewModel: themeViewModel,
+      createNotesViewModel: () => GetIt.instance<NotesViewModel>(),
+    ),
+  );
 }

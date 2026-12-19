@@ -9,6 +9,10 @@ const behavior = {
   'lib/app/environment/app_environment.dart',
   'lib/app/navigation/app_router.dart',
   'lib/app/theme/theme_view_model.dart',
+  'lib/features/note/data/objectbox/note_mapper.dart',
+  'lib/features/note/data/objectbox/objectbox_notes_repository.dart',
+  'lib/features/note/domain/models/note.dart',
+  'lib/features/note/presentation/viewmodels/notes_view_model.dart',
 };
 
 typedef Lines = ({int hit, int found});

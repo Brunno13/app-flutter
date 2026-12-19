@@ -1,10 +1,17 @@
+import 'dart:io';
+
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:app_flutter/features/note/note.dart';
+
+import '../../helpers/load_objectbox_library.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:objectbox/objectbox.dart';
 
 void main() {
   test('keeps theme state isolated between environments', () async {
@@ -54,4 +61,49 @@ void main() {
       },
     );
   }
+
+  test(
+    'registers the ObjectBox store lazily when a directory is provided',
+    () async {
+      final container = GetIt.asNewInstance();
+      final directory = await Directory.systemTemp.createTemp(
+        'di_objectbox_test',
+      );
+      addTearDown(() async {
+        await container.reset();
+        await directory.delete(recursive: true);
+      });
+
+      await configureDependencies(
+        container,
+        environment: AppEnvironment.production,
+        objectBoxDirectory: directory.path,
+      );
+
+      expect(container.isRegistered<Store>(), isTrue);
+      expect(container.checkLazySingletonInstanceExists<Store>(), isFalse);
+      loadObjectBoxLibraryForTests();
+      final first = container<NotesViewModel>();
+      final second = container<NotesViewModel>();
+      expect(first, isNot(same(second)));
+      final store = container<Store>();
+      expect(container<Store>(), same(store));
+      expect(container<NotesRepository>(), same(container<NotesRepository>()));
+      await first.addNote(title: 'saved', body: '');
+      first.dispose();
+      second.dispose();
+      await container.reset();
+      expect(store.isClosed(), isTrue);
+      await configureDependencies(
+        container,
+        environment: AppEnvironment.production,
+        objectBoxDirectory: directory.path,
+      );
+      expect(container<Store>(), isNot(same(store)));
+      expect(
+        (await container<NotesRepository>().watchNotes().first).single.title,
+        'saved',
+      );
+    },
+  );
 }

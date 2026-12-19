@@ -82,4 +82,5 @@ steps:
       - |
         set -eu
         echo '===== APP-FLUTTER QUALITY / VM104 ====='
-        bash ./scripts/quality_flutter.sh
+        bash ./scripts/fetch_objectbox_library.sh
+        LD_LIBRARY_PATH="$(pwd)/.objectbox-bin" bash ./scripts/quality_flutter.sh

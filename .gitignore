@@ -36,6 +36,10 @@ migrate_working_dir/
 # Trivy binary downloaded and SHA-256 verified by CI (AFT-7).
 .trivy-bin/
 
+# ObjectBox native library for host tests (AFT-10). Downloaded per platform,
+# never committed; CI verifies the download with SHA-256.
+.objectbox-bin/
+
 # Symbolication related
 app.*.symbols
 

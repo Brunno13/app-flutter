@@ -8,7 +8,12 @@ void main() {
   testWidgets('App renders the home feature', (tester) async {
     final themeViewModel = ThemeViewModel();
 
-    await tester.pumpWidget(App(themeViewModel: themeViewModel));
+    await tester.pumpWidget(
+      App(
+        themeViewModel: themeViewModel,
+        createNotesViewModel: () => throw StateError('Notes should stay lazy'),
+      ),
+    );
 
     expect(find.byType(MaterialApp), findsOneWidget);
     expect(find.byType(HomeView), findsOneWidget);
@@ -19,7 +24,12 @@ void main() {
   testWidgets('Theme switch updates MaterialApp reactively', (tester) async {
     final themeViewModel = ThemeViewModel();
 
-    await tester.pumpWidget(App(themeViewModel: themeViewModel));
+    await tester.pumpWidget(
+      App(
+        themeViewModel: themeViewModel,
+        createNotesViewModel: () => throw StateError('Notes should stay lazy'),
+      ),
+    );
 
     expect(themeViewModel.themeMode, ThemeMode.light);
 
