@@ -75,8 +75,14 @@ void main() {
       for (final file in coverage.behavior) file: (hit: 1, found: 1),
     };
     data[coverage.behavior.first] = (hit: 2, found: 3);
-    coverage.checkBehavior(data, 75);
-    expect(() => coverage.checkBehavior(data, 76), throwsFormatException);
-    coverage.checkBehavior(data, 75);
+    // Weighted totals are (n + 1) hits over (n + 2) lines for any set size.
+    final files = coverage.behavior.length;
+    final passing = ((files + 1) * 100 / (files + 2)).floor();
+    coverage.checkBehavior(data, passing);
+    expect(
+      () => coverage.checkBehavior(data, passing + 1),
+      throwsFormatException,
+    );
+    coverage.checkBehavior(data, passing);
   });
 }

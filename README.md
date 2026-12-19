@@ -13,6 +13,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Reusable App Identity (implemented):** `ci/artifacts.env` is the canonical source for public product identifiers, names, schemes, and future artifact naming. `tool/configure_app.dart` applies and checks the supported Android/iOS configuration.
 - **Native Environments (validated):** Independent `production` and `staging` app identities, shared Xcode schemes, Android product flavors, side-by-side installation, and custom deep links on Android and iOS simulators.
 - **Application Foundation (implemented):** A single `lib/main.dart`, explicit bootstrap, runtime `AppEnvironment` and composition root with GetIt + Injectable.
+- **App Configuration and Routing (implemented):** Per-environment non-sensitive `AppConfig` fed by the `API_BASE_URL` compile-time definition, validated strictly with no silent fallback, plus `go_router` navigation composed from feature public contracts with an explicit error page for unknown locations.
 - **Reactive Theme (validated):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. The choice is currently in-memory only.
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
@@ -55,7 +56,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 
 ### 🔜 Application and API Quarkus Integration
 
-- [ ] Introduce non-sensitive per-flavor configuration and `go_router`.
+- [x] Introduce non-sensitive per-flavor configuration and `go_router`.
 - [ ] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
 - [ ] Add Dio adapters, error mapping and secure credential storage.
 - [ ] Validate the current API Quarkus OpenAPI contract before implementing login, token refresh, profile and avatar management, device sessions and revocation.
@@ -90,7 +91,7 @@ The table intentionally separates the **current implementation** from selected f
 | Code generation | `build_runner`, `injectable_generator`, `mobx_codegen` | Implemented; generated sources versioned |
 | CI | Woodpecker with required Gitea status | Validated |
 | Quality container | Dedicated Flutter 3.47.6 image on Linux/amd64 | Validated (quality only) |
-| Navigation | `go_router` | Planned |
+| Navigation | `go_router` 18.x | Implemented |
 | Offline database | ObjectBox | Planned |
 | Networking / serialization | Dio / `json_serializable` | Planned |
 | Authentication | API Quarkus authentication adapter | Planned |
@@ -116,11 +117,16 @@ lib/
 │   ├── app.dart
 │   ├── bootstrap/
 │   │   └── bootstrap.dart
+│   ├── config/
+│   │   └── app_config.dart
 │   ├── di/
 │   │   ├── dependency_injection.dart
 │   │   └── dependency_injection.config.dart  # Generated and versioned
 │   ├── environment/
 │   │   └── app_environment.dart
+│   ├── navigation/
+│   │   ├── app_router.dart
+│   │   └── route_error_view.dart
 │   └── theme/
 │       ├── app_theme.dart
 │       ├── theme_view_model.dart
@@ -129,6 +135,8 @@ lib/
     └── home/
         ├── home.dart                          # Public API
         └── presentation/
+            ├── routes/
+            │   └── home_route.dart            # Public navigation contract
             └── views/
                 └── home_view.dart
 ```
@@ -224,7 +232,20 @@ For normal local development and CI, use **`--check` only** to detect drift. Pos
 
 The runtime `AppEnvironment` is selected strictly from Flutter's `appFlavor` (`production` or `staging`); unsupported or missing flavors fail instead of silently falling back. The project uses a single `lib/main.dart`, with `flutter.default-flavor: production` configured in `pubspec.yaml`.
 
-Native flavors do not yet configure separate backend endpoints. Future non-sensitive runtime settings may use versioned files and `--dart-define-from-file`; signing keys, storage credentials and CI tokens must **never** be checked into the repository or embedded as secrets in client binaries.
+### API base URL
+
+Each fork supplies its own public `API_BASE_URL` at build time. An omitted or blank value keeps the demo backend-free. Invalid values stop startup. Production requires HTTPS. Staging also accepts HTTP on `localhost`, `127.0.0.1` and `[::1]` for local development. A base path and a port from 1 to 65535 are optional. Credentials, query strings and fragments are rejected.
+
+Use a separate file per flavor when passing `--dart-define-from-file`, and pair it with the matching `--flavor`. The flavor alone cannot verify which deployment a hostname serves. Replace these example hosts with your fork's approved endpoints.
+
+```bash
+flutter run --flavor staging --dart-define=API_BASE_URL=https://staging.example.org
+flutter run --flavor production --dart-define=API_BASE_URL=https://api.example.org
+flutter test --dart-define=API_BASE_URL=https://api.example.org test/app
+```
+
+Keep signing keys, storage credentials and CI tokens out of build definitions and client binaries.
+
 
 ---
 
@@ -342,7 +363,7 @@ Native **production and staging flavors are implemented and validated** on Andro
 
 Distinct installations and custom URL schemes have been tested side by side on an Android emulator and iOS Simulator. Invalid schemes did not resolve. This does **not** establish signed release readiness or device distribution.
 
-Non-sensitive runtime endpoints/configuration may later use versioned environment files and `--dart-define-from-file`. Native identity flavors do not by themselves configure different API endpoints. Production must not inherit development, local-network, or E2E security exceptions.
+Non-sensitive runtime endpoints/configuration use `AppConfig`, fed by the `API_BASE_URL` compile-time definition per build; no endpoint is configured by default. Native identity flavors do not by themselves configure different API endpoints. Production must not inherit development, local-network, or E2E security exceptions.
 
 
 ---
@@ -549,9 +570,9 @@ Run `bash scripts/quality_flutter.sh` from the repository root on macOS, Linux o
 
 The macOS baseline at `26c1fd5` used Flutter 3.47.6 and Dart 3.13.5. Two runs of the 44 original tests produced identical LCOV files. Raw coverage was 51/54 lines. Six of nine authored files appeared, with 37/37 reported lines hit. This 100% applies only to reported authored lines. Application-wide coverage remains unknown. The checker lists missing files separately because LCOV provides no executable line count for them. Here they were the entry point, bootstrap wiring and the export-only Home library.
 
-The initial behavior check requires at least one executed line in each of `AppEnvironment` (flavor validation) and `ThemeViewModel` (theme changes). Together they recorded 6/6 lines. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. There is no feature Domain/Data baseline yet. Branch coverage remains experimental.
+The original behavior baseline covered 6/6 lines in `AppEnvironment` and `ThemeViewModel`. The current gate requires at least one executed line in each of those files and in `app_config.dart` and `app_router.dart`. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. There is no feature Domain/Data baseline yet. Branch coverage remains experimental.
 
-To test a candidate minimum locally, run `dart run tool/check_coverage.dart 90`. The optional decimal integer percentage (0–100) applies to combined behavior lines before rounding. In a disposable copy, change a hit in the environment record to zero and decrement its LH count. The example should fail at 5/6 and pass again after regenerating coverage. The shared script sets no percentage until representative features provide a baseline.
+To test a candidate minimum locally, run `dart run tool/check_coverage.dart 90`. The optional decimal integer percentage (0–100) applies to combined behavior lines before rounding. To verify the per-file check in a disposable copy, set every `DA` hit count and the `LH` total for `app_environment.dart` to zero in `coverage/lcov.info`. Run `dart run tool/check_coverage.dart` and expect a missing or untested behavior error. Regenerate coverage and confirm the check passes. Run `flutter test test/tool/coverage_test.dart` to verify the weighted percentage boundary. The shared script sets no percentage until representative features provide a baseline.
 
 ### Planned Additional Coverage
 

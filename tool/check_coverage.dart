@@ -5,7 +5,9 @@ bool generated(String path) =>
 
 // Current application behavior. Revisit this list when feature logic lands.
 const behavior = {
+  'lib/app/config/app_config.dart',
   'lib/app/environment/app_environment.dart',
+  'lib/app/navigation/app_router.dart',
   'lib/app/theme/theme_view_model.dart',
 };
 

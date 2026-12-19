@@ -1,3 +1,4 @@
+import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
@@ -41,6 +42,13 @@ void main() {
         expect(identical(first, second), isTrue);
 
         expect(container<AppEnvironment>(), environment);
+
+        final config = container<AppConfig>();
+        expect(config.environment, environment);
+        expect(
+          config.apiBaseUrl,
+          AppConfig.fromDefines(environment).apiBaseUrl,
+        );
 
         await container.allReady();
       },
