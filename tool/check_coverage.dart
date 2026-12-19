@@ -13,6 +13,13 @@ const behavior = {
   'lib/features/note/data/objectbox/objectbox_notes_repository.dart',
   'lib/features/note/domain/models/note.dart',
   'lib/features/note/presentation/viewmodels/notes_view_model.dart',
+  'lib/shared/data/network/dio_failure_mapper.dart',
+  'lib/shared/data/network/dio_http_transport.dart',
+  'lib/shared/data/security/flutter_secure_storage_adapter.dart',
+  'lib/shared/domain/network/cancellation_token.dart',
+  'lib/shared/domain/network/http_request.dart',
+  'lib/shared/domain/network/http_response.dart',
+  'lib/shared/domain/network/network_failure.dart',
 };
 
 typedef Lines = ({int hit, int found});

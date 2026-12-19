@@ -2,7 +2,7 @@
 
 App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. Home, the reactive light/dark theme and the offline Notes demo run without a backend.
 
-[**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend for future HTTP/OpenAPI integration, authentication, authorization, profiles and device sessions. The app has no network client or login flow yet. Each fork will be able to select its own endpoints and implement the backend contract through Data adapters.
+[**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend for future HTTP/OpenAPI integration, authentication, authorization, profiles and device sessions. The app now ships a backend-independent networking foundation — a Dio adapter behind a pure-Dart port — but has no login flow yet. Each fork will be able to select its own endpoints and implement the backend contract through Data adapters.
 
 **Validated foundation (October 2026)** — Flutter **3.47.6** / Dart **3.13.5**, native flavors, feature-first MVVM, GetIt + Injectable, MobX, **ARCH000–ARCH009** and **44 passing tests** in the recorded baseline. See [AGENTS.md](AGENTS.md) for development and review rules.
 
@@ -18,7 +18,8 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
-- **Secure Integration (planned):** Dio and authentication adapters based on validated API Quarkus contracts, secure credential storage and optional biometrics. E2E and release workflows have their own validation steps.
+- **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default.
+- **Secure Integration (planned):** Authentication adapters based on validated API Quarkus contracts and optional biometrics. E2E and release workflows have their own validation steps.
 
 ---
 
@@ -58,7 +59,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 
 - [x] Introduce non-sensitive per-flavor configuration and `go_router`.
 - [x] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
-- [ ] Add Dio adapters, error mapping and secure credential storage.
+- [x] AFT-11 — Add Dio adapters, error mapping and secure credential storage.
 - [ ] Validate the current API Quarkus OpenAPI contract before implementing login, token refresh, profile and avatar management, device sessions and revocation.
 - [ ] Add persisted theme preferences and evaluate system theme support and biometrics.
 
@@ -93,9 +94,9 @@ The table intentionally separates the **current implementation** from selected f
 | Quality container | Dedicated Flutter 3.47.6 image on Linux/amd64 | Validated (quality only) |
 | Navigation | `go_router` 18.x | Implemented |
 | Offline database | ObjectBox 6.0.0-rc.1 | Implemented (offline note slice) |
-| Networking / serialization | Dio / `json_serializable` | Planned |
+| Networking / serialization | Dio 5.x / `json_serializable` | Dio implemented (AFT-11); JSON serialization planned |
 | Authentication | API Quarkus authentication adapter | Planned |
-| Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Planned |
+| Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics planned |
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
@@ -133,35 +134,51 @@ lib/
 │       ├── app_theme.dart
 │       ├── theme_view_model.dart
 │       └── theme_view_model.g.dart            # Generated and versioned
-└── features/
-    ├── home/
-    │   ├── home.dart                          # Public API
-    │   └── presentation/
-    │       ├── routes/
-    │       │   └── home_route.dart            # Public navigation contract
-    │       └── views/
-    │           └── home_view.dart
-    └── note/
-        ├── note.dart                          # Public API
-        ├── data/
-        │   └── objectbox/
-        │       ├── note_entity.dart           # Storage entity, Data-only
-        │       ├── note_mapper.dart           # Entity <-> Domain boundary
-        │       └── objectbox_notes_repository.dart
-        ├── domain/
-        │   ├── errors/notes_failure.dart
-        │   ├── models/
-        │   │   └── note.dart                  # Pure Domain model
-        │   └── repositories/
-        │       └── notes_repository.dart      # Pure Dart contract
-        └── presentation/
-            ├── routes/notes_route.dart
-            ├── viewmodels/
-            │   ├── notes_view_model.dart
-            │   └── notes_view_model.g.dart    # Generated and versioned
-            └── views/
-                ├── notes_page.dart
-                └── notes_view.dart
+├── features/
+│   ├── home/
+│   │   ├── home.dart                          # Public API
+│   │   └── presentation/
+│   │       ├── routes/
+│   │       │   └── home_route.dart            # Public navigation contract
+│   │       └── views/
+│   │           └── home_view.dart
+│   └── note/
+│       ├── note.dart                          # Public API
+│       ├── data/
+│       │   └── objectbox/
+│       │       ├── note_entity.dart           # Storage entity, Data-only
+│       │       ├── note_mapper.dart           # Entity <-> Domain boundary
+│       │       └── objectbox_notes_repository.dart
+│       ├── domain/
+│       │   ├── errors/notes_failure.dart
+│       │   ├── models/
+│       │   │   └── note.dart                  # Pure Domain model
+│       │   └── repositories/
+│       │       └── notes_repository.dart      # Pure Dart contract
+│       └── presentation/
+│           ├── routes/notes_route.dart
+│           ├── viewmodels/
+│           │   ├── notes_view_model.dart
+│           │   └── notes_view_model.g.dart    # Generated and versioned
+│           └── views/
+│               ├── notes_page.dart
+│               └── notes_view.dart
+└── shared/
+    ├── data/
+    │   ├── network/
+    │   │   ├── dio_failure_mapper.dart        # Total Dio -> Domain failure mapping
+    │   │   └── dio_http_transport.dart        # Dio adapter, Data-only
+    │   └── security/
+    │       └── flutter_secure_storage_adapter.dart
+    └── domain/
+        ├── network/
+        │   ├── cancellation_token.dart
+        │   ├── http_request.dart              # Validated request value object
+        │   ├── http_response.dart
+        │   ├── http_transport.dart            # Pure Dart port
+        │   └── network_failure.dart           # Sealed failure contract
+        └── security/
+            └── secure_storage.dart            # Pure Dart port
 ```
 
 Additional project infrastructure:
@@ -189,7 +206,7 @@ The long-term layered model remains:
 Presentation ─────► Domain ◄───── Data
 ```
 
-The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Home through a boolean and callback; Home never resolves GetIt or imports `app/theme`. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel.
+The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Home through a boolean and callback; Home never resolves GetIt or imports `app/theme`. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
 
 ---
 
@@ -349,7 +366,7 @@ For future features, MobX stays in Presentation, Domain remains framework-indepe
 
 ## 🔐 Security
 
-*The following is the planned security model; secure storage and authentication are not yet integrated.*
+*Secure storage is implemented (AFT-11); the rest of the security model below is planned and authentication is not yet integrated.*
 
 Sensitive credentials are intentionally kept outside ObjectBox entities and presentation models.
 
@@ -366,7 +383,7 @@ The implemented offline slice follows this policy: the note schema stores non-se
 
 ### Secure Storage
 
-Authentication tokens, secrets, and sensitive cryptographic material will use `flutter_secure_storage` through an abstraction owned by the Data layer.
+The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. The implementation is in place; no credentials are stored until authentication lands. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
 
 Credentials must never be stored in:
 

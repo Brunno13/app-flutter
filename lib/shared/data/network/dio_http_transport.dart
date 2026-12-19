@@ -1,0 +1,131 @@
+import 'package:app_flutter/shared/domain/network/http_request.dart';
+import 'package:app_flutter/shared/domain/network/http_response.dart';
+import 'package:app_flutter/shared/domain/network/http_transport.dart';
+import 'package:app_flutter/shared/domain/network/network_failure.dart';
+import 'package:dio/dio.dart';
+
+import 'dio_failure_mapper.dart';
+
+/// Dio-backed [HttpTransport].
+///
+/// Dio stays inside this adapter: the port exposes pure-Dart contracts and
+/// every failure leaves as a [NetworkFailure] without URLs, headers or
+/// bodies. The base URL is pinned at construction and requests carry relative
+/// paths only, so a request cannot redirect the client to another endpoint.
+/// HTTPS is required except for loopback development endpoints, credentials
+/// in the URL are rejected, and TLS verification is never disabled.
+class DioHttpTransport implements HttpTransport {
+  /// Creates a transport pinned to [baseUrl] with a default per-phase
+  /// [timeout] budget applied to connection, send and receive.
+  factory DioHttpTransport({
+    required Uri baseUrl,
+    Duration timeout = const Duration(seconds: 30),
+  }) {
+    _validateBaseUrl(baseUrl);
+    if (timeout <= Duration.zero) {
+      throw ArgumentError.value(timeout, 'timeout', 'must be positive');
+    }
+    final normalized = baseUrl.toString();
+    final withoutTrailingSlash = normalized.endsWith('/')
+        ? normalized.substring(0, normalized.length - 1)
+        : normalized;
+    return DioHttpTransport._(
+      Dio(
+        BaseOptions(
+          baseUrl: withoutTrailingSlash,
+          // Surface 3xx as HttpFailure before another destination is contacted.
+          followRedirects: false,
+          responseType: ResponseType.bytes,
+          connectTimeout: timeout,
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+        ),
+      ),
+    );
+  }
+
+  DioHttpTransport._(this._dio);
+
+  final Dio _dio;
+  bool _disposed = false;
+
+  static const Set<String> _loopbackHosts = {'localhost', '127.0.0.1', '::1'};
+
+  static void _validateBaseUrl(Uri baseUrl) {
+    final scheme = baseUrl.scheme;
+    final loopbackHttp =
+        scheme == 'http' && _loopbackHosts.contains(baseUrl.host);
+    if ((scheme != 'https' && !loopbackHttp) ||
+        baseUrl.host.isEmpty ||
+        baseUrl.userInfo.isNotEmpty ||
+        baseUrl.hasQuery ||
+        baseUrl.hasFragment) {
+      // The message omits the address, mirroring AppConfig's redaction.
+      throw StateError(
+        'Invalid network base URL: HTTPS is required except for loopback '
+        'development endpoints, without credentials, query or fragment.',
+      );
+    }
+  }
+
+  @override
+  Future<HttpResponse> send(HttpRequest request) async {
+    if (_disposed) {
+      throw StateError('DioHttpTransport was disposed.');
+    }
+    final token = request.cancelToken;
+    if (token != null && token.isCancelled) {
+      throw const CancelledFailure();
+    }
+
+    final cancelToken = token == null ? null : CancelToken();
+    if (token != null && cancelToken != null) {
+      // Bridge the domain token into Dio's cancellation mechanism.
+      token.whenCancelled.then((_) => cancelToken.cancel());
+    }
+
+    try {
+      final response = await _dio.request<List<int>>(
+        request.path,
+        data: request.body,
+        queryParameters: Map<String, dynamic>.of(request.queryParameters),
+        cancelToken: cancelToken,
+        options: Options(
+          method: request.method.name.toUpperCase(),
+          headers: Map<String, dynamic>.of(request.headers),
+          contentType: _contentTypeFor(request),
+          connectTimeout: request.timeout,
+          sendTimeout: request.timeout,
+          receiveTimeout: request.timeout,
+        ),
+      );
+      final statusCode = response.statusCode;
+      if (statusCode == null) {
+        // Dio always sets the status of a real response; stay fail-closed.
+        throw const UnknownFailure();
+      }
+      return HttpResponse(
+        statusCode: statusCode,
+        headers: response.headers.map,
+        bodyBytes: response.data ?? const <int>[],
+      );
+    } on DioException catch (error) {
+      throw mapDioFailure(error);
+    }
+  }
+
+  static String? _contentTypeFor(HttpRequest request) {
+    if (request.body == null) return null;
+    final hasContentType = request.headers.keys.any(
+      (key) => key.toLowerCase() == 'content-type',
+    );
+    return hasContentType ? null : Headers.jsonContentType;
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _dio.close(force: true);
+  }
+}

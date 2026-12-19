@@ -5,6 +5,10 @@ import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/note/note.dart';
+import 'package:app_flutter/shared/domain/network/http_request.dart';
+import 'package:app_flutter/shared/domain/network/http_transport.dart';
+import 'package:app_flutter/shared/domain/security/secure_storage.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../helpers/load_objectbox_library.dart';
 
@@ -57,6 +61,11 @@ void main() {
           AppConfig.fromDefines(environment).apiBaseUrl,
         );
 
+        expect(
+          container.isRegistered<HttpTransport>(),
+          config.apiBaseUrl != null,
+        );
+
         await container.allReady();
       },
     );
@@ -103,6 +112,47 @@ void main() {
       expect(
         (await container<NotesRepository>().watchNotes().first).single.title,
         'saved',
+      );
+    },
+  );
+
+  test(
+    'registers the HTTP transport only when an endpoint is configured',
+    () async {
+      final withoutEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withoutEndpoint.reset());
+
+      await configureDependencies(
+        withoutEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: '',
+      );
+
+      expect(withoutEndpoint.isRegistered<HttpTransport>(), isFalse);
+      expect(withoutEndpoint.isRegistered<SecureStorage>(), isTrue);
+      expect(withoutEndpoint.isRegistered<FlutterSecureStorage>(), isTrue);
+
+      final storage = withoutEndpoint<SecureStorage>();
+      expect(withoutEndpoint<SecureStorage>(), same(storage));
+
+      final withEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withEndpoint.reset());
+
+      await configureDependencies(
+        withEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: 'https://api.example.com',
+      );
+
+      expect(withEndpoint.isRegistered<HttpTransport>(), isTrue);
+      final transport = withEndpoint<HttpTransport>();
+      expect(withEndpoint<HttpTransport>(), same(transport));
+
+      // Container disposal releases the transport through its dispose hook.
+      await withEndpoint.reset();
+      await expectLater(
+        transport.send(HttpRequest(method: HttpMethod.get, path: '/probe')),
+        throwsStateError,
       );
     },
   );
