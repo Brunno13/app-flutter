@@ -40,6 +40,9 @@ migrate_working_dir/
 # never committed; CI verifies the download with SHA-256.
 .objectbox-bin/
 
+# Local Xcode package resolution for the Flutter workspace.
+ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
 # Symbolication related
 app.*.symbols
 
