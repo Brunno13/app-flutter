@@ -5,7 +5,7 @@
   "entities": [
     {
       "id": "1:6641920714940908548",
-      "lastPropertyId": "4:6476566852814313215",
+      "lastPropertyId": "5:1801576774058151472",
       "name": "NoteEntity",
       "properties": [
         {
@@ -28,6 +28,11 @@
           "id": "4:6476566852814313215",
           "name": "updatedAt",
           "type": 10
+        },
+        {
+          "id": "5:1801576774058151472",
+          "name": "owner",
+          "type": 9
         }
       ],
       "relations": []

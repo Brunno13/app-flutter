@@ -4,6 +4,8 @@ import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
@@ -11,6 +13,8 @@ import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../helpers/load_objectbox_library.dart';
+import '../../helpers/loopback_server.dart';
+import '../../helpers/memory_secure_storage.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,6 +91,7 @@ void main() {
         container,
         environment: AppEnvironment.production,
         objectBoxDirectory: directory.path,
+        apiBaseUrl: '',
       );
 
       expect(container.isRegistered<Store>(), isTrue);
@@ -107,6 +112,7 @@ void main() {
         container,
         environment: AppEnvironment.production,
         objectBoxDirectory: directory.path,
+        apiBaseUrl: '',
       );
       expect(container<Store>(), isNot(same(store)));
       expect(
@@ -156,4 +162,148 @@ void main() {
       );
     },
   );
+
+  test(
+    'registers the auth adapter only when an endpoint is configured',
+    () async {
+      final withoutEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withoutEndpoint.reset());
+
+      await configureDependencies(
+        withoutEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: '',
+      );
+
+      expect(withoutEndpoint.isRegistered<AuthRepository>(), isFalse);
+
+      final withEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withEndpoint.reset());
+
+      await configureDependencies(
+        withEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: 'https://api.example.com',
+      );
+
+      expect(withEndpoint.isRegistered<AuthRepository>(), isTrue);
+      final repository = withEndpoint<AuthRepository>();
+      expect(withEndpoint<AuthRepository>(), same(repository));
+      expect(repository, isA<QuarkusAuthRepository>());
+
+      // The sign-in ViewModel factory resolves the adapter through the
+      // generated registration.
+      final viewModel = withEndpoint<AuthViewModel>();
+      expect(viewModel, isA<AuthViewModel>());
+      viewModel.dispose();
+
+      // Container disposal releases the adapter's session broadcast:
+      // watchers observe the stream completing after the snapshot instead
+      // of hanging on an open controller. (The teardown reset below is a
+      // no-op afterwards; GetIt reset is idempotent.)
+      await withEndpoint.reset();
+      await expectLater(
+        repository.watchSession().toList(),
+        completion(<AuthSession?>[null]),
+      );
+    },
+  );
+
+  test('isolates notes across sessions, endpoints and offline use', () async {
+    loadObjectBoxLibraryForTests();
+    final directory = await Directory.systemTemp.createTemp('notes_scope');
+    final container = GetIt.asNewInstance();
+    addTearDown(() async {
+      await container.reset();
+      await directory.delete(recursive: true);
+    });
+    var id = 'f2b4538e-fdb5-4a53-95b0-aa19e064ad55';
+    // A 40-character opaque value for the refresh token contract.
+    final opaqueValue = List.filled(40, 'r').join();
+    var count = 0;
+    final absolute = DateTime.now()
+        .toUtc()
+        .add(const Duration(days: 30))
+        .toIso8601String();
+    final server = await LoopbackServer.start(
+      handler: (request) async {
+        if (request.uri.path.endsWith('/auth/session')) {
+          request.response.write('''{
+           "user":{"id":"$id","email":"tester@example.org","name":"Test","roles":["USER"]},
+           "sessionId":"22222222-2222-4222-8222-22222222222$count","expiresAt":"$absolute"
+          }''');
+          await request.response.close();
+          return;
+        }
+        if (request.uri.path.endsWith('/auth/login')) count++;
+        final now = DateTime.now().toUtc();
+        request.response.write('''{
+        "accessToken":"fixture","tokenType":"Bearer","expiresIn":900,
+        "refreshToken": "$opaqueValue",
+        "refreshTokenExpiresAt":"${now.add(const Duration(days: 7)).toIso8601String()}",
+        "sessionExpiresAt":"$absolute",
+        "user":{"id":"$id","email":"tester@example.org","name":"Test","roles":["USER"]}
+      }''');
+        await request.response.close();
+      },
+    );
+    addTearDown(server.stop);
+    // The persisted session record needs the secure storage port; host
+    // tests never reach the platform plugin channels.
+    final storage = MemorySecureStorage();
+
+    Future<void> open(String url) async {
+      await container.reset();
+      await configureDependencies(
+        container,
+        environment: AppEnvironment.staging,
+        objectBoxDirectory: directory.path,
+        apiBaseUrl: url,
+        secureStorage: storage,
+      );
+    }
+
+    Future<NotesRepository> signIn() async {
+      await container<AuthRepository>().login(
+        email: 'tester@example.org',
+        password: 'fixture',
+      );
+      return container<NotesRepository>();
+    }
+
+    await open('');
+    final offline = await container<NotesRepository>().addNote(
+      title: 'offline',
+      body: '',
+    );
+    await open(server.origin);
+    expect(() => container<NotesRepository>(), throwsA(NotesFailure.storage));
+    final a = await signIn();
+    expect(await a.watchNotes().first, isEmpty);
+    final note = await a.addNote(title: 'A', body: '');
+    await a.updateNote(note.copyWith(title: 'edited'));
+    await container<AuthRepository>().logout();
+    await expectLater(a.watchNotes().first, throwsA(NotesFailure.storage));
+    await expectLater(
+      a.addNote(title: 'stale', body: ''),
+      throwsA(NotesFailure.storage),
+    );
+
+    final firstId = id;
+    id = 'a2b4538e-fdb5-4a53-95b0-aa19e064ad55';
+    final b = await signIn();
+    expect(await b.watchNotes().first, isEmpty);
+    await expectLater(b.updateNote(note), throwsA(NotesFailure.notFound));
+    await b.deleteNote(note.id);
+    await b.addNote(title: 'B', body: '');
+    await container<AuthRepository>().logout();
+    id = firstId;
+    final again = await signIn();
+    expect((await again.watchNotes().first).single.title, 'edited');
+    await expectLater(a.deleteNote(note.id), throwsA(NotesFailure.storage));
+    await open('${server.origin}/other');
+    expect(await (await signIn()).watchNotes().first, isEmpty);
+    await open('');
+    expect(await container<NotesRepository>().watchNotes().first, [offline]);
+  });
 }

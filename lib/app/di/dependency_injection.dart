@@ -1,9 +1,17 @@
+import 'dart:io';
+
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
+import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
+import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
+import 'package:app_flutter/features/note/data/objectbox/objectbox_notes_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
+import 'package:app_flutter/shared/data/security/flutter_secure_storage_adapter.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
+import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
@@ -16,14 +24,25 @@ import 'dependency_injection.config.dart';
   asExtension: true,
   // Registered manually below: the store with its runtime directory and
   // close callback, the platform secure storage with its security options,
-  // and the transport with the configured endpoint and dispose callback.
-  ignoreUnregisteredTypes: [Store, FlutterSecureStorage, HttpTransport],
+  // the secure storage port (tests inject an in-memory stand-in), the
+  // transport with the configured endpoint and dispose callback, and the
+  // auth adapter with its persisted-record store and session-scoped notes
+  // repository. The list covers the manually registered types the generated
+  // factories depend on.
+  ignoreUnregisteredTypes: [
+    NotesRepository,
+    FlutterSecureStorage,
+    HttpTransport,
+    AuthRepository,
+  ],
 )
 Future<void> configureDependencies(
   GetIt container, {
   required AppEnvironment environment,
   String? objectBoxDirectory,
   String? apiBaseUrl,
+  SecureStorage? secureStorage,
+  Directory? invalidationDirectory,
 }) async {
   container.registerSingleton<AppEnvironment>(environment);
   // Tests provide the endpoint directly; production reads the defines.
@@ -57,6 +76,17 @@ Future<void> configureDependencies(
     ),
   );
 
+  // Secure storage port: the composition root owns the platform instance
+  // and its security options. Tests inject an in-memory stand-in because
+  // host tests never reach the platform plugin channels.
+  if (secureStorage != null) {
+    container.registerSingleton<SecureStorage>(secureStorage);
+  } else {
+    container.registerLazySingleton<SecureStorage>(
+      () => FlutterSecureStorageAdapter(container<FlutterSecureStorage>()),
+    );
+  }
+
   // HTTP transport: registered only when an endpoint is configured, mirroring
   // the ObjectBox store above. Disposed with the container; nothing resolves
   // it until a feature consumes the port.
@@ -66,6 +96,57 @@ Future<void> configureDependencies(
       () => DioHttpTransport(baseUrl: endpoint),
       dispose: (transport) => transport.dispose(),
     );
+    // Auth adapter: registered with the transport and the persisted-record
+    // store so the offline demo never resolves it. The published session
+    // contract of API Quarkus v1.2.0 backs sign-in, restoration, renewal
+    // and revocation; the record lives in secure storage under one key per
+    // environment and base URL.
+    container.registerLazySingleton<AuthRepository>(
+      () => QuarkusAuthRepository(
+        container<HttpTransport>(),
+        AuthSessionRecordStore(
+          container<SecureStorage>(),
+          environment: environment.name,
+          baseUrl: endpoint,
+          invalidationDirectory: invalidationDirectory,
+        ),
+      ),
+      dispose: (repository) {
+        if (repository case final QuarkusAuthRepository concrete) {
+          concrete.dispose();
+        }
+      },
+    );
+  }
+
+  if (endpoint == null) {
+    container.registerLazySingleton<NotesRepository>(
+      () => ObjectBoxNotesRepository(container<Store>()),
+    );
+  } else {
+    // Capture one session per screen. A stale reference must never switch
+    // to a new account, even when the same user signs back in.
+    container.registerFactory<NotesRepository>(() {
+      final auth = container<AuthRepository>();
+      final session = auth.currentSession;
+      if (session == null ||
+          session.sessionId == null ||
+          !session.isActiveAt(DateTime.now())) {
+        throw NotesFailure.storage;
+      }
+      final base = endpoint.toString().replaceFirst(RegExp(r'/$'), '');
+      return ObjectBoxNotesRepository.scoped(
+        container<Store>(),
+        '${environment.name}|$base|${session.user.id}',
+        () {
+          final current = auth.currentSession;
+          return current != null &&
+              current.sessionId == session.sessionId &&
+              current.user.id == session.user.id &&
+              current.isActiveAt(DateTime.now());
+        },
+      );
+    });
   }
 
   container.init();

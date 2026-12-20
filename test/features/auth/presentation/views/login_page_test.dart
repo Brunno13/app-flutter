@@ -1,0 +1,138 @@
+import 'dart:async';
+
+import 'package:app_flutter/features/auth/auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../helpers/fake_auth_repository.dart';
+
+Future<void> pumpLogin(
+  WidgetTester tester,
+  FakeAuthRepository repository,
+) async {
+  final model = AuthViewModel(repository);
+  addTearDown(model.dispose);
+  await tester.pumpWidget(
+    MaterialApp(home: LoginPage(createViewModel: () => model)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('renders the form and the sign-in action', (tester) async {
+    await pumpLogin(tester, FakeAuthRepository());
+
+    expect(find.byType(LoginView), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+    expect(find.text('Invalid email or password.'), findsNothing);
+  });
+
+  testWidgets('submits the typed credentials and clears the password', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository();
+    await pumpLogin(tester, repository);
+
+    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+    await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(repository.logins, [
+      (email: 'tester@example.org', password: 'fixture-password'),
+    ]);
+  });
+
+  testWidgets('shows guidance for invalid credentials', (tester) async {
+    final repository = FakeAuthRepository()
+      ..nextFailure = const InvalidCredentialsFailure();
+    await pumpLogin(tester, repository);
+
+    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+    await tester.enterText(find.byType(TextField).at(1), 'wrong');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Invalid email or password.'), findsOneWidget);
+    // The guidance never identifies which field failed and a retry stays
+    // possible.
+    final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('shows the connection failure guidance', (tester) async {
+    final repository = FakeAuthRepository()
+      ..nextFailure = const ConnectionFailedFailure();
+    await pumpLogin(tester, repository);
+
+    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+    await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not reach the service. Check your connection.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the done action submits the form', (tester) async {
+    final repository = FakeAuthRepository();
+    await pumpLogin(tester, repository);
+
+    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+    await tester.tap(find.byType(TextField).at(1));
+    await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(repository.logins, [
+      (email: 'tester@example.org', password: 'fixture-password'),
+    ]);
+  });
+
+  testWidgets('disables the action while rate limited with a wait', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository()
+      ..nextFailure = const RateLimitedFailure(Duration(seconds: 30));
+    await pumpLogin(tester, repository);
+
+    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+    await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Too many attempts. Try again in 30 seconds.'),
+      findsOneWidget,
+    );
+    final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('shows the signing-in state while the request is in flight', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository();
+    final gate = Completer<void>();
+    repository.loginGate = gate;
+    await pumpLogin(tester, repository);
+
+    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+    await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pump();
+
+    expect(find.widgetWithText(ElevatedButton, 'Signing in…'), findsOneWidget);
+    final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    expect(button.onPressed, isNull);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(repository.logins, hasLength(1));
+  });
+}

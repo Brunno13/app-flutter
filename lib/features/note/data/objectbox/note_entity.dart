@@ -10,6 +10,9 @@ class NoteEntity {
   @Id()
   int id = 0;
 
+  /// Null belongs exclusively to the offline demo, including legacy rows.
+  String? owner;
+
   String title = '';
   String body = '';
 

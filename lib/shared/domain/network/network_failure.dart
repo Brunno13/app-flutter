@@ -36,17 +36,23 @@ final class UnavailableFailure extends NetworkFailure {
 
 /// The server answered with a non-2xx status.
 final class HttpFailure extends NetworkFailure {
-  const HttpFailure(this.statusCode);
+  const HttpFailure(this.statusCode, {this.retryAfter});
 
   /// Status code reported by the server.
   final int statusCode;
+
+  /// Valid Retry-After duration when the server reported one in plain
+  /// seconds, otherwise `null`. Raw headers never travel through this type.
+  final Duration? retryAfter;
 
   bool get isClientError => statusCode >= 400 && statusCode < 500;
 
   bool get isServerError => statusCode >= 500;
 
   @override
-  String toString() => 'HttpFailure(statusCode: $statusCode)';
+  String toString() => retryAfter == null
+      ? 'HttpFailure(statusCode: $statusCode)'
+      : 'HttpFailure(statusCode: $statusCode, retryAfter: $retryAfter)';
 }
 
 /// Any other transport failure. Carries no underlying error details so no
