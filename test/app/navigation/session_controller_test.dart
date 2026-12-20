@@ -45,24 +45,31 @@ void main() {
     expect(controller.isAuthenticated, isTrue);
   });
 
-  test('requests one renewal when the expiry timer fires', () async {
+  testWidgets('requests one renewal when the expiry timer fires', (
+    tester,
+  ) async {
     final repository = FakeAuthRepository();
-    final controller = SessionController(repository);
-    addTearDown(controller.dispose);
-
-    repository.emit(
-      _session(
-        expiresAt: DateTime.now().toUtc().add(const Duration(milliseconds: 30)),
-      ),
+    final start = DateTime.now().toUtc();
+    final clock = tester.binding.clock;
+    final initial = clock.now();
+    final controller = SessionController(
+      repository,
+      now: () => start.add(clock.now().difference(initial)),
     );
-    await pumpEventQueue();
+    addTearDown(controller.dispose);
+    repository.emit(
+      _session(expiresAt: start.add(const Duration(seconds: 30))),
+    );
+    await tester.pump();
     expect(controller.isAuthenticated, isTrue);
 
     final renewing = <bool>[];
     controller.addListener(() => renewing.add(controller.isRenewing));
-    // The router sees the pending exchange and then the anonymous state.
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(seconds: 29));
+    expect(repository.renewals, 0);
+    expect(renewing, isEmpty);
 
+    await tester.pump(const Duration(seconds: 1));
     expect(repository.renewals, 1);
     expect(repository.logouts, 0);
     expect(renewing, [true, false]);
