@@ -28,9 +28,16 @@ Future<void> bootstrap() async {
   // Authentication is active only when the composition root registered the
   // auth adapter, which mirrors the configured endpoint. Without an
   // endpoint the app keeps its offline behavior and no session exists.
-  final session = GetIt.instance.isRegistered<AuthRepository>()
-      ? SessionController(GetIt.instance<AuthRepository>())
-      : null;
+  SessionController? session;
+  if (GetIt.instance.isRegistered<AuthRepository>()) {
+    final repository = GetIt.instance<AuthRepository>();
+    // Restore the persisted session before the first frame so the app
+    // starts in its confirmed state: restored, sign-in required or
+    // unconfirmed. The controller picks up whatever session the restore
+    // published; the outcome needs no routing decision here.
+    await repository.restore();
+    session = SessionController(repository);
+  }
 
   runApp(
     App(

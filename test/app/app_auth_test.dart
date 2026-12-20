@@ -8,6 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_repository.dart';
 
+const unconfirmedRevocationText =
+    'Signed out locally; server revocation was not confirmed.';
+
+Future<void> signIn(WidgetTester tester, FakeAuthRepository repository) async {
+  await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
+  await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
+  await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+  await tester.pumpAndSettle();
+  expect(repository.logins, isNotEmpty);
+}
+
 void main() {
   testWidgets('signs in, sees the session on home and signs out', (
     tester,
@@ -34,10 +45,7 @@ void main() {
     expect(find.byType(LoginView), findsOneWidget);
     expect(find.byType(HomeView), findsNothing);
 
-    await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
-    await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
-    await tester.pumpAndSettle();
+    await signIn(tester, repository);
 
     // Authenticated: home shows the session and the sign-out control.
     expect(find.byType(HomeView), findsOneWidget);
@@ -52,6 +60,8 @@ void main() {
     expect(repository.logouts, 1);
     expect(find.byType(LoginView), findsOneWidget);
     expect(find.byType(HomeView), findsNothing);
+    // A confirmed revocation stays quiet.
+    expect(find.textContaining('revocation'), findsNothing);
 
     await repository.login(email: 'other@example.org', password: 'fixture');
     await tester.pumpAndSettle();
@@ -60,8 +70,45 @@ void main() {
     offset = const Duration(hours: 1);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
+    // The expired access found no renewal: the session is over.
+    expect(repository.renewals, 1);
     expect(repository.currentSession, isNull);
     expect(find.byType(LoginView), findsOneWidget);
+  });
+
+  testWidgets('reports an unconfirmed server revocation on sign out', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository();
+    repository.logoutOutcome = LogoutOutcome.unconfirmed;
+    final session = SessionController(repository);
+    addTearDown(session.dispose);
+
+    await tester.pumpWidget(
+      App(
+        themeViewModel: ThemeViewModel(),
+        createNotesViewModel: () => throw StateError('Notes should stay lazy'),
+        session: session,
+        createAuthViewModel: () => AuthViewModel(repository),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await signIn(tester, repository);
+    expect(find.byType(HomeView), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+    await tester.pumpAndSettle();
+
+    // The local session ended and the user is informed that the server
+    // did not confirm the revocation.
+    expect(repository.logouts, 1);
+    expect(find.byType(LoginView), findsOneWidget);
+    expect(find.text(unconfirmedRevocationText), findsOneWidget);
+
+    // Let the snackbar lifetime finish so no timer is pending at the end.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the offline app stays unchanged without a session', (

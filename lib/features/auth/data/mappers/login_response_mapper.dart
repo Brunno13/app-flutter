@@ -1,24 +1,37 @@
 import 'dart:convert';
 
+import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
 import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
-import 'package:app_flutter/features/auth/domain/models/auth_session.dart';
-import 'package:app_flutter/features/auth/domain/models/auth_user.dart';
 
-/// Maps the `/auth/login` response body onto domain models.
+import 'auth_user_parser.dart';
+import 'utc_instant_parser.dart';
+
+/// Maps the `/auth/login` and `/auth/refresh` response body — the same
+/// `PersistedLoginResponse` schema — onto the persisted session record.
 ///
-/// Pure Data helper: validates the contract strictly and throws
+/// Pure Data helper: validates the contract strictly, all seven fields,
+/// the token bounds, the identity and the three deadlines — and throws
 /// [UnexpectedResponseFailure] for any missing, mistyped, empty or
-/// out-of-range field. Server error bodies never reach this mapper; only
-/// the successful payload does.
+/// out-of-range field. A partial response never becomes a renewable
+/// session, and the three deadlines stay separate: the access bound is
+/// computed from the request start, the renewal deadline and the absolute
+/// session deadline come from the server. Server error bodies never reach
+/// this mapper; only the successful payload does.
 abstract final class LoginResponseMapper {
   /// Upper bound of the published `expiresIn` contract, in seconds.
   static const maxExpiresInSeconds = 3600;
 
-  static final _uuid = RegExp(
-    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-  );
+  /// Inclusive length bounds of the opaque refresh token accepted by the
+  /// API input schema.
+  static const minRefreshTokenLength = 32;
+  static const maxRefreshTokenLength = 128;
 
-  static AuthSession toSession(String body, {required DateTime requestedAt}) {
+  static final RegExp _nonWhitespace = RegExp(r'\S');
+
+  static AuthSessionRecord toRecord(
+    String body, {
+    required DateTime requestedAt,
+  }) {
     final Object? decoded;
     try {
       decoded = jsonDecode(body);
@@ -41,45 +54,41 @@ abstract final class LoginResponseMapper {
       throw const UnexpectedResponseFailure();
     }
 
-    final user = decoded['user'];
-    if (user is! Map<String, dynamic>) {
+    final refreshToken = decoded['refreshToken'];
+    if (refreshToken is! String ||
+        refreshToken.length < minRefreshTokenLength ||
+        refreshToken.length > maxRefreshTokenLength ||
+        !_nonWhitespace.hasMatch(refreshToken)) {
       throw const UnexpectedResponseFailure();
     }
-    final id = user['id'];
-    final email = user['email'];
-    if (id is! String ||
-        !_uuid.hasMatch(id) ||
-        email is! String ||
-        email.trim().isEmpty) {
+
+    final refreshExpiresAt = _instant(decoded['refreshTokenExpiresAt']);
+    final sessionExpiresAt = _instant(decoded['sessionExpiresAt']);
+    if (refreshExpiresAt == null || sessionExpiresAt == null) {
       throw const UnexpectedResponseFailure();
     }
-    final name = user['name'];
-    if (name is! String) {
+    // The effective renewal deadline is the earlier of idle inactivity and
+    // the absolute limit; it can never outlive the session itself.
+    if (refreshExpiresAt.isAfter(sessionExpiresAt)) {
       throw const UnexpectedResponseFailure();
     }
-    final roles = user['roles'];
-    if (roles is! List) {
-      throw const UnexpectedResponseFailure();
-    }
-    final roleList = <String>[];
-    for (final role in roles) {
-      if (role is! String) {
-        throw const UnexpectedResponseFailure();
-      }
-      roleList.add(role);
-    }
+
+    final user = AuthUserParser.parse(decoded['user']);
 
     // The server issues the credential during the request. Use the start
     // as a conservative bound so network latency cannot extend validity.
-    return AuthSession(
-      user: AuthUser(
-        id: id.toLowerCase(),
-        name: name,
-        email: email,
-        roles: roleList,
-      ),
-      issuedAt: requestedAt,
-      expiresAt: requestedAt.add(Duration(seconds: expiresIn)),
+    return AuthSessionRecord(
+      user: user,
+      sessionId: null,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      accessIssuedAt: requestedAt,
+      accessExpiresAt: requestedAt.add(Duration(seconds: expiresIn)),
+      refreshExpiresAt: refreshExpiresAt,
+      sessionExpiresAt: sessionExpiresAt,
     );
   }
+
+  static DateTime? _instant(Object? value) =>
+      value is String ? UtcInstantParser.parse(value) : null;
 }

@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 
-AuthSession _session({required DateTime expiresAt}) => AuthSession(
+AuthSession _session({
+  required DateTime expiresAt,
+  DateTime? refreshExpiresAt,
+  DateTime? sessionExpiresAt,
+  String? sessionId,
+}) => AuthSession(
   user: AuthUser(
     id: 'user-fixture',
     name: 'Test User',
@@ -13,6 +20,9 @@ AuthSession _session({required DateTime expiresAt}) => AuthSession(
   ),
   issuedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
   expiresAt: expiresAt,
+  refreshExpiresAt: refreshExpiresAt ?? expiresAt.add(const Duration(days: 7)),
+  sessionExpiresAt: sessionExpiresAt ?? expiresAt.add(const Duration(days: 30)),
+  sessionId: sessionId,
 );
 
 void main() {
@@ -35,7 +45,7 @@ void main() {
     expect(controller.isAuthenticated, isTrue);
   });
 
-  test('notifies listeners when the expiry timer fires', () async {
+  test('requests one renewal when the expiry timer fires', () async {
     final repository = FakeAuthRepository();
     final controller = SessionController(repository);
     addTearDown(controller.dispose);
@@ -50,12 +60,102 @@ void main() {
 
     var notifications = 0;
     controller.addListener(() => notifications++);
+    // The fake publishes no replacement: the renewal ends the session and
+    // the stream event notifies the router once.
     await Future<void>.delayed(const Duration(milliseconds: 60));
 
-    // Expiration clears the repository and notifies the router once.
+    expect(repository.renewals, 1);
+    expect(repository.logouts, 0);
     expect(notifications, 1);
     expect(controller.session, isNull);
     expect(repository.currentSession, isNull);
+    expect(controller.isAuthenticated, isFalse);
+  });
+
+  test(
+    'stays authenticated when the renewal publishes a replacement',
+    () async {
+      final repository = FakeAuthRepository();
+      final controller = SessionController(repository);
+      addTearDown(controller.dispose);
+
+      final replacement = _session(
+        expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 15)),
+      );
+      repository.renewalSession = replacement;
+      repository.emit(
+        _session(
+          expiresAt: DateTime.now().toUtc().add(
+            const Duration(milliseconds: 30),
+          ),
+        ),
+      );
+      await pumpEventQueue();
+
+      // The expiry timer fires while the access is over but the session is
+      // renewable: the controller stays authenticated throughout.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(repository.renewals, 1);
+      expect(controller.isAuthenticated, isTrue);
+      expect(controller.session, replacement);
+    },
+  );
+
+  test('holds the expired session while the renewal is in flight', () async {
+    final repository = FakeAuthRepository();
+    final controller = SessionController(repository);
+    addTearDown(controller.dispose);
+
+    final gate = Completer<void>();
+    repository.renewGate = gate;
+    final replacement = _session(
+      expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 15)),
+    );
+    repository.renewalSession = replacement;
+    repository.emit(
+      _session(
+        expiresAt: DateTime.now().toUtc().add(const Duration(milliseconds: 30)),
+      ),
+    );
+    await pumpEventQueue();
+
+    // The access expired and the renewal is pending: the session is still
+    // usable, so routing keeps the user signed in.
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(repository.renewals, 1);
+    expect(controller.isAuthenticated, isTrue);
+
+    gate.complete();
+    await pumpEventQueue();
+    expect(controller.isAuthenticated, isTrue);
+    expect(controller.session, replacement);
+  });
+
+  test('revalidate on foreground renews an expired access', () async {
+    final repository = FakeAuthRepository();
+    var offset = Duration.zero;
+    final controller = SessionController(
+      repository,
+      now: () => DateTime.now().add(offset),
+    );
+    addTearDown(controller.dispose);
+
+    repository.emit(
+      _session(
+        expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 15)),
+      ),
+    );
+    await pumpEventQueue();
+    expect(controller.isAuthenticated, isTrue);
+
+    // Timers were suspended while backgrounded: the foreground recheck
+    // finds the access expired and asks for one renewal.
+    offset = const Duration(hours: 1);
+    controller.revalidate();
+    await pumpEventQueue();
+
+    expect(repository.renewals, 1);
     expect(controller.isAuthenticated, isFalse);
   });
 
@@ -72,9 +172,11 @@ void main() {
     await pumpEventQueue();
     expect(controller.isAuthenticated, isTrue);
 
-    await controller.signOut();
+    repository.logoutOutcome = LogoutOutcome.unconfirmed;
+    final outcome = await controller.signOut();
     await pumpEventQueue();
 
+    expect(outcome, LogoutOutcome.unconfirmed);
     expect(repository.logouts, 1);
     expect(controller.session, isNull);
     expect(controller.isAuthenticated, isFalse);

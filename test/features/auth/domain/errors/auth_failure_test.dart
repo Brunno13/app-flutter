@@ -27,6 +27,7 @@ void main() {
     );
     expect(const TimedOutFailure().toString(), 'TimedOutFailure');
     expect(const CancelledFailure().toString(), 'CancelledFailure');
+    expect(const SecureStorageFailure().toString(), 'SecureStorageFailure');
     expect(
       const UnexpectedResponseFailure().toString(),
       'UnexpectedResponseFailure',
@@ -49,6 +50,7 @@ void main() {
       RateLimitedFailure(null),
       ServiceUnavailableFailure(),
       ConnectionFailedFailure(),
+      SecureStorageFailure(),
       TimedOutFailure(),
       CancelledFailure(),
       UnexpectedResponseFailure(),
@@ -59,7 +61,7 @@ void main() {
     }
     expect(
       failures.map((failure) => failure.runtimeType).toSet(),
-      hasLength(9),
+      hasLength(10),
     );
   });
 }

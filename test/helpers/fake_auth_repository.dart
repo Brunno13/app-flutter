@@ -13,11 +13,30 @@ class FakeAuthRepository implements AuthRepository {
   /// Number of [logout] calls.
   int logouts = 0;
 
+  /// Number of [renew] calls.
+  int renewals = 0;
+
+  /// Number of [restore] calls.
+  int restores = 0;
+
   /// Failure thrown by the next [login] call; cleared after use.
   AuthFailure? nextFailure;
 
   /// While non-null, [login] stays in flight until it is completed.
   Completer<void>? loginGate;
+
+  /// Outcome returned by [logout]; defaults to a confirmed revocation.
+  LogoutOutcome logoutOutcome = LogoutOutcome.revoked;
+
+  /// Outcome returned by [restore]; defaults to no usable record.
+  RestoreOutcome restoreOutcome = RestoreOutcome.needsLogin;
+
+  /// Session [renew] publishes; the default (null) clears the session,
+  /// mirroring a renewal that is unavailable or lost.
+  AuthSession? renewalSession;
+
+  /// While non-null, [renew] stays in flight until it is completed.
+  Completer<void>? renewGate;
 
   /// Pushes [session] as the new session state to current watchers.
   void emit(AuthSession? session) {
@@ -53,14 +72,33 @@ class FakeAuthRepository implements AuthRepository {
       ),
       issuedAt: DateTime.now().toUtc(),
       expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 15)),
+      refreshExpiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
+      sessionExpiresAt: DateTime.now().toUtc().add(const Duration(days: 30)),
     );
     emit(session);
     return session;
   }
 
   @override
-  Future<void> logout() async {
+  Future<RestoreOutcome> restore() async {
+    restores++;
+    return restoreOutcome;
+  }
+
+  @override
+  Future<AuthSession?> renew() async {
+    renewals++;
+    final gate = renewGate;
+    if (gate != null) await gate.future;
+    final session = renewalSession;
+    emit(session);
+    return session;
+  }
+
+  @override
+  Future<LogoutOutcome> logout() async {
     logouts++;
     emit(null);
+    return logoutOutcome;
   }
 }

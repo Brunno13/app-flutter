@@ -7,9 +7,13 @@ import 'package:flutter/foundation.dart';
 /// reacts to sign-in, sign-out and credential expiry.
 ///
 /// Owned by the composition root and disposed with it. Owns the expiry
-/// timer: once the session passes [AuthSession.expiresAt] the controller
-/// reports anonymous and the router returns to sign-in. Expiration clears the
-/// matching repository session as well.
+/// timer: once the session passes [AuthSession.expiresAt] the access is
+/// over, and the controller asks the repository for one renewal while the
+/// session is still renewable — the repository publishes the replacement
+/// or clears the state, and the stream event notifies the router. Only a
+/// session that can no longer be renewed returns to sign-in. Expiration
+/// never calls the logout endpoint: revocation is reserved for an explicit
+/// sign-out.
 class SessionController extends ChangeNotifier {
   SessionController(this._repository, {DateTime Function()? now})
     : _now = now ?? DateTime.now {
@@ -25,14 +29,19 @@ class SessionController extends ChangeNotifier {
   /// Current local session, or `null` while anonymous.
   AuthSession? get session => _session;
 
-  /// Whether a session inside its validity window is currently held.
+  /// Whether a session that is usable right now is currently held: the
+  /// access is inside its validity window, or the session is still
+  /// renewable and a renewal is pending.
   bool get isAuthenticated {
     final session = _session;
-    return session != null && session.isActiveAt(_now());
+    if (session == null) return false;
+    final now = _now();
+    return session.isActiveAt(now) || session.isRenewableAt(now);
   }
 
-  /// Ends the local session through the repository contract.
-  Future<void> signOut() => _repository.logout();
+  /// Ends the session through the repository contract and reports whether
+  /// the server confirmed the revocation.
+  Future<LogoutOutcome> signOut() => _repository.logout();
 
   void _onSession(AuthSession? session) {
     _session = session;
@@ -48,13 +57,12 @@ class SessionController extends ChangeNotifier {
       final now = _now();
       if (current.isActiveAt(now)) {
         _expiryTimer = Timer(current.expiresAt.difference(now), revalidate);
-      } else {
-        _session = null;
-        if (identical(_repository.currentSession, current)) {
-          unawaited(_repository.logout());
-          // The logout event will notify the router.
-          return;
-        }
+      } else if (identical(_repository.currentSession, current)) {
+        // Access expired: ask for one renewal. The repository publishes
+        // the replacement or clears the session; the stream event will
+        // notify the router.
+        unawaited(_repository.renew());
+        return;
       }
     }
     notifyListeners();

@@ -14,6 +14,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../helpers/load_objectbox_library.dart';
 import '../../helpers/loopback_server.dart';
+import '../../helpers/memory_secure_storage.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -217,16 +218,29 @@ void main() {
       await directory.delete(recursive: true);
     });
     var id = 'f2b4538e-fdb5-4a53-95b0-aa19e064ad55';
+    // A 40-character opaque value for the refresh token contract.
+    final opaqueValue = List.filled(40, 'r').join();
+    // A 40-character opaque value for the refresh token contract.
     final server = await LoopbackServer.start(
       handler: (request) async {
+        // Every request is answered with a published-shaped login payload
+        // (the full seven-field contract of API Quarkus v1.2.0) for the
+        // requested identity, with fresh deadlines.
+        final now = DateTime.now().toUtc();
         request.response.write('''{
         "accessToken":"fixture","tokenType":"Bearer","expiresIn":900,
+        "refreshToken": "$opaqueValue",
+        "refreshTokenExpiresAt":"${now.add(const Duration(days: 7)).toIso8601String()}",
+        "sessionExpiresAt":"${now.add(const Duration(days: 30)).toIso8601String()}",
         "user":{"id":"$id","email":"tester@example.org","name":"Test","roles":["USER"]}
       }''');
         await request.response.close();
       },
     );
     addTearDown(server.stop);
+    // The persisted session record needs the secure storage port; host
+    // tests never reach the platform plugin channels.
+    final storage = MemorySecureStorage();
 
     Future<void> open(String url) async {
       await container.reset();
@@ -235,6 +249,7 @@ void main() {
         environment: AppEnvironment.staging,
         objectBoxDirectory: directory.path,
         apiBaseUrl: url,
+        secureStorage: storage,
       );
     }
 

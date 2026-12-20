@@ -41,22 +41,28 @@ void main() {
   });
 
   group('AuthSession', () {
-    test('normalizes both timestamps to UTC', () {
+    test('normalizes every timestamp to UTC', () {
       final session = AuthSession(
         user: _user(),
         issuedAt: DateTime.now(),
         expiresAt: DateTime.now().add(const Duration(hours: 1)),
+        refreshExpiresAt: DateTime.now().add(const Duration(days: 7)),
+        sessionExpiresAt: DateTime.now().add(const Duration(days: 30)),
       );
       expect(session.issuedAt.isUtc, isTrue);
       expect(session.expiresAt.isUtc, isTrue);
+      expect(session.refreshExpiresAt.isUtc, isTrue);
+      expect(session.sessionExpiresAt.isUtc, isTrue);
     });
 
-    test('isActiveAt is strictly inside the validity window', () {
+    test('isActiveAt is strictly inside the access validity window', () {
       final issued = DateTime.utc(2026, 12, 19, 12);
       final session = AuthSession(
         user: _user(),
         issuedAt: issued,
         expiresAt: issued.add(const Duration(seconds: 900)),
+        refreshExpiresAt: issued.add(const Duration(days: 7)),
+        sessionExpiresAt: issued.add(const Duration(days: 30)),
       );
       expect(
         session.isActiveAt(issued.subtract(const Duration(seconds: 1))),
@@ -79,15 +85,89 @@ void main() {
       expect(session.isActiveAt(issued.toLocal()), isTrue);
     });
 
-    test('compares by value', () {
+    test('keeps the three deadlines independent', () {
+      // Access expired while both server deadlines are open: the access is
+      // over but the session is still renewable — the three checks answer
+      // different questions and never borrow each other's bound.
       final issued = DateTime.utc(2026, 12, 19, 12);
-      AuthSession build() => AuthSession(
+      final session = AuthSession(
+        user: _user(),
+        issuedAt: issued,
+        expiresAt: issued.add(const Duration(seconds: 900)),
+        refreshExpiresAt: issued.add(const Duration(days: 7)),
+        sessionExpiresAt: issued.add(const Duration(days: 30)),
+      );
+      final afterAccess = issued.add(const Duration(hours: 1));
+      expect(session.isActiveAt(afterAccess), isFalse);
+      expect(session.isRenewableAt(afterAccess), isTrue);
+
+      // Past the renewal deadline but inside the absolute session: no
+      // renewal, the session still exists as state.
+      final afterIdle = issued.add(const Duration(days: 8));
+      expect(session.isRenewableAt(afterIdle), isFalse);
+      expect(session.sessionExpiresAt.isAfter(afterIdle), isTrue);
+
+      // Past the absolute deadline: nothing is renewable anymore.
+      final afterAbsolute = issued.add(const Duration(days: 31));
+      expect(session.isRenewableAt(afterAbsolute), isFalse);
+    });
+
+    test('isRenewableAt is strictly before both server deadlines', () {
+      final issued = DateTime.utc(2026, 12, 19, 12);
+      final refresh = issued.add(const Duration(days: 7));
+      final absolute = issued.add(const Duration(days: 30));
+      final session = AuthSession(
+        user: _user(),
+        issuedAt: issued,
+        expiresAt: issued.add(const Duration(seconds: 900)),
+        refreshExpiresAt: refresh,
+        sessionExpiresAt: absolute,
+      );
+      expect(
+        session.isRenewableAt(refresh.subtract(const Duration(seconds: 1))),
+        isTrue,
+      );
+      expect(session.isRenewableAt(refresh), isFalse);
+      // The earlier of the two deadlines rules the renewal.
+      expect(
+        session.isRenewableAt(absolute.subtract(const Duration(seconds: 1))),
+        isFalse,
+      );
+      expect(session.isRenewableAt(absolute), isFalse);
+    });
+
+    test('compares by value including the session identifier', () {
+      final issued = DateTime.utc(2026, 12, 19, 12);
+      AuthSession build({String? sessionId}) => AuthSession(
         user: _user(),
         issuedAt: issued,
         expiresAt: issued.add(const Duration(minutes: 15)),
+        refreshExpiresAt: issued.add(const Duration(days: 7)),
+        sessionExpiresAt: issued.add(const Duration(days: 30)),
+        sessionId: sessionId,
       );
       expect(build(), build());
       expect(build().hashCode, build().hashCode);
+      expect(build(), isNot(build(sessionId: 'session-fixture')));
+      expect(
+        build(sessionId: 'session-fixture'),
+        isNot(build(sessionId: 'other-fixture')),
+      );
+    });
+
+    test('toString redacts the session identifier', () {
+      final session = AuthSession(
+        user: _user(),
+        issuedAt: DateTime.utc(2026, 12, 19, 12),
+        expiresAt: DateTime.utc(2026, 12, 19, 12, 15),
+        refreshExpiresAt: DateTime.utc(2026, 12, 26, 12),
+        sessionExpiresAt: DateTime.utc(2027, 1, 18, 12),
+        sessionId: '22222222-2222-4222-8222-222222222222',
+      );
+      expect(
+        session.toString(),
+        isNot(contains('22222222-2222-4222-8222-222222222222')),
+      );
     });
   });
 }

@@ -19,6 +19,8 @@ String describeAuthFailure(AuthFailure? failure) {
       'The service is temporarily unavailable. Try again later.',
     ConnectionFailedFailure() =>
       'Could not reach the service. Check your connection.',
+    SecureStorageFailure() =>
+      'The session could not be saved securely. Try again later.',
     TimedOutFailure() => 'The service did not respond in time.',
     CancelledFailure() => 'Sign-in was cancelled.',
     UnexpectedResponseFailure() => 'Sign-in failed. Try again later.',

@@ -72,6 +72,16 @@ final class ConnectionFailedFailure extends AuthFailure {
   String toString() => 'ConnectionFailedFailure';
 }
 
+/// The secure storage could not hold the session record. A session never
+/// becomes current without a persisted record, so a failed write rejects
+/// the login; a failed read keeps the identity unconfirmed.
+final class SecureStorageFailure extends AuthFailure {
+  const SecureStorageFailure();
+
+  @override
+  String toString() => 'SecureStorageFailure';
+}
+
 /// The request exceeded its time budget.
 final class TimedOutFailure extends AuthFailure {
   const TimedOutFailure();

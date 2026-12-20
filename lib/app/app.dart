@@ -71,7 +71,24 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           signedInEmail: session.isAuthenticated
               ? session.session?.user.email
               : null,
-          onSignOut: session.signOut,
+          onSignOut: () async {
+            final outcome = await session.signOut();
+            // Guard the builder context across the async gap.
+            if (!context.mounted) return;
+            if (outcome == LogoutOutcome.unconfirmed) {
+              // The local session is closed, but the server did not
+              // confirm the revocation: inform the user instead of
+              // keeping the token to retry later.
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Signed out locally; server revocation was not '
+                    'confirmed.',
+                  ),
+                ),
+              );
+            }
+          },
         ),
       ),
     );
