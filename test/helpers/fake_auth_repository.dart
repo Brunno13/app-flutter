@@ -26,6 +26,7 @@ class FakeAuthRepository implements AuthRepository {
   Completer<void>? loginGate;
 
   /// Outcome returned by [logout]; defaults to a confirmed revocation.
+  Completer<void>? logoutGate;
   LogoutOutcome logoutOutcome = LogoutOutcome.revoked;
 
   /// Outcome returned by [restore]; defaults to no usable record.
@@ -99,6 +100,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<LogoutOutcome> logout() async {
     logouts++;
     emit(null);
+    if (logoutGate != null) await logoutGate!.future;
     return logoutOutcome;
   }
 }

@@ -69,7 +69,8 @@ abstract final class LoginResponseMapper {
     }
     // The effective renewal deadline is the earlier of idle inactivity and
     // the absolute limit; it can never outlive the session itself.
-    if (refreshExpiresAt.isAfter(sessionExpiresAt)) {
+    if (!refreshExpiresAt.isAfter(requestedAt) ||
+        refreshExpiresAt.isAfter(sessionExpiresAt)) {
       throw const UnexpectedResponseFailure();
     }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_flutter/app/app.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
@@ -81,6 +83,8 @@ void main() {
   ) async {
     final repository = FakeAuthRepository();
     repository.logoutOutcome = LogoutOutcome.unconfirmed;
+    final gate = Completer<void>();
+    repository.logoutGate = gate;
     final session = SessionController(repository);
     addTearDown(session.dispose);
 
@@ -104,6 +108,9 @@ void main() {
     // did not confirm the revocation.
     expect(repository.logouts, 1);
     expect(find.byType(LoginView), findsOneWidget);
+    // Simulate a reply arriving only after Home has been disposed.
+    gate.complete();
+    await tester.pumpAndSettle();
     expect(find.text(unconfirmedRevocationText), findsOneWidget);
 
     // Let the snackbar lifetime finish so no timer is pending at the end.

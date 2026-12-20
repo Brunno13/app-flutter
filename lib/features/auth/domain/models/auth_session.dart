@@ -51,7 +51,9 @@ class AuthSession {
 
   /// Whether [now] falls strictly inside the access validity window.
   bool isActiveAt(DateTime now) =>
-      !now.isBefore(issuedAt) && now.isBefore(expiresAt);
+      !now.isBefore(issuedAt) &&
+      now.isBefore(expiresAt) &&
+      now.isBefore(sessionExpiresAt);
 
   /// Whether the session may still be renewed at [now]: strictly before
   /// both the effective renewal deadline and the absolute session deadline.

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/features/auth/auth.dart';
@@ -40,6 +42,7 @@ Future<void> configureDependencies(
   String? objectBoxDirectory,
   String? apiBaseUrl,
   SecureStorage? secureStorage,
+  Directory? invalidationDirectory,
 }) async {
   container.registerSingleton<AppEnvironment>(environment);
   // Tests provide the endpoint directly; production reads the defines.
@@ -105,6 +108,7 @@ Future<void> configureDependencies(
           container<SecureStorage>(),
           environment: environment.name,
           baseUrl: endpoint,
+          invalidationDirectory: invalidationDirectory,
         ),
       ),
       dispose: (repository) {
@@ -125,16 +129,22 @@ Future<void> configureDependencies(
     container.registerFactory<NotesRepository>(() {
       final auth = container<AuthRepository>();
       final session = auth.currentSession;
-      if (session == null || !session.isActiveAt(DateTime.now())) {
+      if (session == null ||
+          session.sessionId == null ||
+          !session.isActiveAt(DateTime.now())) {
         throw NotesFailure.storage;
       }
       final base = endpoint.toString().replaceFirst(RegExp(r'/$'), '');
       return ObjectBoxNotesRepository.scoped(
         container<Store>(),
         '${environment.name}|$base|${session.user.id}',
-        () =>
-            identical(auth.currentSession, session) &&
-            session.isActiveAt(DateTime.now()),
+        () {
+          final current = auth.currentSession;
+          return current != null &&
+              current.sessionId == session.sessionId &&
+              current.user.id == session.user.id &&
+              current.isActiveAt(DateTime.now());
+        },
       );
     });
   }

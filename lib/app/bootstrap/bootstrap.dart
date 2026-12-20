@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app_flutter/app/app.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
@@ -20,6 +22,9 @@ Future<void> bootstrap() async {
   await configureDependencies(
     GetIt.instance,
     environment: environment,
+    invalidationDirectory: Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'session-blocks'),
+    ),
     objectBoxDirectory: p.join(documentsDirectory.path, 'objectbox'),
   );
 

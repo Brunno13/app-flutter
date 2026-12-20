@@ -25,6 +25,7 @@ class SessionController extends ChangeNotifier {
   StreamSubscription<AuthSession?>? _subscription;
   Timer? _expiryTimer;
   AuthSession? _session;
+  AuthSession? _pending;
 
   /// Current local session, or `null` while anonymous.
   AuthSession? get session => _session;
@@ -36,7 +37,8 @@ class SessionController extends ChangeNotifier {
     final session = _session;
     if (session == null) return false;
     final now = _now();
-    return session.isActiveAt(now) || session.isRenewableAt(now);
+    return session.isActiveAt(now) ||
+        (identical(_pending, session) && session.isRenewableAt(now));
   }
 
   /// Ends the session through the repository contract and reports whether
@@ -44,6 +46,7 @@ class SessionController extends ChangeNotifier {
   Future<LogoutOutcome> signOut() => _repository.logout();
 
   void _onSession(AuthSession? session) {
+    _pending = null;
     _session = session;
     revalidate();
   }
@@ -56,12 +59,18 @@ class SessionController extends ChangeNotifier {
     if (current != null) {
       final now = _now();
       if (current.isActiveAt(now)) {
-        _expiryTimer = Timer(current.expiresAt.difference(now), revalidate);
+        final limit = current.expiresAt.isBefore(current.sessionExpiresAt)
+            ? current.expiresAt
+            : current.sessionExpiresAt;
+        _expiryTimer = Timer(limit.difference(now), revalidate);
       } else if (identical(_repository.currentSession, current)) {
         // Access expired: ask for one renewal. The repository publishes
         // the replacement or clears the session; the stream event will
         // notify the router.
-        unawaited(_repository.renew());
+        if (!identical(_pending, current)) {
+          _pending = current;
+          unawaited(_repository.renew());
+        }
         return;
       }
     }

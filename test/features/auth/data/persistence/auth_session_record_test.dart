@@ -209,6 +209,9 @@ void main() {
 
       await store.save(buildRecord());
       storage.deleteError = StateError('delete failed');
+      await store.clear();
+      expect(await store.load(), isNull);
+      storage.writeError = StateError('overwrite failed');
       await expectLater(store.clear(), throwsStateError);
     });
   });

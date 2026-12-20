@@ -32,7 +32,7 @@ abstract final class AuthUserParser {
     }
     final roleList = <String>[];
     for (final role in roles) {
-      if (role is! String) {
+      if (role is! String || roleList.contains(role)) {
         throw const UnexpectedResponseFailure();
       }
       roleList.add(role);

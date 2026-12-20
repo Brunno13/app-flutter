@@ -2,7 +2,7 @@
 
 App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. Home, the reactive light/dark theme and the offline Notes demo run without a backend.
 
-[**API Quarkus**](https://github.com/Brunno13/api-quarkus) is the reference backend. Set `API_BASE_URL` to enable sign-in with `POST /auth/login`. Each fork supplies its own endpoint and can adapt its backend contract in Data.
+[**API Quarkus**](https://github.com/Brunno13/api-quarkus) v1.2.0 is the reference backend for authentication. Set `API_BASE_URL` to enable sign-in with `POST /auth/login`. Each fork supplies its own endpoint and can adapt its backend contract in Data.
 
 **Validated foundation (October 2026)** — Flutter **3.47.6** / Dart **3.13.5**, native flavors, feature-first MVVM, GetIt + Injectable, MobX, **ARCH000–ARCH009** and **44 passing tests** in the recorded baseline. See [AGENTS.md](AGENTS.md) for development and review rules.
 
@@ -19,7 +19,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
 - **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default. A cancellation token can group sequential or concurrent requests. Each request detaches when it finishes. Cancellation is permanent, so start a new scope with a new token.
-- **Authentication:** Login, guarded routes, local expiry and sign-out are implemented. Refresh, server-side revocation and optional biometrics are planned. E2E and release workflows have their own validation steps.
+- **Authentication:** Login, guarded routes, secure session restoration, refresh rotation and remote sign-out are implemented. Optional biometrics remain planned. E2E and release workflows have their own validation steps.
 
 ---
 
@@ -60,7 +60,8 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] Introduce non-sensitive per-flavor configuration and `go_router`.
 - [x] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
 - [x] AFT-11 — Add Dio adapters, error mapping and secure credential storage.
-- [ ] Validate the current API Quarkus OpenAPI contract before implementing token refresh, profile and avatar management, device sessions and revocation.
+- [x] AFT-12 — Integrate login, session confirmation, single-use refresh rotation and current-session revocation with API Quarkus v1.2.0.
+- [ ] Validate the API contract before adding profile, avatar and multi-device session management.
 - [ ] Add persisted theme preferences and evaluate system theme support and biometrics.
 
 ### 🔜 Builds and Distribution
@@ -95,7 +96,7 @@ The table intentionally separates the **current implementation** from selected f
 | Navigation | `go_router` 18.x | Implemented |
 | Offline database | ObjectBox 6.0.0-rc.1 | Implemented (offline note slice) |
 | Networking / serialization | Dio 5.x / `json_serializable` | Dio implemented (AFT-11); JSON serialization planned |
-| Authentication | API Quarkus authentication adapter | Login and local sessions implemented |
+| Authentication | API Quarkus authentication adapter | Login, restore, rotation and logout implemented |
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics planned |
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
@@ -129,12 +130,18 @@ lib/
 │   │   └── app_environment.dart
 │   ├── navigation/
 │   │   ├── app_router.dart
-│   │   └── route_error_view.dart
+│   │   ├── route_error_view.dart
+│   │   └── session_controller.dart
 │   └── theme/
 │       ├── app_theme.dart
 │       ├── theme_view_model.dart
 │       └── theme_view_model.g.dart            # Generated and versioned
 ├── features/
+│   ├── auth/
+│   │   ├── auth.dart                          # Public API
+│   │   ├── data/                              # Payloads, secure record and Quarkus adapter
+│   │   ├── domain/                            # Session, user, failures and repository contract
+│   │   └── presentation/                      # Login route, views and MobX ViewModel
 │   ├── home/
 │   │   ├── home.dart                          # Public API
 │   │   └── presentation/
@@ -167,6 +174,7 @@ lib/
     ├── data/
     │   ├── network/
     │   │   ├── dio_failure_mapper.dart        # Total Dio -> Domain failure mapping
+    │   │   ├── retry_after.dart
     │   │   └── dio_http_transport.dart        # Dio adapter, Data-only
     │   └── security/
     │       └── flutter_secure_storage_adapter.dart
@@ -287,6 +295,17 @@ flutter test --dart-define=API_BASE_URL=https://api.example.org test/app
 
 Keep signing keys, storage credentials and CI tokens out of build definitions and client binaries.
 
+### Checking an API integration
+
+Use a dedicated test account on an approved HTTPS deployment. Sign in, create a note, renew the session and create another note on the same screen. Restart the app and check that both notes and the same session return. Sign out, restart again and verify that the login page appears. Use a separate disposable session for a server-side reuse test. Never log credentials, raw responses or authorization headers.
+
+Run the local regression tests with the host ObjectBox library available.
+
+```bash
+flutter test test/app/session_regression_test.dart test/app/app_auth_test.dart test/features/auth
+python3 scripts/test_android_backup.py
+```
+
 
 ---
 
@@ -366,11 +385,22 @@ For future features, MobX stays in Presentation, Domain remains framework-indepe
 
 ## 🔐 Security
 
-With an endpoint configured, Home and Notes require a successful login. The adapter checks the user UUID, Bearer token and lifetime, then discards the token. The app keeps the user and expiry in memory. Expiration, sign-out and restart require another login. Local sign-out does not revoke a token on the server.
+### Session lifecycle
 
-Notes belong to the combination of build environment, API base URL and user UUID. Signing out preserves them for the same account. The offline demo only opens unowned notes, including pre-existing notes from versions without account isolation. These notes are never assigned to the first account that signs in.
+Without `API_BASE_URL`, the app runs the offline demo. With an endpoint configured, Home and Notes require a confirmed session. An unreachable server never switches the app to another endpoint or to offline notes.
 
-Sensitive credentials are intentionally kept outside ObjectBox entities and presentation models.
+| Operation | Client behavior |
+| --- | --- |
+| `POST /auth/login` | Send the email and password as entered. Validate the Bearer type, access lifetime, refresh credential, renewal deadline, absolute deadline and user. A positive decimal `Retry-After` of up to 3,600 seconds delays further attempts after HTTP 429. |
+| `GET /auth/session` | Confirm the UUID, session ID and absolute expiry with the access token before admitting a user at login or startup. A failed identity check keeps private routes closed. |
+| `POST /auth/refresh` | Send only the single-use refresh token. Concurrent callers share one exchange. Local expiry and a 401 during startup share a single renewal budget. A 403 never triggers a renewal. |
+| `POST /auth/logout` | Close local access, invalidate pending work and send the available Bearer once. Only HTTP 204 confirms remote revocation. The UI warns if confirmation is missing. |
+
+The app measures access lifetime from the start of the request. The server supplies the renewal deadline and a fixed absolute deadline. On resume the app checks the access window again. A restored pair stays private until the identity check succeeds. A temporary failure can be retried on a later start.
+
+Before sending a refresh, the app retires the stored pair. It saves a validated successor together with its deadlines before publishing it. A lost response, invalid payload, failed save or interruption during this exchange can require a new login. Replaying a consumed token can revoke its successor.
+
+Notes belong to the build environment, API base URL and user UUID. An open Notes screen stays usable across successful rotation of the same server session. Signing out invalidates its repository. The offline demo only opens unowned notes, including legacy notes.
 
 ### ObjectBox
 
@@ -385,11 +415,11 @@ The implemented offline slice follows this policy: the note schema stores non-se
 
 ### Secure Storage
 
-The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. Login currently persists no credentials. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
+The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. The app stores one record per environment and normalized API base URL. The record contains the token pair, deadlines and confirmed identity. Passwords are never persisted. The app serializes record changes and uses an empty file in application support to block restoration if secure deletion fails. The file contains no credentials or user data. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
 
 Android excludes the default secure storage preferences, wrapped keys and configuration from Auto Backup and device transfers. Other app data remains eligible. Review both XML rule sets when changing the storage namespace or plugin version. Run `python3 scripts/test_android_backup.py` to validate the manifest and exclusions.
 
-On iOS, `first_unlock_this_device` prevents migration to a different device. A reinstall or same-device restore may retain Keychain items. A future authentication flow must validate session state with the backend before trusting any recovered credential.
+On iOS, `first_unlock_this_device` prevents migration to a different device. A reinstall or same-device restore may retain Keychain items. Startup verifies recovered sessions with the backend before granting access.
 
 Credentials must never be stored in:
 
@@ -428,7 +458,7 @@ Non-sensitive runtime endpoints/configuration use `AppConfig`, fed by the `API_B
 - Flutter **3.47.6**, Dart **3.13.5** (validated baseline).
 - Android Studio/SDK for Android development.
 - macOS with Xcode for iOS development (the validated Mac baseline used Xcode **26.6**); minimum iOS target **15.0**.
-- No backend or live credentials are necessary. Flutter supplies ObjectBox on Android and iOS (Swift Package Manager on iOS).
+- The offline demo and automated test suite require no backend or live credentials. Flutter supplies ObjectBox on Android and iOS (Swift Package Manager on iOS).
 
 ### Dependencies and Code Generation
 
@@ -681,7 +711,7 @@ The runner preparation workflow is separate from the required quality job. The q
 
 - [Brunno13/app-react-native](https://github.com/Brunno13/app-react-native) — feature isolation, architecture boundaries, security gates, E2E, and React Native CI/CD reference.
 - [Brunno13/app-kmp](https://github.com/Brunno13/app-kmp) — MVVM, Presentation/Domain/Data, constructor injection, business coverage, and KMP CI/CD reference.
-- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for login and future profile and session contracts.
+- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for authentication, sessions and future profile features.
 
 ---
 This repository is intended to remain a reusable Flutter foundation and evolve incrementally as architecture, platform integrations, and quality gates are validated in real code.

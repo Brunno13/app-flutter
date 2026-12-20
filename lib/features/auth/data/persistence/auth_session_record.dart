@@ -14,7 +14,7 @@ import '../mappers/utc_instant_parser.dart';
 /// Data-layer only. This type never crosses the repository contract: the
 /// domain publishes [AuthSession] (no secrets) while the record lives
 /// behind [SecureStorage] — one coherent record per environment and base
-/// URL, under a single key so reads and writes are atomic by construction.
+/// URL, under a single key so the tokens are always serialized together.
 /// [toString] redacts every secret and personal identifier.
 class AuthSessionRecord {
   AuthSessionRecord({
@@ -52,7 +52,9 @@ class AuthSessionRecord {
   /// All timestamps are UTC-normalized at mapping time; the access window
   /// check stays strictly inside it.
   bool accessActiveAt(DateTime now) =>
-      !now.isBefore(accessIssuedAt) && now.isBefore(accessExpiresAt);
+      !now.isBefore(accessIssuedAt) &&
+      now.isBefore(accessExpiresAt) &&
+      now.isBefore(sessionExpiresAt);
 
   /// Whether the renewal window is still open: strictly before both the
   /// effective renewal deadline and the absolute session deadline.
@@ -70,16 +72,17 @@ class AuthSessionRecord {
   );
 
   /// The same record carrying a confirmed session identifier.
-  AuthSessionRecord withSessionId(String? value) => AuthSessionRecord(
-    user: user,
-    sessionId: value,
-    accessToken: accessToken,
-    refreshToken: refreshToken,
-    accessIssuedAt: accessIssuedAt,
-    accessExpiresAt: accessExpiresAt,
-    refreshExpiresAt: refreshExpiresAt,
-    sessionExpiresAt: sessionExpiresAt,
-  );
+  AuthSessionRecord withSessionId(String? value, {AuthUser? confirmedUser}) =>
+      AuthSessionRecord(
+        user: confirmedUser ?? user,
+        sessionId: value,
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        accessIssuedAt: accessIssuedAt,
+        accessExpiresAt: accessExpiresAt,
+        refreshExpiresAt: refreshExpiresAt,
+        sessionExpiresAt: sessionExpiresAt,
+      );
 
   static const int _formatVersion = 1;
 
@@ -128,7 +131,8 @@ class AuthSessionRecord {
       if (accessToken is! String || accessToken.trim().isEmpty) return null;
       final refreshToken = decoded['refreshToken'];
       if (refreshToken is! String ||
-          refreshToken.trim().isEmpty ||
+          refreshToken.length < 32 ||
+          refreshToken.length > 128 ||
           !refreshToken.contains(RegExp(r'\S'))) {
         return null;
       }
@@ -145,7 +149,11 @@ class AuthSessionRecord {
       }
       // The same invariants the mapping enforces: the access window is
       // ordered and the renewal deadline never outlives the session.
-      if (!accessExpiresAt.isAfter(accessIssuedAt)) return null;
+      if (!accessExpiresAt.isAfter(accessIssuedAt) ||
+          accessExpiresAt.difference(accessIssuedAt) >
+              const Duration(hours: 1)) {
+        return null;
+      }
       if (refreshExpiresAt.isAfter(sessionExpiresAt)) return null;
 
       return AuthSessionRecord(

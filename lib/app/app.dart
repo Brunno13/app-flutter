@@ -47,6 +47,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 
   GoRouter? _router;
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   bool _isAuthenticated() => widget.session?.isAuthenticated ?? false;
 
@@ -73,13 +74,13 @@ class _AppState extends State<App> with WidgetsBindingObserver {
               : null,
           onSignOut: () async {
             final outcome = await session.signOut();
-            // Guard the builder context across the async gap.
-            if (!context.mounted) return;
+            // Home may already be gone when the network reply arrives.
+            if (!mounted) return;
             if (outcome == LogoutOutcome.unconfirmed) {
               // The local session is closed, but the server did not
               // confirm the revocation: inform the user instead of
               // keeping the token to retry later.
-              ScaffoldMessenger.of(context).showSnackBar(
+              _messenger.currentState?.showSnackBar(
                 const SnackBar(
                   content: Text(
                     'Signed out locally; server revocation was not '
@@ -126,6 +127,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: widget.themeViewModel.themeMode,
+        scaffoldMessengerKey: _messenger,
         routerConfig: router,
       ),
     );

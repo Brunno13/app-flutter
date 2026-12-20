@@ -151,6 +151,12 @@ void main() {
     );
   });
 
+  test('rejects duplicate roles', () {
+    expectUnexpected(
+      mutatedBody((map) => map['user']['roles'] = ['USER', 'USER']),
+    );
+  });
+
   test('accepts an empty roles list', () {
     final result = parse(
       mutatedBody((map) {

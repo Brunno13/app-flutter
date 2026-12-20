@@ -3,7 +3,7 @@ import '../models/auth_session.dart';
 /// Outcome of restoring a persisted session at startup.
 ///
 /// The app starts unauthenticated in every outcome; only [restored] holds a
-/// confirmed session. [unconfirmed] keeps the persisted record untouched so
+/// confirmed session. [unconfirmed] keeps any usable candidate private so
 /// a later start can retry, while [needsLogin] means the record is gone or
 /// unusable.
 enum RestoreOutcome {

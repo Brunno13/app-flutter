@@ -1,11 +1,14 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 
 /// Persists one coherent [AuthSessionRecord] per environment and base URL
 /// in [SecureStorage].
 ///
-/// The whole record lives under a single key so a read or a write is
-/// atomic by construction: the port offers no transaction between keys.
+/// One key keeps both tokens and their deadlines together. The storage
+/// port offers no transaction between keys.
 /// A corrupted record is discarded on load — device data is never trusted
 /// without validation. Platform failures propagate; the repository decides
 /// how to fail closed.
@@ -14,7 +17,9 @@ class AuthSessionRecordStore {
     this._storage, {
     required String environment,
     required Uri baseUrl,
-  }) : _key = 'auth-session:$environment:${_normalize(baseUrl)}';
+    Directory? invalidationDirectory,
+  }) : _directory = invalidationDirectory,
+       _key = 'auth-session:$environment:${_normalize(baseUrl)}';
 
   final SecureStorage _storage;
   final String _key;
@@ -24,25 +29,65 @@ class AuthSessionRecordStore {
     return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
   }
 
-  /// The persisted record, or `null` when absent or corrupted; a corrupted
-  /// value is deleted before returning `null`. Propagates platform read
-  /// failures.
-  Future<AuthSessionRecord?> load() async {
-    final raw = await _storage.read(_key);
-    if (raw == null) return null;
-    final record = AuthSessionRecord.tryDecode(raw);
-    if (record == null) {
-      await _storage.delete(_key);
-      return null;
-    }
-    return record;
+  final Directory? _directory;
+  Future<void> _tail = Future.value();
+
+  // All operations share a queue, including cleanup after a cancelled
+  // write. A failed operation must not poison the next one.
+  Future<T> _serial<T>(Future<T> Function() operation) {
+    final result = _tail.then((_) => operation());
+    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
 
-  /// Writes [record], replacing any previous value. Propagates platform
-  /// write failures.
-  Future<void> save(AuthSessionRecord record) =>
-      _storage.write(_key, record.encode());
+  // Independent, empty marker in app support. No session data ever enters
+  // this directory. A broken Keychain/Keystore cannot undo a local logout.
+  File? get _marker {
+    final directory = _directory;
+    if (directory == null) return null;
+    final scope = utf8
+        .encode(_key)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final parts = RegExp('.{1,120}')
+        .allMatches(scope)
+        .map((m) => m[0])
+        .join('/');
+    return File('${directory.path}/$parts/blocked');
+  }
 
-  /// Removes the record. Propagates platform delete failures.
-  Future<void> clear() => _storage.delete(_key);
+  Future<AuthSessionRecord?> load() => _serial(() async {
+    final marker = _marker;
+    if (marker != null && await marker.exists()) return null;
+    final raw = await _storage.read(_key);
+    if (raw == null || raw.isEmpty) return null;
+    final record = AuthSessionRecord.tryDecode(raw);
+    if (record == null) await _erase();
+    return record;
+  });
+
+  Future<void> save(AuthSessionRecord record) => _serial(() async {
+    await _storage.write(_key, record.encode());
+    final marker = _marker;
+    if (marker != null && await marker.exists()) await marker.delete();
+  });
+
+  Future<void> clear() => _serial(_erase);
+
+  Future<void> _erase() async {
+    final marker = _marker;
+    if (marker != null) {
+      try {
+        await marker.create(recursive: true);
+      } on FileSystemException {
+        // Still try to remove the actual credentials.
+      }
+    }
+    try {
+      await _storage.delete(_key);
+    } on Object {
+      // A failed delete may still allow overwriting the same key.
+      await _storage.write(_key, '');
+    }
+  }
 }

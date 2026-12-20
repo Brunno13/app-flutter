@@ -220,18 +220,28 @@ void main() {
     var id = 'f2b4538e-fdb5-4a53-95b0-aa19e064ad55';
     // A 40-character opaque value for the refresh token contract.
     final opaqueValue = List.filled(40, 'r').join();
-    // A 40-character opaque value for the refresh token contract.
+    var count = 0;
+    final absolute = DateTime.now()
+        .toUtc()
+        .add(const Duration(days: 30))
+        .toIso8601String();
     final server = await LoopbackServer.start(
       handler: (request) async {
-        // Every request is answered with a published-shaped login payload
-        // (the full seven-field contract of API Quarkus v1.2.0) for the
-        // requested identity, with fresh deadlines.
+        if (request.uri.path.endsWith('/auth/session')) {
+          request.response.write('''{
+           "user":{"id":"$id","email":"tester@example.org","name":"Test","roles":["USER"]},
+           "sessionId":"22222222-2222-4222-8222-22222222222$count","expiresAt":"$absolute"
+          }''');
+          await request.response.close();
+          return;
+        }
+        if (request.uri.path.endsWith('/auth/login')) count++;
         final now = DateTime.now().toUtc();
         request.response.write('''{
         "accessToken":"fixture","tokenType":"Bearer","expiresIn":900,
         "refreshToken": "$opaqueValue",
         "refreshTokenExpiresAt":"${now.add(const Duration(days: 7)).toIso8601String()}",
-        "sessionExpiresAt":"${now.add(const Duration(days: 30)).toIso8601String()}",
+        "sessionExpiresAt":"$absolute",
         "user":{"id":"$id","email":"tester@example.org","name":"Test","roles":["USER"]}
       }''');
         await request.response.close();
