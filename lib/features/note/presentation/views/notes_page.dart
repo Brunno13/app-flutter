@@ -6,8 +6,13 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 
 /// Owns exactly one subscription for the lifetime of this route.
 class NotesPage extends StatefulWidget {
-  const NotesPage({required this.createViewModel, super.key});
+  const NotesPage({
+    required this.createViewModel,
+    this.paused = false,
+    super.key,
+  });
 
+  final bool paused;
   final NotesViewModel Function() createViewModel;
 
   @override
@@ -20,6 +25,21 @@ class _NotesPageState extends State<NotesPage> {
   @override
   void initState() {
     super.initState();
+    if (!widget.paused) _open();
+  }
+
+  @override
+  void didUpdateWidget(NotesPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.paused == widget.paused) return;
+    if (!widget.paused && _model == null) {
+      _open();
+    } else {
+      _model?.setPaused(widget.paused);
+    }
+  }
+
+  void _open() {
     try {
       _model = widget.createViewModel();
     } on NotesFailure {
@@ -36,6 +56,12 @@ class _NotesPageState extends State<NotesPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.paused) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Notes')),
+        body: const Center(child: Text('Renewing session…')),
+      );
+    }
     final model = _model;
     if (model == null) {
       return Scaffold(

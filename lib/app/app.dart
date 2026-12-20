@@ -66,7 +66,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       listenable: session,
       builder: (_, _) => Observer(
         builder: (_) => HomeView(
-          onOpenNotes: () => context.pushNamed(NotesRoute.name),
+          onOpenNotes: session.isRenewing
+              ? null
+              : () {
+                  if (!session.isRenewing) context.pushNamed(NotesRoute.name);
+                },
           isDarkMode: widget.themeViewModel.themeMode == ThemeMode.dark,
           onDarkModeChanged: widget.themeViewModel.setDarkMode,
           signedInEmail: session.isAuthenticated
@@ -76,17 +80,17 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             final outcome = await session.signOut();
             // Home may already be gone when the network reply arrives.
             if (!mounted) return;
-            if (outcome == LogoutOutcome.unconfirmed) {
-              // The local session is closed, but the server did not
-              // confirm the revocation: inform the user instead of
-              // keeping the token to retry later.
+            final warnings = <String>[
+              if (outcome.remote == Revocation.unconfirmed)
+                'Signed out locally; server revocation was not confirmed.',
+              if (outcome.local == LocalCleanup.blocked)
+                'Saved credentials were blocked but could not be erased.',
+              if (outcome.local == LocalCleanup.failed)
+                'Could not remove or block saved credentials on this device.',
+            ];
+            if (warnings.isNotEmpty) {
               _messenger.currentState?.showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Signed out locally; server revocation was not '
-                    'confirmed.',
-                  ),
-                ),
+                SnackBar(content: Text(warnings.join(' '))),
               );
             }
           },
@@ -106,8 +110,19 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final router = _router ??= createAppRouter(
       homeBuilder: _buildHome,
-      notesBuilder: (_) =>
-          NotesPage(createViewModel: widget.createNotesViewModel),
+      notesBuilder: (_) {
+        final session = widget.session;
+        if (session == null) {
+          return NotesPage(createViewModel: widget.createNotesViewModel);
+        }
+        return ListenableBuilder(
+          listenable: session,
+          builder: (_, _) => NotesPage(
+            createViewModel: widget.createNotesViewModel,
+            paused: session.isRenewing || !session.isAuthenticated,
+          ),
+        );
+      },
       loginBuilder: (_) {
         final createAuth = widget.createAuthViewModel;
         if (createAuth == null) {

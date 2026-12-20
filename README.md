@@ -394,13 +394,13 @@ Without `API_BASE_URL`, the app runs the offline demo. With an endpoint configur
 | `POST /auth/login` | Send the email and password as entered. Validate the Bearer type, access lifetime, refresh credential, renewal deadline, absolute deadline and user. A positive decimal `Retry-After` of up to 3,600 seconds delays further attempts after HTTP 429. |
 | `GET /auth/session` | Confirm the UUID, session ID and absolute expiry with the access token before admitting a user at login or startup. A failed identity check keeps private routes closed. |
 | `POST /auth/refresh` | Send only the single-use refresh token. Concurrent callers share one exchange. Local expiry and a 401 during startup share a single renewal budget. A 403 never triggers a renewal. |
-| `POST /auth/logout` | Close local access, invalidate pending work and send the available Bearer once. Only HTTP 204 confirms remote revocation. The UI warns if confirmation is missing. |
+| `POST /auth/logout` | Close local access, invalidate pending work and send the available Bearer once. Only HTTP 204 confirms remote revocation. The UI reports missing confirmation separately from credentials that could only be blocked or could not be cleared locally. |
 
-The app measures access lifetime from the start of the request. The server supplies the renewal deadline and a fixed absolute deadline. On resume the app checks the access window again. A restored pair stays private until the identity check succeeds. A temporary failure can be retried on a later start.
+The app measures access lifetime from the start of the request. The server supplies the renewal deadline and a fixed absolute deadline. On resume the app checks the access window again. A restored pair stays private until the identity check succeeds. A temporary failure can be retried on a later start. Calling restore with an already active in-memory session is idempotent. The absolute session deadline always caps access, even if the nominal token lifetime extends further.
 
 Before sending a refresh, the app retires the stored pair. It saves a validated successor together with its deadlines before publishing it. A lost response, invalid payload, failed save or interruption during this exchange can require a new login. Replaying a consumed token can revoke its successor.
 
-Notes belong to the build environment, API base URL and user UUID. An open Notes screen stays usable across successful rotation of the same server session. Signing out invalidates its repository. The offline demo only opens unowned notes, including legacy notes.
+Notes belong to the build environment, API base URL and user UUID. While renewal is pending, the app disables opening Notes and pauses the current screen’s watch and edits. It resumes the same ViewModel after a successful rotation without replaying writes. Sign-out remains available from Home. Signing out invalidates its repository. The offline demo only opens unowned notes, including legacy notes.
 
 ### ObjectBox
 
@@ -416,6 +416,8 @@ The implemented offline slice follows this policy: the note schema stores non-se
 ### Secure Storage
 
 The Domain layer defines `SecureStorage`. Its Data adapter uses `flutter_secure_storage` for sensitive values. The app stores one record per environment and normalized API base URL. The record contains the token pair, deadlines and confirmed identity. Passwords are never persisted. The app serializes record changes and uses an empty file in application support to block restoration if secure deletion fails. The file contains no credentials or user data. Apple items are pinned to `first_unlock_this_device`, and Android uses Keystore-wrapped AES-GCM storage.
+
+On Android, the adapter waits for pending encrypted preference writes before completing a save or deletion. A background platform channel performs an empty commit on the default `FlutterSecureStorage` preferences used by plugin 11.2.0. The channel receives no keys or credentials. Recheck this namespace and test an immediate process restart after rotation and logout whenever changing the plugin or its configuration.
 
 Android excludes the default secure storage preferences, wrapped keys and configuration from Auto Backup and device transfers. Other app data remains eligible. Review both XML rule sets when changing the storage namespace or plugin version. Run `python3 scripts/test_android_backup.py` to validate the manifest and exclusions.
 

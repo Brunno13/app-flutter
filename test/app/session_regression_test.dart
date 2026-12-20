@@ -1,4 +1,9 @@
-import 'dart:io' show Directory;
+import 'dart:io';
+
+import 'package:app_flutter/app/bootstrap/bootstrap.dart';
+import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +23,15 @@ import 'package:app_flutter/shared/domain/network/http_response.dart';
 import '../helpers/load_objectbox_library.dart';
 import '../helpers/memory_secure_storage.dart';
 import '../helpers/auth_api.dart';
+
+class LockedMarker extends Fake implements File {
+  @override
+  Future<bool> exists() async => true;
+
+  @override
+  Future<File> delete({bool recursive = false}) async =>
+      throw const FileSystemException();
+}
 
 class InvalidUtf8Transport implements HttpTransport {
   int requests = 0;
@@ -121,6 +135,144 @@ void main() {
       }
     });
   }
+  test('identity rate limit honors the validated retry delay', () async {
+    api.queueSession(const ScriptedResponse(429, retryAfter: '7'));
+    await expectLater(
+      repository.login(email: 'test@example.org', password: 'fixture'),
+      throwsA(
+        isA<RateLimitedFailure>().having(
+          (e) => e.retryAfter,
+          'delay',
+          const Duration(seconds: 7),
+        ),
+      ),
+    );
+    expect(repository.currentSession, isNull);
+    expect(storage.values, isEmpty);
+    expect(api.refreshCalls, 0);
+  });
+
+  test('restore is idempotent for an active in-memory session', () async {
+    final active = await repository.login(
+      email: 'test@example.org',
+      password: 'fixture',
+    );
+    expect(await repository.restore(), RestoreOutcome.restored);
+    expect(repository.currentSession, same(active));
+    expect(api.sessionCalls, 1);
+  });
+
+  test('the absolute deadline caps a longer nominal access window', () {
+    final limit = now.add(const Duration(seconds: 30));
+    final saved = seededRecord(
+      accessIssuedAt: now,
+      accessExpiresAt: now.add(const Duration(minutes: 15)),
+      refreshExpiresAt: limit,
+      sessionExpiresAt: limit,
+    );
+    final record = AuthSessionRecord.tryDecode(saved.encode())!;
+    expect(record.accessActiveAt(now), isTrue);
+    expect(record.accessActiveAt(limit), isFalse);
+    expect(record.toSession().isActiveAt(limit), isFalse);
+    expect(record.toSession().isRenewableAt(limit), isFalse);
+  });
+
+  test(
+    'a failed marker removal blocks the saved pair and fails login',
+    () async {
+      final store = AuthSessionRecordStore(
+        storage,
+        environment: 'test',
+        baseUrl: Uri.parse(api.origin),
+        invalidationDirectory: Directory.systemTemp,
+      );
+      final repo = QuarkusAuthRepository(
+        DioHttpTransport(baseUrl: Uri.parse(api.origin)),
+        store,
+      );
+      addTearDown(repo.dispose);
+      await IOOverrides.runZoned(() async {
+        await expectLater(
+          repo.login(email: 'test@example.org', password: 'fixture'),
+          throwsA(isA<SecureStorageFailure>()),
+        );
+        expect(storage.values, isNotEmpty);
+        expect(repo.currentSession, isNull);
+        expect(await store.load(), isNull);
+      }, createFile: (_) => LockedMarker());
+    },
+  );
+
+  for (final code in [204, 500]) {
+    for (final failed in [true, false]) {
+      test('logout HTTP $code with local cleanup failure $failed', () async {
+        await repository.login(email: 'test@example.org', password: 'fixture');
+        if (failed) {
+          storage.deleteError = StateError('delete');
+          storage.writeError = StateError('write');
+        }
+        api.logoutResponse = ScriptedResponse(code);
+        final result = repository.logout();
+        expect(repository.currentSession, isNull);
+        final outcome = await result;
+        expect(
+          outcome.remote,
+          code == 204 ? Revocation.confirmed : Revocation.unconfirmed,
+        );
+        expect(
+          outcome.local,
+          failed ? LocalCleanup.failed : LocalCleanup.cleared,
+        );
+        expect(api.logoutCalls, 1);
+      });
+    }
+  }
+
+  for (final scenario in [
+    'offline',
+    'empty',
+    'valid',
+    'expired',
+    'unavailable',
+    'corrupt',
+  ]) {
+    test('bootstrap resolves $scenario before constructing the app', () async {
+      final container = GetIt.asNewInstance()
+        ..registerSingleton(ThemeViewModel());
+      addTearDown(() => container.reset());
+      if (scenario != 'offline') {
+        container.registerSingleton<AuthRepository>(repository);
+      }
+      if (scenario != 'offline' && scenario != 'empty') {
+        await seed(expired: scenario == 'expired');
+      }
+      if (scenario == 'unavailable') {
+        api.queueSession(const ScriptedResponse(500));
+      }
+      if (scenario == 'corrupt') storage.values.updateAll((_, _) => 'invalid');
+      if (scenario == 'valid') storage.hold = true;
+      var ready = false;
+      final preparing = prepareApp(container).whenComplete(() => ready = true);
+      if (storage.hold) {
+        await storage.start.future;
+        expect(ready, isFalse);
+        expect(repository.currentSession, isNull);
+        storage.end.complete();
+      }
+      final app = await preparing;
+      final controller = app.session;
+      if (controller != null) addTearDown(controller.dispose);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller == null, scenario == 'offline');
+      expect(
+        controller?.isAuthenticated ?? false,
+        scenario == 'valid' || scenario == 'expired',
+      );
+      expect(api.refreshCalls, scenario == 'expired' ? 1 : 0);
+      if (scenario == 'corrupt') expect(storage.values, isEmpty);
+    });
+  }
+
   test('an open notes view model remains writable across rotation', () async {
     final directory = Directory.systemTemp.createTempSync();
     final c = GetIt.asNewInstance();
@@ -304,7 +456,10 @@ void main() {
       storage.writeError = StateError('write');
       api.logoutResponse = const ScriptedResponse(500);
 
-      expect(await repo.logout(), LogoutOutcome.unconfirmed);
+      expect(
+        await repo.logout(),
+        const LogoutOutcome(Revocation.unconfirmed, LocalCleanup.blocked),
+      );
       storage.deleteError = null;
       storage.writeError = null;
       expect(storage.values, isNotEmpty);

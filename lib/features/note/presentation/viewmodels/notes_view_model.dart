@@ -41,8 +41,20 @@ abstract class NotesViewModelBase with Store {
     readFailed = true;
   }
 
+  /// Pause the current watch without disposing the screen or replaying edits.
+  void setPaused(bool paused) {
+    final subscription = _subscription;
+    if (subscription == null || paused == subscription.isPaused) return;
+    if (paused) {
+      subscription.pause();
+    } else {
+      subscription.resume();
+    }
+  }
+
   Future<void> _write(Future<void> Function() command) async {
     try {
+      if (_subscription?.isPaused != false) return;
       await command();
       if (_subscription != null) runInAction(() => writeFailed = false);
     } on NotesFailure {

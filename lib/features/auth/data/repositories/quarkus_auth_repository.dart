@@ -151,6 +151,9 @@ class QuarkusAuthRepository implements AuthRepository {
     try {
       confirmed = await _identify(record);
     } on net.HttpFailure catch (failure) {
+      if (failure.statusCode == 429) {
+        throw RateLimitedFailure(failure.retryAfter);
+      }
       if (failure.statusCode == 403) throw const PermissionDeniedFailure();
       if (failure.statusCode >= 500) throw const ServiceUnavailableFailure();
       throw const UnexpectedResponseFailure();
@@ -364,25 +367,26 @@ class QuarkusAuthRepository implements AuthRepository {
     _currentSession = null;
   }
 
-  Future<bool> _discard(int epoch) async {
-    if (!_owns(epoch)) return false;
+  Future<LocalCleanup> _discard(int epoch) async {
+    if (!_owns(epoch)) return LocalCleanup.failed;
     _invalidate();
     _sessionChanges.add(null);
     try {
       await _records.clear();
-      return true;
+      return LocalCleanup.cleared;
+    } on RecordBlockedException {
+      return LocalCleanup.blocked;
     } on Object {
-      return false;
+      return LocalCleanup.failed;
     }
   }
 
   @override
   Future<LogoutOutcome> logout() async {
     final token = _record?.accessToken;
-    final cleared = await _discard(_epoch);
-    if (token == null) {
-      return cleared ? LogoutOutcome.revoked : LogoutOutcome.unconfirmed;
-    }
+    final local = await _discard(_epoch);
+    if (token == null) return LogoutOutcome(Revocation.notApplicable, local);
+    var remote = Revocation.unconfirmed;
     try {
       final response = await _transport.send(
         HttpRequest(
@@ -392,11 +396,11 @@ class QuarkusAuthRepository implements AuthRepository {
           timeout: timeout,
         ),
       );
-      if (response.statusCode == 204 && cleared) return LogoutOutcome.revoked;
+      if (response.statusCode == 204) remote = Revocation.confirmed;
     } on net.NetworkFailure {
       // The local session is already closed. Never retry logout.
     }
-    return LogoutOutcome.unconfirmed;
+    return LogoutOutcome(remote, local);
   }
 
   void dispose() {

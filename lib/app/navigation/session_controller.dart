@@ -30,6 +30,8 @@ class SessionController extends ChangeNotifier {
   /// Current local session, or `null` while anonymous.
   AuthSession? get session => _session;
 
+  bool get isRenewing => _pending != null;
+
   /// Whether a session that is usable right now is currently held: the
   /// access is inside its validity window, or the session is still
   /// renewable and a renewal is pending.
@@ -70,6 +72,7 @@ class SessionController extends ChangeNotifier {
         if (!identical(_pending, current)) {
           _pending = current;
           unawaited(_repository.renew());
+          notifyListeners();
         }
         return;
       }

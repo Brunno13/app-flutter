@@ -937,7 +937,10 @@ void main() {
     });
 
     test('is a local no-op without a session', () async {
-      expect(await repository.logout(), LogoutOutcome.revoked);
+      expect(
+        await repository.logout(),
+        const LogoutOutcome(Revocation.notApplicable, LocalCleanup.cleared),
+      );
       expect(api.logoutCalls, 0);
       expect(api.server.requests, isEmpty);
     });

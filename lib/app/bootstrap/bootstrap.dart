@@ -28,14 +28,19 @@ Future<void> bootstrap() async {
     objectBoxDirectory: p.join(documentsDirectory.path, 'objectbox'),
   );
 
-  final themeViewModel = GetIt.instance<ThemeViewModel>();
+  runApp(await prepareApp(GetIt.instance));
+}
+
+/// Resolve the initial session before creating the router or any private page.
+Future<App> prepareApp(GetIt container) async {
+  final themeViewModel = container<ThemeViewModel>();
 
   // Authentication is active only when the composition root registered the
   // auth adapter, which mirrors the configured endpoint. Without an
   // endpoint the app keeps its offline behavior and no session exists.
   SessionController? session;
-  if (GetIt.instance.isRegistered<AuthRepository>()) {
-    final repository = GetIt.instance<AuthRepository>();
+  if (container.isRegistered<AuthRepository>()) {
+    final repository = container<AuthRepository>();
     // Restore the persisted session before the first frame so the app
     // starts in its confirmed state: restored, sign-in required or
     // unconfirmed. The controller picks up whatever session the restore
@@ -44,14 +49,12 @@ Future<void> bootstrap() async {
     session = SessionController(repository);
   }
 
-  runApp(
-    App(
-      themeViewModel: themeViewModel,
-      createNotesViewModel: () => GetIt.instance<NotesViewModel>(),
-      session: session,
-      createAuthViewModel: session == null
-          ? null
-          : () => GetIt.instance<AuthViewModel>(),
-    ),
+  return App(
+    themeViewModel: themeViewModel,
+    createNotesViewModel: () => container<NotesViewModel>(),
+    session: session,
+    createAuthViewModel: session == null
+        ? null
+        : () => container<AuthViewModel>(),
   );
 }

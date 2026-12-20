@@ -58,15 +58,14 @@ void main() {
     await pumpEventQueue();
     expect(controller.isAuthenticated, isTrue);
 
-    var notifications = 0;
-    controller.addListener(() => notifications++);
-    // The fake publishes no replacement: the renewal ends the session and
-    // the stream event notifies the router once.
+    final renewing = <bool>[];
+    controller.addListener(() => renewing.add(controller.isRenewing));
+    // The router sees the pending exchange and then the anonymous state.
     await Future<void>.delayed(const Duration(milliseconds: 60));
 
     expect(repository.renewals, 1);
     expect(repository.logouts, 0);
-    expect(notifications, 1);
+    expect(renewing, [true, false]);
     expect(controller.session, isNull);
     expect(repository.currentSession, isNull);
     expect(controller.isAuthenticated, isFalse);

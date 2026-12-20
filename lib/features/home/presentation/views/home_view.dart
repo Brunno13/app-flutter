@@ -11,7 +11,7 @@ class HomeView extends StatelessWidget {
   });
 
   final bool isDarkMode;
-  final VoidCallback onOpenNotes;
+  final VoidCallback? onOpenNotes;
   final ValueChanged<bool> onDarkModeChanged;
 
   /// Email of the signed-in user; `null` hides the session section.
@@ -50,6 +50,10 @@ class HomeView extends StatelessWidget {
             ListTile(
               title: const Text('Notes'),
               leading: const Icon(Icons.note_outlined),
+              enabled: onOpenNotes != null,
+              subtitle: onOpenNotes == null
+                  ? const Text('Renewing session…')
+                  : null,
               trailing: const Icon(Icons.chevron_right),
               onTap: onOpenNotes,
             ),

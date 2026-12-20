@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_repository.dart';
+import '../helpers/fake_notes_repository.dart';
+
+import 'package:app_flutter/features/note/note.dart';
 
 const unconfirmedRevocationText =
     'Signed out locally; server revocation was not confirmed.';
@@ -22,6 +25,127 @@ Future<void> signIn(WidgetTester tester, FakeAuthRepository repository) async {
 }
 
 void main() {
+  for (final outcome in ['renewed', 'rejected', 'logout']) {
+    testWidgets('pending renewal suspends notes until $outcome', (
+      tester,
+    ) async {
+      final repo = FakeAuthRepository();
+      final notes = FakeNotesRepository();
+      var offset = Duration.zero;
+      final controller = SessionController(
+        repo,
+        now: () => DateTime.now().add(offset),
+      );
+      addTearDown(controller.dispose);
+      var created = 0;
+      late NotesViewModel model;
+      await tester.pumpWidget(
+        App(
+          themeViewModel: ThemeViewModel(),
+          session: controller,
+          createAuthViewModel: () => AuthViewModel(repo),
+          createNotesViewModel: () {
+            created++;
+            return model = NotesViewModel(notes);
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await signIn(tester, repo);
+      final original = repo.currentSession!;
+      if (outcome != 'logout') {
+        await tester.tap(find.text('Notes'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        expect(notes.added, hasLength(1));
+      }
+      final gate = Completer<void>();
+      repo.renewGate = gate;
+      offset = const Duration(minutes: 16);
+      controller.revalidate();
+      await tester.pumpAndSettle();
+      expect(find.text('Renewing session…'), findsOneWidget);
+      if (outcome == 'logout') {
+        await tester.tap(find.text('Notes'));
+        await tester.pumpAndSettle();
+        expect(created, 0);
+        await tester.tap(find.text('Sign out'));
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginView), findsOneWidget);
+      } else {
+        expect(find.byIcon(Icons.add), findsNothing);
+        notes.emit(const []);
+        await model.addNote(title: 'blocked', body: '');
+        await model.deleteNote(1);
+        await tester.pump();
+        expect(notes.added, hasLength(1));
+        expect(notes.deleted, isEmpty);
+        expect(model.notes.single.title, "Note 1");
+        expect(model.writeFailed, isFalse);
+      }
+      if (outcome == 'renewed') {
+        repo.renewalSession = AuthSession(
+          user: original.user,
+          issuedAt: original.issuedAt,
+          expiresAt: original.expiresAt.add(offset),
+          sessionExpiresAt: original.sessionExpiresAt,
+          refreshExpiresAt: original.refreshExpiresAt,
+        );
+      }
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(repo.renewals, 1);
+      if (outcome == 'renewed') {
+        expect(created, 1);
+        expect(find.text('No notes yet'), findsOneWidget);
+        expect(model.readFailed, isFalse);
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        expect(notes.added, hasLength(2));
+        await controller.signOut();
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginView), findsOneWidget);
+      } else {
+        expect(find.byType(LoginView), findsOneWidget);
+      }
+    });
+  }
+  for (final local in [LocalCleanup.failed, LocalCleanup.blocked]) {
+    for (final remote in [Revocation.confirmed, Revocation.unconfirmed]) {
+      testWidgets('logout warning for $remote and $local', (tester) async {
+        final repo = FakeAuthRepository()
+          ..logoutOutcome = LogoutOutcome(remote, local);
+        final controller = SessionController(repo);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          App(
+            themeViewModel: ThemeViewModel(),
+            session: controller,
+            createAuthViewModel: () => AuthViewModel(repo),
+            createNotesViewModel: () => throw StateError('unexpected'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await signIn(tester, repo);
+        await tester.tap(find.text('Sign out'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('revocation'),
+          remote == Revocation.confirmed ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            local == LocalCleanup.blocked ? 'were blocked' : 'remove or block',
+          ),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+      });
+    }
+  }
+
   testWidgets('signs in, sees the session on home and signs out', (
     tester,
   ) async {

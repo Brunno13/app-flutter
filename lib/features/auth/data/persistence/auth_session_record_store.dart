@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 
+/// Erasure failed but the independent block was written.
+class RecordBlockedException implements Exception {}
+
 /// Persists one coherent [AuthSessionRecord] per environment and base URL
 /// in [SecureStorage].
 ///
@@ -76,9 +79,11 @@ class AuthSessionRecordStore {
 
   Future<void> _erase() async {
     final marker = _marker;
+    var blocked = false;
     if (marker != null) {
       try {
         await marker.create(recursive: true);
+        blocked = true;
       } on FileSystemException {
         // Still try to remove the actual credentials.
       }
@@ -87,7 +92,12 @@ class AuthSessionRecordStore {
       await _storage.delete(_key);
     } on Object {
       // A failed delete may still allow overwriting the same key.
-      await _storage.write(_key, '');
+      try {
+        await _storage.write(_key, '');
+      } on Object {
+        if (blocked) throw RecordBlockedException();
+        rethrow;
+      }
     }
   }
 }

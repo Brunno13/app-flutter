@@ -20,20 +20,33 @@ enum RestoreOutcome {
   unconfirmed,
 }
 
-/// Outcome of ending a session.
-///
-/// Local state is always cleared. Only [revoked] means no unconfirmed
-/// revocable credential remains: the server confirmed with a 204, or no
-/// session credential was ever held. An [unconfirmed] logout means the
-/// issued JWT may still be accepted until it expires; the token is never
-/// kept to retry the revocation later.
-enum LogoutOutcome {
-  /// The local session is closed and the revocation is confirmed or moot.
-  revoked,
+/// A remote result does not imply that local storage was erased.
+enum Revocation { confirmed, unconfirmed, notApplicable }
 
-  /// The local session is closed but the server did not confirm the
-  /// revocation (no 204, unreachable server or invalid response).
-  unconfirmed,
+/// Blocked records remain in secure storage behind a persistent marker.
+enum LocalCleanup { cleared, blocked, failed }
+
+class LogoutOutcome {
+  const LogoutOutcome(this.remote, this.local);
+
+  final Revocation remote;
+  final LocalCleanup local;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LogoutOutcome && other.remote == remote && other.local == local;
+
+  @override
+  int get hashCode => Object.hash(remote, local);
+
+  static const revoked = LogoutOutcome(
+    Revocation.confirmed,
+    LocalCleanup.cleared,
+  );
+  static const unconfirmed = LogoutOutcome(
+    Revocation.unconfirmed,
+    LocalCleanup.cleared,
+  );
 }
 
 /// Authentication contract against the published session API.
@@ -63,7 +76,8 @@ abstract interface class AuthRepository {
   /// server. Every predicted outcome throws an AuthFailure.
   Future<AuthSession> login({required String email, required String password});
 
-  /// Restores the persisted session at startup.
+  /// Restores the persisted session at startup. Idempotent when already
+  /// active in memory. This is not a remote revalidation operation.
   ///
   /// Verifies the stored identity against the server: with a valid access
   /// it confirms the session; with an expired access and an eligible
@@ -80,10 +94,7 @@ abstract interface class AuthRepository {
   /// is required. The single-use token is never resent.
   Future<AuthSession?> renew();
 
-  /// Ends the session: invalidates pending work, revokes the current
-  /// credential on the server once and clears the record and the local
-  /// state even without network. Only a 204 confirms the revocation;
-  /// [LogoutOutcome.unconfirmed] reports that the issued JWT may still be
-  /// accepted until it expires.
+  /// Closes memory immediately and attempts both cleanup and revocation.
+  /// Only a 204 confirms remote revocation. Never retry with a saved token.
   Future<LogoutOutcome> logout();
 }
