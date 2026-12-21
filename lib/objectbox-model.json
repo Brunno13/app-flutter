@@ -70,9 +70,38 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "3:885436494519297844",
+      "lastPropertyId": "4:3530772531271268368",
+      "name": "ThemePreferenceEntity",
+      "properties": [
+        {
+          "id": "1:5650107129006952531",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4532594291944120337",
+          "name": "scope",
+          "type": 9
+        },
+        {
+          "id": "3:4700558329928388812",
+          "name": "userId",
+          "type": 9
+        },
+        {
+          "id": "4:3530772531271268368",
+          "name": "choice",
+          "type": 9
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "2:4150573665323344717",
+  "lastEntityId": "3:885436494519297844",
   "lastIndexId": "0:0",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",

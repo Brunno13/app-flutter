@@ -1,4 +1,5 @@
 import 'package:app_flutter/features/note/domain/models/note.dart';
+import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
 /// Notes list view of the offline slice.
@@ -30,18 +31,21 @@ class NotesView extends StatelessWidget {
       appBar: AppBar(title: const Text('Notes')),
       bottomNavigationBar: writeFailed
           ? const SafeArea(
-              child: Text(
+              child: AppMessage(
                 'Could not save changes. Please try again.',
-                textAlign: TextAlign.center,
+                error: true,
               ),
             )
           : null,
       body: readFailed
           ? const Center(
-              child: Text('Could not load notes. Reopen Notes to retry.'),
+              child: AppMessage(
+                'Could not load notes. Reopen Notes to retry.',
+                error: true,
+              ),
             )
           : notes.isEmpty
-          ? const Center(child: Text('No notes yet'))
+          ? const Center(child: AppMessage('No notes yet'))
           : ListView.builder(
               itemCount: notes.length,
               itemBuilder: (context, index) {

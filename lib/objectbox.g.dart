@@ -14,6 +14,7 @@ import 'package:objectbox/internal.dart'
 import 'package:objectbox/objectbox.dart' as obx;
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
+import 'app/theme/data/theme_preference_entity.dart';
 import 'features/auth/data/persistence/login_profile_entity.dart';
 import 'features/note/data/objectbox/note_entity.dart';
 
@@ -100,6 +101,40 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(3, 885436494519297844),
+    name: 'ThemePreferenceEntity',
+    lastPropertyId: const obx_int.IdUid(4, 3530772531271268368),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 5650107129006952531),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 4532594291944120337),
+        name: 'scope',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 4700558329928388812),
+        name: 'userId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 3530772531271268368),
+        name: 'choice',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -141,7 +176,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(2, 4150573665323344717),
+    lastEntityId: const obx_int.IdUid(3, 885436494519297844),
     lastIndexId: const obx_int.IdUid(0, 0),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
@@ -258,6 +293,51 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    ThemePreferenceEntity: obx_int.EntityDefinition<ThemePreferenceEntity>(
+      model: _entities[2],
+      toOneRelations: (ThemePreferenceEntity object) => [],
+      toManyRelations: (ThemePreferenceEntity object) => {},
+      getId: (ThemePreferenceEntity object) => object.id,
+      setId: (ThemePreferenceEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (ThemePreferenceEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final choiceOffset = fbb.writeString(object.choice);
+        fbb.startTable(5);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, choiceOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final choiceParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final object = ThemePreferenceEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          choice: choiceParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -316,5 +396,28 @@ class LoginProfileEntity_ {
   /// See [LoginProfileEntity.email].
   static final email = obx.QueryStringProperty<LoginProfileEntity>(
     _entities[1].properties[4],
+  );
+}
+
+/// [ThemePreferenceEntity] entity fields to define ObjectBox queries.
+class ThemePreferenceEntity_ {
+  /// See [ThemePreferenceEntity.id].
+  static final id = obx.QueryIntegerProperty<ThemePreferenceEntity>(
+    _entities[2].properties[0],
+  );
+
+  /// See [ThemePreferenceEntity.scope].
+  static final scope = obx.QueryStringProperty<ThemePreferenceEntity>(
+    _entities[2].properties[1],
+  );
+
+  /// See [ThemePreferenceEntity.userId].
+  static final userId = obx.QueryStringProperty<ThemePreferenceEntity>(
+    _entities[2].properties[2],
+  );
+
+  /// See [ThemePreferenceEntity.choice].
+  static final choice = obx.QueryStringProperty<ThemePreferenceEntity>(
+    _entities[2].properties[3],
   );
 }

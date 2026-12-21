@@ -1,4 +1,5 @@
 import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
+import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
 /// User-facing guidance for every predicted authentication failure.
@@ -70,74 +71,51 @@ class LoginView extends StatelessWidget {
   Widget build(BuildContext context) {
     final configured = onSubmit != null;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 448),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Welcome back',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 24),
-                    TextField(
-                      enabled: configured && !isSubmitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Your email',
-                      ),
-                      textInputAction: TextInputAction.next,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.username],
-                      onChanged: onEmailChanged,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      enabled: configured && !isSubmitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Your password',
-                      ),
-                      controller: passwordController,
-                      obscureText: true,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      autofillHints: const [AutofillHints.password],
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: canSubmit ? (_) => onSubmit?.call() : null,
-                      onChanged: onPasswordChanged,
-                    ),
-                    const SizedBox(height: 16),
-                    if (!configured)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: Text(
-                          'Sign-in is unavailable. This build has no server configured.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    if (failure != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          describeAuthFailure(failure),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ElevatedButton(
-                      onPressed: canSubmit ? onSubmit : null,
-                      child: Text(isSubmitting ? 'Signing in…' : 'Sign In'),
-                    ),
-                  ],
-                ),
-              ),
+      body: AppContent(
+        builder: (context, metrics) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Welcome back',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-          ),
+            const SizedBox(height: AppLayout.xxl),
+            TextField(
+              enabled: configured && !isSubmitting,
+              decoration: const InputDecoration(labelText: 'Your email'),
+              textInputAction: TextInputAction.next,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.username],
+              onChanged: onEmailChanged,
+            ),
+            SizedBox(height: metrics.gap),
+            TextField(
+              enabled: configured && !isSubmitting,
+              decoration: const InputDecoration(labelText: 'Your password'),
+              controller: passwordController,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: TextInputAction.done,
+              onSubmitted: canSubmit ? (_) => onSubmit?.call() : null,
+              onChanged: onPasswordChanged,
+            ),
+            if (!configured)
+              const AppMessage(
+                'Sign-in is unavailable. This build has no server configured.',
+              )
+            else if (failure != null)
+              AppMessage(describeAuthFailure(failure), error: true)
+            else
+              SizedBox(height: metrics.gap),
+            ElevatedButton(
+              onPressed: canSubmit ? onSubmit : null,
+              child: Text(isSubmitting ? 'Signing in…' : 'Sign In'),
+            ),
+          ],
         ),
       ),
     );

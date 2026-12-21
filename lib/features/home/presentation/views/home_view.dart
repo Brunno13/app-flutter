@@ -1,3 +1,4 @@
+import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
 class HomeView extends StatelessWidget {
@@ -6,16 +7,11 @@ class HomeView extends StatelessWidget {
   final String userName;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Text(
-          'Welcome, $userName!',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
+  Widget build(BuildContext context) => AppContent(
+    builder: (context, _) => Text(
+      'Welcome, $userName!',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.headlineSmall,
     ),
   );
 }

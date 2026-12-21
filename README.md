@@ -14,7 +14,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Native Environments (validated):** Independent `production` and `staging` app identities, shared Xcode schemes, Android product flavors, side-by-side installation, and custom deep links on Android and iOS simulators.
 - **Application Foundation (implemented):** A single `lib/main.dart`, explicit bootstrap, runtime `AppEnvironment` and composition root with GetIt + Injectable.
 - **App Configuration and Routing (implemented):** Per-environment non-sensitive `AppConfig` fed by the `API_BASE_URL` compile-time definition, validated strictly with no silent fallback, plus `go_router` navigation composed from feature public contracts with an explicit error page for unknown locations.
-- **Reactive Theme (validated):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. The choice is currently in-memory only.
+- **Reactive Theme (validated):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. Profile stores the choice in ObjectBox for the confirmed account.
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
@@ -62,7 +62,8 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-11 — Add Dio adapters, error mapping and secure credential storage.
 - [x] AFT-12 — Integrate login, session confirmation, single-use refresh rotation and current-session revocation with API Quarkus v1.2.0.
 - [ ] Validate the API contract before adding profile, avatar and multi-device session management.
-- [ ] Add persisted theme preferences and evaluate biometrics.
+- [x] Centralize visual styles and persist Light, Dark and Auto for the active account.
+- [ ] Evaluate biometrics.
 
 ### 🔜 Builds and Distribution
 
@@ -133,6 +134,8 @@ lib/
 │   │   ├── route_error_view.dart
 │   │   └── session_controller.dart
 │   └── theme/
+│       ├── data/                              # ObjectBox theme preferences
+│       ├── domain/                            # ThemeChoice and ThemePreferences
 │       ├── app_theme.dart
 │       ├── theme_view_model.dart
 │       └── theme_view_model.g.dart            # Generated and versioned
@@ -217,7 +220,7 @@ The long-term layered model remains:
 Presentation ─────► Domain ◄───── Data
 ```
 
-The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Profile through a mode and callback. Home receives the confirmed display name. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
+The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Profile through a mode and callback. Home receives the confirmed display name. The bootstrap resolves `ThemeViewModel` through GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
 
 ---
 
@@ -364,9 +367,16 @@ The note slice stores non-sensitive notes only. `NoteEntity` (Data) never leaves
 
 ## 🧠 MVVM and Reactive State
 
-Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appearance. The selection lives in memory and resets to Light when the session ends. Editing the profile, managing sessions and switching offline mode are reserved for future releases. The bundled flower image is a placeholder for a future account photo.
+Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appearance. Light is the default even on a dark device. ObjectBox stores the selected mode for the active account, scoped by environment, normalized API URL and user UUID. Bootstrap applies it before rendering Home only after the server confirms the restored session. A temporary confirmation failure leaves Login light and keeps the preference for a later retry. A fresh login starts in Light. Sign Out clears the preference locally even if remote revocation fails. A failed preference write shows a warning and keeps the selection for the current session. Editing the profile, managing sessions and switching offline mode are reserved for future releases. The bundled flower image is a placeholder for a future account photo.
 
 `ThemeViewModel` owns an observable `ThemeMode`. Profile calls `setMode` through an injected callback. The app observes changes and updates `MaterialApp.router` using `AppTheme.light` and `AppTheme.dark`.
+
+### Building a screen with the shared theme
+
+- Use `Theme.of(context).colorScheme` and `textTheme` for semantic colors and typography. [AppTheme](lib/app/theme/app_theme.dart) retains the platform font and defines both palettes, component styles and system overlays. Use standard Material controls so fields, actions, cards and navigation inherit those defaults.
+- Use [AppLayout](lib/shared/presentation/app_layout.dart) for spacing, radii, icon and control sizes. Wrap a single column in `AppContent` to handle safe areas, scrolling and width limits. Its builder supplies `ContentMetrics` based on the available space after navigation and keyboard insets. Use `metrics.gap` between rows and `metrics.sectionGap` between sections.
+- Reuse [SettingsCard and ChoiceButtons](lib/shared/presentation/settings_card.dart) for settings groups. The choices stack when scaled labels no longer fit. Keep text scaling enabled and test narrow screens in both palettes.
+- The shell owns the bottom divider and two equal destinations. The 52 logical pixels of the navigation bar exclude the system inset, which Flutter adds once.
 
 For future features, MobX stays in Presentation, Domain remains framework-independent, and shared data should generally be exposed via repositories rather than global feature ViewModels.
 
@@ -468,7 +478,7 @@ macOS, Linux and Windows (Git Bash) share the same generated-code check. AFT-3 v
 
 To check without rewriting your sources, run `flutter pub get --enforce-lockfile` first, then `bash scripts/check_generated_code.sh` from the repository root (Git Bash on Windows). The script copies `lib/`, `test/` and package configuration into a temporary directory, removes `*.g.dart` and `*.config.dart` there, runs `flutter pub get --offline --enforce-lockfile` and regenerates the code from scratch. It compares both directories byte for byte, including local edits. Missing, extra or changed outputs fail the check.
 
-To reproduce a failure in a disposable checkout, change `@lazySingleton` to `@singleton` in `lib/app/theme/theme_view_model.dart` without regenerating. Expect exit code 1 and a difference in `dependency_injection.config.dart`. Undo that annotation change and rerun the check to confirm `GENERATED_CODE_CHECK=PASS`.
+To reproduce a failure in a disposable checkout, change `@injectable` to `@singleton` in `lib/features/auth/presentation/viewmodels/auth_view_model.dart` without regenerating. Expect exit code 1 and a difference in `dependency_injection.config.dart`. Undo that annotation change and rerun the check to confirm `GENERATED_CODE_CHECK=PASS`.
 
 ### Native library for host tests
 
@@ -654,7 +664,7 @@ Run `bash scripts/quality_flutter.sh` from the repository root on macOS, Linux o
 
 The macOS baseline at `26c1fd5` used Flutter 3.47.6 and Dart 3.13.5. Two runs of the 44 original tests produced identical LCOV files. Raw coverage was 51/54 lines. Six of nine authored files appeared, with 37/37 reported lines hit. This 100% applies only to reported authored lines. Application-wide coverage remains unknown. The checker lists missing files separately because LCOV provides no executable line count for them. Here they were the entry point, bootstrap wiring and the export-only Home library.
 
-The original behavior baseline covered 6/6 lines in `AppEnvironment` and `ThemeViewModel`. The current gate requires at least one executed line in each of those files and in `app_config.dart`, `app_router.dart`, the note model, mapper, repository and ViewModel. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. Branch coverage remains experimental.
+The original behavior baseline covered 6/6 lines in `AppEnvironment` and `ThemeViewModel`. The current gate requires at least one executed line in each of those files and in `objectbox_theme_preferences.dart`, `app_config.dart`, `app_router.dart`, the note model, mapper, repository and ViewModel. Widgets, theme definitions and dependency wiring remain diagnostic. When adding Domain rules, repositories, mappers or ViewModels, review the explicit `behavior` set and add relevant paths and tests together. New files outside the set are diagnostic only. Branch coverage remains experimental.
 
 To test a candidate minimum locally, run `dart run tool/check_coverage.dart 90`. The optional decimal integer percentage (0–100) applies to combined behavior lines before rounding. To verify the per-file check in a disposable copy, set every `DA` hit count and the `LH` total for `app_environment.dart` to zero in `coverage/lcov.info`. Run `dart run tool/check_coverage.dart` and expect a missing or untested behavior error. Regenerate coverage and confirm the check passes. Run `flutter test test/tool/coverage_test.dart` to verify the weighted percentage boundary. The shared script sets no percentage until representative features provide a baseline.
 
