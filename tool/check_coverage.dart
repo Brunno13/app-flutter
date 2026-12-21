@@ -9,6 +9,7 @@ const behavior = {
   'lib/app/environment/app_environment.dart',
   'lib/app/navigation/app_router.dart',
   'lib/app/navigation/session_controller.dart',
+  'lib/app/theme/data/objectbox_theme_preferences.dart',
   'lib/app/theme/theme_view_model.dart',
   'lib/features/auth/data/mappers/auth_user_parser.dart',
   'lib/features/auth/data/mappers/login_response_mapper.dart',

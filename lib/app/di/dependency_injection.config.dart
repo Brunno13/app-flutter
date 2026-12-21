@@ -19,7 +19,6 @@ import '../../features/auth/presentation/viewmodels/auth_view_model.dart'
 import '../../features/note/domain/repositories/notes_repository.dart' as _i668;
 import '../../features/note/presentation/viewmodels/notes_view_model.dart'
     as _i241;
-import '../theme/theme_view_model.dart' as _i22;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -28,7 +27,6 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
-    gh.lazySingleton<_i22.ThemeViewModel>(() => _i22.ThemeViewModel());
     gh.factory<_i241.NotesViewModel>(
       () => _i241.NotesViewModel(gh<_i668.NotesRepository>()),
     );

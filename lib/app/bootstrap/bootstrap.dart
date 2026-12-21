@@ -53,11 +53,13 @@ Future<App> prepareApp(GetIt container) async {
   SessionController? session;
   if (container.isRegistered<AuthRepository>()) {
     final repository = container<AuthRepository>();
-    // Restore the persisted session before the first frame so the app
-    // starts in its confirmed state: restored, sign-in required or
-    // unconfirmed. The controller picks up whatever session the restore
-    // published; the outcome needs no routing decision here.
-    await repository.restore();
+    final outcome = await repository.restore();
+    if (outcome == RestoreOutcome.restored) {
+      themeViewModel.bindAccount(
+        repository.currentSession?.user.id,
+        restored: true,
+      );
+    }
     session = SessionController(repository);
   }
 

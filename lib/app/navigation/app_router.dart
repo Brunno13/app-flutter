@@ -2,6 +2,7 @@ import 'package:app_flutter/app/navigation/route_error_view.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -70,12 +71,24 @@ class _AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: navigationShell.goBranch,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(),
+          NavigationBar(
+            selectedIndex: navigationShell.currentIndex,
+            onDestinationSelected: navigationShell.goBranch,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(CupertinoIcons.house_fill),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(CupertinoIcons.person_fill),
+                label: 'Profile',
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -33,7 +33,19 @@ mixin _$ThemeViewModel on ThemeViewModelBase, Store {
   );
 
   @override
-  void setMode(ThemeMode mode) {
+  void bindAccount(String? userId, {bool restored = false}) {
+    final _$actionInfo = _$ThemeViewModelBaseActionController.startAction(
+      name: 'ThemeViewModelBase.bindAccount',
+    );
+    try {
+      return super.bindAccount(userId, restored: restored);
+    } finally {
+      _$ThemeViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  bool setMode(ThemeMode mode) {
     final _$actionInfo = _$ThemeViewModelBaseActionController.startAction(
       name: 'ThemeViewModelBase.setMode',
     );

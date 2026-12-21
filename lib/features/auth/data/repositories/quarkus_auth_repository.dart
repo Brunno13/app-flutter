@@ -34,6 +34,7 @@ class QuarkusAuthRepository implements AuthRepository {
     this._records, {
     this.timeout,
     this._profileCache,
+    this._clearPreferences,
   });
 
   final HttpTransport _transport;
@@ -46,6 +47,9 @@ class QuarkusAuthRepository implements AuthRepository {
   /// Optional by design: the cache never authorizes access and never
   /// blocks a confirmed session.
   final LoginProfileCache? _profileCache;
+
+  /// Removes local display settings on session boundaries, never on rotation.
+  final void Function()? _clearPreferences;
 
   static const String _loginPath = '/auth/login';
   static const String _refreshPath = '/auth/refresh';
@@ -173,6 +177,8 @@ class QuarkusAuthRepository implements AuthRepository {
       throw _mapFailure(failure);
     }
     if (!_owns(epoch)) throw const CancelledFailure();
+    // A new login must not inherit a stale preference, even for the same UUID.
+    _resetPreferences();
     try {
       await _records.save(confirmed);
     } on Object {
@@ -419,10 +425,20 @@ class QuarkusAuthRepository implements AuthRepository {
     return (local: local, profileCleared: profileCleared);
   }
 
+  bool _resetPreferences() {
+    try {
+      _clearPreferences?.call();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
   bool _clearProfileCache() {
+    final settingsCleared = _resetPreferences();
     try {
       _profileCache?.clear();
-      return true;
+      return settingsCleared;
     } on Object {
       return false;
     }

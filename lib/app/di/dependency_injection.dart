@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
+import 'package:app_flutter/app/theme/data/objectbox_theme_preferences.dart';
+import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
 import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
@@ -92,6 +94,16 @@ Future<void> configureDependencies(
   // the ObjectBox store above. Disposed with the container; nothing resolves
   // it until a feature consumes the port.
   final endpoint = appConfig.apiBaseUrl;
+  final preferences = endpoint == null || objectBoxDirectory == null
+      ? null
+      : ObjectBoxThemePreferences(
+          () => container<Store>(),
+          environment: environment.name,
+          baseUrl: endpoint,
+        );
+  container.registerLazySingleton<ThemeViewModel>(
+    () => ThemeViewModel(preferences),
+  );
   if (endpoint != null) {
     container.registerLazySingleton<HttpTransport>(
       () => DioHttpTransport(baseUrl: endpoint),
@@ -122,6 +134,7 @@ Future<void> configureDependencies(
           invalidationDirectory: invalidationDirectory,
         ),
         profileCache: cache,
+        clearPreferences: preferences?.clear,
       ),
       dispose: (repository) {
         if (repository case final QuarkusAuthRepository concrete) {

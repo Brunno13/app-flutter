@@ -1,0 +1,94 @@
+import 'package:app_flutter/app/app.dart';
+import 'package:app_flutter/app/navigation/session_controller.dart';
+import 'package:app_flutter/app/theme/theme_view_model.dart';
+import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/profile/profile.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/fake_auth_repository.dart';
+
+void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('$platform compact navigation, system brightness and logout', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final view = tester.view;
+      view.devicePixelRatio = 1;
+      view.physicalSize = const Size(390, 844);
+      view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      addTearDown(view.reset);
+      final dispatcher = tester.platformDispatcher;
+      dispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(dispatcher.clearTextScaleFactorTestValue);
+      final repo = FakeAuthRepository()
+        ..logoutOutcome = LogoutOutcome.unconfirmed;
+      final session = SessionController(repo);
+      addTearDown(session.dispose);
+      final model = ThemeViewModel();
+      await tester.pumpWidget(
+        App(
+          themeViewModel: model,
+          session: session,
+          createAuthViewModel: () => AuthViewModel(repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Brightness brightness(Type type) =>
+          Theme.of(tester.element(find.byType(type))).brightness;
+      expect(brightness(LoginView), Brightness.light);
+      await repo.login(email: 'tester@example.org', password: 'fixture');
+      await tester.pumpAndSettle();
+      final bar = find.byType(NavigationBar);
+      expect(tester.getSize(bar).height, 52 + 34);
+      expect(tester.getCenter(find.text('Home')).dx, 97.5);
+      expect(tester.getCenter(find.text('Profile')).dx, 292.5);
+      expect(
+        tester.getBottomLeft(find.text('Profile')).dy,
+        lessThanOrEqualTo(810),
+      );
+      Future<void> tap(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Profile');
+      expect(tester.widget<NavigationBar>(bar).selectedIndex, 1);
+      expect(brightness(ProfileView), Brightness.light);
+      expect(
+        tester.getBottomLeft(find.text('Sign Out')).dy,
+        lessThan(tester.getTopLeft(bar).dy),
+      );
+      await tap('DARK');
+      dispatcher.platformBrightnessTestValue = Brightness.light;
+      await tester.pumpAndSettle();
+      expect(brightness(ProfileView), Brightness.dark);
+      await tap('AUTO');
+      expect(brightness(ProfileView), Brightness.light);
+      dispatcher.platformBrightnessTestValue = Brightness.dark;
+      await tester.pumpAndSettle();
+      expect(brightness(ProfileView), Brightness.dark);
+      await tap('Home');
+      expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
+      await tap('Profile');
+      expect(model.themeMode, ThemeMode.system);
+      await tap('LIGHT');
+      expect(brightness(ProfileView), Brightness.light);
+      view.physicalSize = const Size(320, 568);
+      dispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      await tap('DARK');
+      expect(brightness(ProfileView), Brightness.dark);
+      await tap('Sign Out');
+      expect(brightness(LoginView), Brightness.light);
+      expect(model.themeMode, ThemeMode.light);
+      expect(bar, findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+}

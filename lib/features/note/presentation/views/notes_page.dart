@@ -1,6 +1,7 @@
 import 'package:app_flutter/features/note/domain/errors/notes_failure.dart';
 import 'package:app_flutter/features/note/presentation/viewmodels/notes_view_model.dart';
 import 'package:app_flutter/features/note/presentation/views/notes_view.dart';
+import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
@@ -59,7 +60,7 @@ class _NotesPageState extends State<NotesPage> {
     if (widget.paused) {
       return Scaffold(
         appBar: AppBar(title: const Text('Notes')),
-        body: const Center(child: Text('Renewing session…')),
+        body: const Center(child: AppMessage('Renewing session…')),
       );
     }
     final model = _model;
@@ -67,7 +68,10 @@ class _NotesPageState extends State<NotesPage> {
       return Scaffold(
         appBar: AppBar(title: const Text('Notes')),
         body: const Center(
-          child: Text('Could not open notes. Reopen Notes to retry.'),
+          child: AppMessage(
+            'Could not open notes. Reopen Notes to retry.',
+            error: true,
+          ),
         ),
       );
     }

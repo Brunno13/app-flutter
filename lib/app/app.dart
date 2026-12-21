@@ -6,6 +6,7 @@ import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,12 +38,20 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    widget.session?.addListener(_resetThemeOnExit);
+    widget.session?.addListener(_syncAccount);
+    if (widget.session?.session != null) _syncAccount();
   }
 
-  void _resetThemeOnExit() {
-    if (widget.session?.session == null) {
-      widget.themeViewModel.setMode(ThemeMode.light);
+  void _syncAccount() {
+    widget.themeViewModel.bindAccount(widget.session?.session?.user.id);
+  }
+
+  void _selectTheme(ThemeMode mode) {
+    if (!_isAuthenticated()) return;
+    if (!widget.themeViewModel.setMode(mode)) {
+      _messenger.currentState?.showSnackBar(
+        const SnackBar(content: Text('Theme changed, but could not be saved.')),
+      );
     }
   }
 
@@ -95,7 +104,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    widget.session?.removeListener(_resetThemeOnExit);
+    widget.session?.removeListener(_syncAccount);
     WidgetsBinding.instance.removeObserver(this);
     _router?.dispose();
     super.dispose();
@@ -111,7 +120,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             name: user.name,
             email: user.email,
             themeMode: widget.themeViewModel.themeMode,
-            onThemeChanged: widget.themeViewModel.setMode,
+            onThemeChanged: _selectTheme,
             onSignOut: _handleSignOut,
           ),
         ),
@@ -132,6 +141,13 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: widget.themeViewModel.themeMode,
+        themeAnimationDuration: widget.session?.isAuthenticated == true
+            ? kThemeAnimationDuration
+            : Duration.zero,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.systemUi(Theme.of(context).colorScheme),
+          child: child!,
+        ),
         scaffoldMessengerKey: _messenger,
         routerConfig: router,
       ),
