@@ -5,10 +5,21 @@ import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
+
+// A later exact match must not outrank an earlier regional variant.
+Locale _resolveLocale(List<Locale>? preferred, Iterable<Locale> supported) {
+  for (final requested in preferred ?? const <Locale>[]) {
+    for (final locale in supported) {
+      if (locale.languageCode == requested.languageCode) return locale;
+    }
+  }
+  return supported.first;
+}
 
 class App extends StatefulWidget {
   const App({
@@ -46,11 +57,16 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     widget.themeViewModel.bindAccount(widget.session?.session?.user.id);
   }
 
-  void _selectTheme(ThemeMode mode) {
+  void _selectTheme(BuildContext context, ThemeMode mode) {
     if (!_isAuthenticated()) return;
     if (!widget.themeViewModel.setMode(mode)) {
+      // Resolve through the messenger (above the router) so a locale
+      // change or navigation cannot invalidate the lookup.
+      final messengerContext = _messenger.currentContext ?? context;
+      final l10n = AppLocalizations.of(messengerContext);
+      if (l10n == null) return;
       _messenger.currentState?.showSnackBar(
-        const SnackBar(content: Text('Theme changed, but could not be saved.')),
+        SnackBar(content: Text(l10n.themeSaveFailed)),
       );
     }
   }
@@ -80,20 +96,21 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _handleSignOut() async {
+  Future<void> _handleSignOut(BuildContext context) async {
     final controller = widget.session;
     if (controller == null || controller.session == null) return;
     final outcome = await controller.signOut();
     if (!mounted) return;
+    // The build context that raised the action unmounts on redirect to
+    // sign-in, so resolve messages through the messenger above the router.
+    final l10n = AppLocalizations.of(_messenger.currentContext ?? context);
+    if (l10n == null) return;
     final warnings = <String>[
       if (outcome.remote == Revocation.unconfirmed)
-        'Signed out locally; server revocation was not confirmed.',
-      if (!outcome.profileCleared)
-        'Could not erase the saved profile on this device.',
-      if (outcome.local == LocalCleanup.blocked)
-        'Saved credentials were blocked but could not be erased.',
-      if (outcome.local == LocalCleanup.failed)
-        'Could not remove or block saved credentials on this device.',
+        l10n.signOutRemoteUnconfirmed,
+      if (!outcome.profileCleared) l10n.signOutProfileNotCleared,
+      if (outcome.local == LocalCleanup.blocked) l10n.signOutLocalBlocked,
+      if (outcome.local == LocalCleanup.failed) l10n.signOutLocalFailed,
     ];
     if (warnings.isNotEmpty) {
       _messenger.currentState?.showSnackBar(
@@ -120,8 +137,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             name: user.name,
             email: user.email,
             themeMode: widget.themeViewModel.themeMode,
-            onThemeChanged: _selectTheme,
-            onSignOut: _handleSignOut,
+            onThemeChanged: (mode) => _selectTheme(context, mode),
+            onSignOut: () => _handleSignOut(context),
           ),
         ),
       ),
@@ -148,6 +165,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           value: AppTheme.systemUi(Theme.of(context).colorScheme),
           child: child!,
         ),
+        // No locale is forced: the device preference list decides, with
+        // English as the template fallback when nothing is supported.
+        localeListResolutionCallback: _resolveLocale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         scaffoldMessengerKey: _messenger,
         routerConfig: router,
       ),

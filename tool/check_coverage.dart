@@ -1,6 +1,7 @@
 import 'dart:io';
 
 bool generated(String path) =>
+    path.startsWith('lib/l10n/app_localizations') ||
     ['.g.dart', '.config.dart', '.freezed.dart'].any(path.endsWith);
 
 // Current application behavior. Revisit this list when feature logic lands.

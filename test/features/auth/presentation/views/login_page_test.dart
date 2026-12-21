@@ -5,15 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/fake_auth_repository.dart';
+import '../../../../helpers/localized_app.dart';
 
 Future<void> pumpLogin(
   WidgetTester tester,
-  FakeAuthRepository repository,
-) async {
+  FakeAuthRepository repository, {
+  Locale? locale,
+}) async {
   final model = AuthViewModel(repository);
   addTearDown(model.dispose);
   await tester.pumpWidget(
-    MaterialApp(home: LoginPage(createViewModel: () => model)),
+    localizedApp(
+      home: LoginPage(createViewModel: () => model),
+      locale: locale,
+    ),
   );
   await tester.pumpAndSettle();
 }

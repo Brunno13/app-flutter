@@ -1,0 +1,219 @@
+{
+  "@@locale": "en",
+  "@@last_modified": "2026-12-21T00:00:00.000",
+
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation destination for the home screen."
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Bottom navigation destination for the profile screen."
+  },
+  "routeNotFoundTitle": "Page not found",
+  "@routeNotFoundTitle": {
+    "description": "Title of the page shown for an unknown location."
+  },
+  "routeNotFoundMessage": "This page is unavailable.",
+  "@routeNotFoundMessage": {
+    "description": "Body of the page shown for an unknown location."
+  },
+  "routeNotFoundGoHome": "Go home",
+  "@routeNotFoundGoHome": {
+    "description": "Action on the unknown-location page that returns to the home route."
+  },
+
+  "homeGreeting": "Welcome, {name}!",
+  "@homeGreeting": {
+    "description": "Greeting on the home screen. The name is user content and is never translated.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+
+  "loginWelcomeBack": "Welcome back",
+  "@loginWelcomeBack": {
+    "description": "Heading of the sign-in form."
+  },
+  "loginEmailLabel": "Your email",
+  "@loginEmailLabel": {
+    "description": "Label of the email field on the sign-in form."
+  },
+  "loginPasswordLabel": "Your password",
+  "@loginPasswordLabel": {
+    "description": "Label of the password field on the sign-in form."
+  },
+  "loginUnavailable": "Sign-in is unavailable. This build has no server configured.",
+  "@loginUnavailable": {
+    "description": "Notice shown when the sign-in form has no server configured."
+  },
+  "loginSignIn": "Sign In",
+  "@loginSignIn": {
+    "description": "Submit action of the sign-in form."
+  },
+  "loginSigningIn": "Signing in…",
+  "@loginSigningIn": {
+    "description": "Sign-in submit action while a request is in flight."
+  },
+  "loginInvalidCredentials": "Invalid email or password.",
+  "@loginInvalidCredentials": {
+    "description": "Sign-in failure guidance when the credentials are rejected."
+  },
+  "loginInvalidRequest": "Check the sign-in fields and try again.",
+  "@loginInvalidRequest": {
+    "description": "Sign-in failure guidance when the request is malformed."
+  },
+  "loginPermissionDenied": "You do not have permission to sign in.",
+  "@loginPermissionDenied": {
+    "description": "Sign-in failure guidance when the server denies permission."
+  },
+  "loginRateLimited": "Too many attempts. Try again later.",
+  "@loginRateLimited": {
+    "description": "Sign-in failure guidance when rate limited without a retry delay."
+  },
+  "loginRetryAfter": "{seconds, plural, =0{Too many attempts. Try again now.} one{Too many attempts. Try again in 1 second.} other{Too many attempts. Try again in {seconds} seconds.}}",
+  "@loginRetryAfter": {
+    "description": "Sign-in failure guidance when rate limited with a retry delay in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "loginServiceUnavailable": "The service is temporarily unavailable. Try again later.",
+  "@loginServiceUnavailable": {
+    "description": "Sign-in failure guidance when the service fails."
+  },
+  "loginConnectionFailed": "Could not reach the service. Check your connection.",
+  "@loginConnectionFailed": {
+    "description": "Sign-in failure guidance when the service cannot be reached."
+  },
+  "loginSecureStorageFailed": "The session could not be saved securely. Try again later.",
+  "@loginSecureStorageFailed": {
+    "description": "Sign-in failure guidance when the session cannot be stored securely."
+  },
+  "loginTimedOut": "The service did not respond in time.",
+  "@loginTimedOut": {
+    "description": "Sign-in failure guidance when the request times out."
+  },
+  "loginCancelled": "Sign-in was cancelled.",
+  "@loginCancelled": {
+    "description": "Sign-in failure guidance when the request was cancelled."
+  },
+  "loginUnexpected": "Sign-in failed. Try again later.",
+  "@loginUnexpected": {
+    "description": "Sign-in failure guidance for any other failure."
+  },
+
+  "profileEditProfileData": "Edit Profile Data",
+  "@profileEditProfileData": {
+    "description": "Disabled profile option for editing account data."
+  },
+  "profileSecuritySessions": "Security & Sessions",
+  "@profileSecuritySessions": {
+    "description": "Disabled profile option for security and sessions."
+  },
+  "profileAppTheme": "App Theme",
+  "@profileAppTheme": {
+    "description": "Profile option group for the app theme choice."
+  },
+  "profileThemeLight": "LIGHT",
+  "@profileThemeLight": {
+    "description": "Theme choice label for the fixed light theme."
+  },
+  "profileThemeDark": "DARK",
+  "@profileThemeDark": {
+    "description": "Theme choice label for the fixed dark theme."
+  },
+  "profileThemeAuto": "AUTO",
+  "@profileThemeAuto": {
+    "description": "Theme choice label for following the system theme; the saved value stays 'auto'."
+  },
+  "profileOfflineMode": "Offline Mode",
+  "@profileOfflineMode": {
+    "description": "Disabled profile option for offline mode."
+  },
+  "profileOfflineSubtitle": "Save data on device",
+  "@profileOfflineSubtitle": {
+    "description": "Subtitle of the disabled offline-mode option."
+  },
+  "profileSignOut": "Sign Out",
+  "@profileSignOut": {
+    "description": "Action on the profile screen that ends the session."
+  },
+  "profileComingSoon": "Coming soon",
+  "@profileComingSoon": {
+    "description": "Accessibility hint for disabled profile options."
+  },
+  "profileAvatar": "Profile photo",
+  "@profileAvatar": {
+    "description": "Accessibility label of the profile avatar image."
+  },
+
+  "signOutRemoteUnconfirmed": "Signed out locally; server revocation was not confirmed.",
+  "@signOutRemoteUnconfirmed": {
+    "description": "Warning after sign-out when the server did not confirm revocation."
+  },
+  "signOutProfileNotCleared": "Could not erase the saved profile on this device.",
+  "@signOutProfileNotCleared": {
+    "description": "Warning after sign-out when the saved profile could not be erased."
+  },
+  "signOutLocalBlocked": "Saved credentials were blocked but could not be erased.",
+  "@signOutLocalBlocked": {
+    "description": "Warning after sign-out when credentials were blocked but not erased."
+  },
+  "signOutLocalFailed": "Could not remove or block saved credentials on this device.",
+  "@signOutLocalFailed": {
+    "description": "Warning after sign-out when credentials could not be removed or blocked."
+  },
+  "themeSaveFailed": "Theme changed, but could not be saved.",
+  "@themeSaveFailed": {
+    "description": "Warning after a theme change that could not be persisted."
+  },
+
+  "notesTitle": "Notes",
+  "@notesTitle": {
+    "description": "Title of the notes screen."
+  },
+  "notesRenewing": "Renewing session…",
+  "@notesRenewing": {
+    "description": "Message shown on the notes screen while the session is renewed."
+  },
+  "notesOpenFailed": "Could not open notes. Reopen Notes to retry.",
+  "@notesOpenFailed": {
+    "description": "Error shown when the notes store could not be opened."
+  },
+  "notesSaveFailed": "Could not save changes. Please try again.",
+  "@notesSaveFailed": {
+    "description": "Error shown when a notes change could not be saved."
+  },
+  "notesLoadFailed": "Could not load notes. Reopen Notes to retry.",
+  "@notesLoadFailed": {
+    "description": "Error shown when notes could not be loaded."
+  },
+  "notesEmpty": "No notes yet",
+  "@notesEmpty": {
+    "description": "Empty-state message of the notes list."
+  },
+  "notesNewTitle": "Note {number}",
+  "@notesNewTitle": {
+    "description": "Title generated for a newly added note; the number is locale-formatted before use.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "notesAdd": "Add note",
+  "@notesAdd": {
+    "description": "Accessibility label of the add-note action."
+  },
+  "notesDelete": "Delete note",
+  "@notesDelete": {
+    "description": "Accessibility label of the delete-note action for a note."
+  }
+}

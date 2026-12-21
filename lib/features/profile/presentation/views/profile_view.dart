@@ -1,3 +1,4 @@
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/settings_card.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ class ProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return AppContent(
       narrow: true,
       centered: false,
@@ -34,9 +36,14 @@ class ProfileView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: CircleAvatar(
-                radius: metrics.avatarRadius,
-                backgroundImage: const AssetImage('assets/profile/flowers.jpg'),
+              child: Semantics(
+                label: l10n.profileAvatar,
+                child: CircleAvatar(
+                  radius: metrics.avatarRadius,
+                  backgroundImage: const AssetImage(
+                    'assets/profile/flowers.jpg',
+                  ),
+                ),
               ),
             ),
             SizedBox(height: metrics.gap + AppLayout.xs),
@@ -61,26 +68,26 @@ class ProfileView extends StatelessWidget {
                 SettingsCard(
                   metrics: metrics,
                   icon: const Icon(Icons.edit_outlined),
-                  title: 'Edit Profile Data',
+                  title: l10n.profileEditProfileData,
                   trailing: arrow,
                   enabled: false,
                 ),
                 SettingsCard(
                   metrics: metrics,
                   icon: const Icon(Icons.security),
-                  title: 'Security & Sessions',
+                  title: l10n.profileSecuritySessions,
                   trailing: arrow,
                   enabled: false,
                 ),
                 SettingsCard(
                   metrics: metrics,
                   icon: const Icon(Icons.dark_mode_outlined),
-                  title: 'App Theme',
+                  title: l10n.profileAppTheme,
                   child: ChoiceButtons<ThemeMode>(
-                    choices: const {
-                      ThemeMode.light: 'LIGHT',
-                      ThemeMode.dark: 'DARK',
-                      ThemeMode.system: 'AUTO',
+                    choices: {
+                      ThemeMode.light: l10n.profileThemeLight,
+                      ThemeMode.dark: l10n.profileThemeDark,
+                      ThemeMode.system: l10n.profileThemeAuto,
                     },
                     value: themeMode,
                     onChanged: onThemeChanged,
@@ -89,8 +96,8 @@ class ProfileView extends StatelessWidget {
                 SettingsCard(
                   metrics: metrics,
                   icon: Icon(Icons.wifi, color: colors.tertiary),
-                  title: 'Offline Mode',
-                  subtitle: 'Save data on device',
+                  title: l10n.profileOfflineMode,
+                  subtitle: l10n.profileOfflineSubtitle,
                   trailing: const SizedBox(
                     width: AppLayout.switchWidth,
                     child: FittedBox(
@@ -105,7 +112,7 @@ class ProfileView extends StatelessWidget {
                     backgroundColor: colors.error,
                     foregroundColor: colors.onError,
                   ),
-                  child: const Text('Sign Out'),
+                  child: Text(l10n.profileSignOut),
                 ),
               ],
             ),

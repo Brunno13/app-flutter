@@ -1,0 +1,189 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Portuguese (`pt`).
+class AppLocalizationsPt extends AppLocalizations {
+  AppLocalizationsPt([String locale = 'pt']) : super(locale);
+
+  @override
+  String get navHome => 'Início';
+
+  @override
+  String get navProfile => 'Perfil';
+
+  @override
+  String get routeNotFoundTitle => 'Página não encontrada';
+
+  @override
+  String get routeNotFoundMessage => 'Esta página não está disponível.';
+
+  @override
+  String get routeNotFoundGoHome => 'Ir para a página inicial';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Boas-vindas, $name!';
+  }
+
+  @override
+  String get loginWelcomeBack => 'Bem-vindo de volta';
+
+  @override
+  String get loginEmailLabel => 'Seu e-mail';
+
+  @override
+  String get loginPasswordLabel => 'Sua senha';
+
+  @override
+  String get loginUnavailable =>
+      'Entrar não está disponível. Esta compilação não tem um servidor configurado.';
+
+  @override
+  String get loginSignIn => 'Entrar';
+
+  @override
+  String get loginSigningIn => 'Entrando…';
+
+  @override
+  String get loginInvalidCredentials => 'E-mail ou senha inválidos.';
+
+  @override
+  String get loginInvalidRequest =>
+      'Confira os campos de entrada e tente novamente.';
+
+  @override
+  String get loginPermissionDenied => 'Você não tem permissão para entrar.';
+
+  @override
+  String get loginRateLimited =>
+      'Muitas tentativas. Tente novamente mais tarde.';
+
+  @override
+  String loginRetryAfter(int seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Muitas tentativas. Tente novamente em $secondsString segundos.',
+      one: 'Muitas tentativas. Tente novamente em 1 segundo.',
+      zero: 'Muitas tentativas. Tente novamente agora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginServiceUnavailable =>
+      'O serviço está temporariamente indisponível. Tente novamente mais tarde.';
+
+  @override
+  String get loginConnectionFailed =>
+      'Não foi possível acessar o serviço. Confira sua conexão.';
+
+  @override
+  String get loginSecureStorageFailed =>
+      'A sessão não pôde ser salva com segurança. Tente novamente mais tarde.';
+
+  @override
+  String get loginTimedOut => 'O serviço não respondeu a tempo.';
+
+  @override
+  String get loginCancelled => 'A entrada foi cancelada.';
+
+  @override
+  String get loginUnexpected => 'Falha ao entrar. Tente novamente mais tarde.';
+
+  @override
+  String get profileEditProfileData => 'Editar dados do perfil';
+
+  @override
+  String get profileSecuritySessions => 'Segurança e sessões';
+
+  @override
+  String get profileAppTheme => 'Tema do app';
+
+  @override
+  String get profileThemeLight => 'CLARO';
+
+  @override
+  String get profileThemeDark => 'ESCURO';
+
+  @override
+  String get profileThemeAuto => 'AUTO';
+
+  @override
+  String get profileOfflineMode => 'Modo offline';
+
+  @override
+  String get profileOfflineSubtitle => 'Salvar dados no dispositivo';
+
+  @override
+  String get profileSignOut => 'Sair';
+
+  @override
+  String get profileComingSoon => 'Em breve';
+
+  @override
+  String get profileAvatar => 'Foto do perfil';
+
+  @override
+  String get signOutRemoteUnconfirmed =>
+      'Saída local concluída; a revogação no servidor não foi confirmada.';
+
+  @override
+  String get signOutProfileNotCleared =>
+      'Não foi possível apagar o perfil salvo neste dispositivo.';
+
+  @override
+  String get signOutLocalBlocked =>
+      'As credenciais salvas foram bloqueadas, mas não puderam ser apagadas.';
+
+  @override
+  String get signOutLocalFailed =>
+      'Não foi possível remover ou bloquear as credenciais salvas neste dispositivo.';
+
+  @override
+  String get themeSaveFailed => 'O tema foi alterado, mas não pôde ser salvo.';
+
+  @override
+  String get notesTitle => 'Notas';
+
+  @override
+  String get notesRenewing => 'Renovando a sessão…';
+
+  @override
+  String get notesOpenFailed =>
+      'Não foi possível abrir as notas. Reabra Notas para tentar novamente.';
+
+  @override
+  String get notesSaveFailed =>
+      'Não foi possível salvar as alterações. Tente novamente.';
+
+  @override
+  String get notesLoadFailed =>
+      'Não foi possível carregar as notas. Reabra Notas para tentar novamente.';
+
+  @override
+  String get notesEmpty => 'Nenhuma nota ainda';
+
+  @override
+  String notesNewTitle(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Nota $numberString';
+  }
+
+  @override
+  String get notesAdd => 'Adicionar nota';
+
+  @override
+  String get notesDelete => 'Excluir nota';
+}

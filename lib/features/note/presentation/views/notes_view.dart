@@ -1,4 +1,5 @@
 import 'package:app_flutter/features/note/domain/models/note.dart';
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
@@ -27,25 +28,16 @@ class NotesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Notes')),
+      appBar: AppBar(title: Text(l10n.notesTitle)),
       bottomNavigationBar: writeFailed
-          ? const SafeArea(
-              child: AppMessage(
-                'Could not save changes. Please try again.',
-                error: true,
-              ),
-            )
+          ? SafeArea(child: AppMessage(l10n.notesSaveFailed, error: true))
           : null,
       body: readFailed
-          ? const Center(
-              child: AppMessage(
-                'Could not load notes. Reopen Notes to retry.',
-                error: true,
-              ),
-            )
+          ? Center(child: AppMessage(l10n.notesLoadFailed, error: true))
           : notes.isEmpty
-          ? const Center(child: AppMessage('No notes yet'))
+          ? Center(child: AppMessage(l10n.notesEmpty))
           : ListView.builder(
               itemCount: notes.length,
               itemBuilder: (context, index) {
@@ -55,6 +47,7 @@ class NotesView extends StatelessWidget {
                   subtitle: note.body.isEmpty ? null : Text(note.body),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
+                    tooltip: l10n.notesDelete,
                     onPressed: () => onDeleteNote(note.id),
                   ),
                 );
@@ -63,7 +56,8 @@ class NotesView extends StatelessWidget {
       floatingActionButton: readFailed
           ? null
           : FloatingActionButton(
-              onPressed: () => onAddNote('Note ${notes.length + 1}'),
+              tooltip: l10n.notesAdd,
+              onPressed: () => onAddNote(l10n.notesNewTitle(notes.length + 1)),
               child: const Icon(Icons.add),
             ),
     );

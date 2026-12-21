@@ -14,7 +14,16 @@ dart --version
 
 echo
 echo '===== PUB GET ====='
+# Flutter may rewrite or recreate localizations during dependency resolution.
+# Compare against the original checkout before any further validation.
+original=$(mktemp -d "${TMPDIR:-/tmp}/flutter-l10n.XXXXXXXX")
+trap 'rm -rf -- "$original"' EXIT
+cp -R lib/l10n "$original/"
 flutter pub get --enforce-lockfile
+if ! diff -qr "$original/l10n" lib/l10n; then
+  echo 'GENERATED_CODE_CHECK=FAIL: flutter pub get changed lib/l10n. Review and include regenerated files.' >&2
+  exit 1
+fi
 
 echo
 echo '===== FORMAT ====='
@@ -27,6 +36,10 @@ dart run tool/configure_app.dart --check
 echo
 echo '===== ARCHITECTURE ====='
 dart run tool/check_architecture.dart
+
+echo
+echo '===== LOCALIZATION ====='
+dart run tool/check_localizations.dart
 
 echo
 echo '===== GENERATED CODE ====='
