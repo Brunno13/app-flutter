@@ -12,7 +12,7 @@ abstract class ThemeViewModelBase with Store {
   ThemeMode themeMode = ThemeMode.light;
 
   @action
-  void setDarkMode(bool enabled) {
-    themeMode = enabled ? ThemeMode.dark : ThemeMode.light;
+  void setMode(ThemeMode mode) {
+    themeMode = mode;
   }
 }

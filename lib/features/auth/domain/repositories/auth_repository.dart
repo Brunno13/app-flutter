@@ -27,17 +27,21 @@ enum Revocation { confirmed, unconfirmed, notApplicable }
 enum LocalCleanup { cleared, blocked, failed }
 
 class LogoutOutcome {
-  const LogoutOutcome(this.remote, this.local);
+  const LogoutOutcome(this.remote, this.local, {this.profileCleared = true});
 
   final Revocation remote;
   final LocalCleanup local;
+  final bool profileCleared;
 
   @override
   bool operator ==(Object other) =>
-      other is LogoutOutcome && other.remote == remote && other.local == local;
+      other is LogoutOutcome &&
+      other.remote == remote &&
+      other.local == local &&
+      other.profileCleared == profileCleared;
 
   @override
-  int get hashCode => Object.hash(remote, local);
+  int get hashCode => Object.hash(remote, local, profileCleared);
 
   static const revoked = LogoutOutcome(
     Revocation.confirmed,

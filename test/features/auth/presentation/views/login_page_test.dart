@@ -24,9 +24,9 @@ void main() {
 
     expect(find.byType(LoginView), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('Email'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+    expect(find.text('Your email'), findsOneWidget);
+    expect(find.text('Your password'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Sign In'), findsOneWidget);
     expect(find.text('Invalid email or password.'), findsNothing);
   });
 
@@ -38,7 +38,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
     await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 
     expect(repository.logins, [
@@ -53,10 +53,17 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
     await tester.enterText(find.byType(TextField).at(1), 'wrong');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 
     expect(find.text('Invalid email or password.'), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).last)
+          .controller
+          .text,
+      isEmpty,
+    );
     // The guidance never identifies which field failed and a retry stays
     // possible.
     final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
@@ -70,7 +77,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
     await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 
     expect(
@@ -103,7 +110,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
     await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 
     expect(
@@ -124,7 +131,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
     await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pump();
 
     expect(find.widgetWithText(ElevatedButton, 'Signing in…'), findsOneWidget);

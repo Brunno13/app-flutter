@@ -5,8 +5,10 @@ import 'package:app_flutter/features/auth/data/mappers/login_response_mapper.dar
 import 'package:app_flutter/features/auth/data/mappers/session_identity_mapper.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
+import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
 import 'package:app_flutter/features/auth/domain/models/auth_session.dart';
+import 'package:app_flutter/features/auth/domain/models/auth_user.dart';
 import 'package:app_flutter/features/auth/domain/repositories/auth_repository.dart';
 import 'package:app_flutter/shared/domain/network/cancellation_token.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
@@ -27,13 +29,23 @@ import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
 /// exchange with an uncertain outcome discards the pair instead of
 /// resending the single-use token.
 class QuarkusAuthRepository implements AuthRepository {
-  QuarkusAuthRepository(this._transport, this._records, {this.timeout});
+  QuarkusAuthRepository(
+    this._transport,
+    this._records, {
+    this.timeout,
+    this._profileCache,
+  });
 
   final HttpTransport _transport;
   final AuthSessionRecordStore _records;
 
   /// Per-request time budget; the transport default applies when null.
   final Duration? timeout;
+
+  /// Display cache of the confirmed account; `null` without ObjectBox.
+  /// Optional by design: the cache never authorizes access and never
+  /// blocks a confirmed session.
+  final LoginProfileCache? _profileCache;
 
   static const String _loginPath = '/auth/login';
   static const String _refreshPath = '/auth/refresh';
@@ -178,8 +190,22 @@ class QuarkusAuthRepository implements AuthRepository {
     _record = record;
     final session = record.toSession();
     _currentSession = session;
+    // Every publish point runs right after its epoch guard with no await
+    // in between, so a stale continuation can never cache late.
+    _cacheProfile(record.user);
     _sessionChanges.add(session);
     return session;
+  }
+
+  // Display data only: a storage failure never blocks or fails a session.
+  void _cacheProfile(AuthUser user) {
+    final cache = _profileCache;
+    if (cache == null) return;
+    try {
+      cache.save(userId: user.id, name: user.name, email: user.email);
+    } on Object {
+      // Fail open: the session stays confirmed without cached display data.
+    }
   }
 
   @override
@@ -211,7 +237,12 @@ class QuarkusAuthRepository implements AuthRepository {
     } on Object {
       return RestoreOutcome.unconfirmed;
     }
-    if (!_owns(epoch) || saved == null) return RestoreOutcome.needsLogin;
+    if (!_owns(epoch)) return RestoreOutcome.needsLogin;
+    if (saved == null) {
+      // Retry any interrupted or failed cache deletion on every anonymous start.
+      _clearProfileCache();
+      return RestoreOutcome.needsLogin;
+    }
     var candidate = saved;
     _record = candidate;
     var exchanged = false;
@@ -367,25 +398,47 @@ class QuarkusAuthRepository implements AuthRepository {
     _currentSession = null;
   }
 
-  Future<LocalCleanup> _discard(int epoch) async {
-    if (!_owns(epoch)) return LocalCleanup.failed;
+  Future<({LocalCleanup local, bool profileCleared})> _discard(
+    int epoch,
+  ) async {
+    if (!_owns(epoch)) {
+      return (local: LocalCleanup.failed, profileCleared: false);
+    }
     _invalidate();
+    final profileCleared = _clearProfileCache();
     _sessionChanges.add(null);
+    late LocalCleanup local;
     try {
       await _records.clear();
-      return LocalCleanup.cleared;
+      local = LocalCleanup.cleared;
     } on RecordBlockedException {
-      return LocalCleanup.blocked;
+      local = LocalCleanup.blocked;
     } on Object {
-      return LocalCleanup.failed;
+      local = LocalCleanup.failed;
+    }
+    return (local: local, profileCleared: profileCleared);
+  }
+
+  bool _clearProfileCache() {
+    try {
+      _profileCache?.clear();
+      return true;
+    } on Object {
+      return false;
     }
   }
 
   @override
   Future<LogoutOutcome> logout() async {
     final token = _record?.accessToken;
-    final local = await _discard(_epoch);
-    if (token == null) return LogoutOutcome(Revocation.notApplicable, local);
+    final (:local, :profileCleared) = await _discard(_epoch);
+    if (token == null) {
+      return LogoutOutcome(
+        Revocation.notApplicable,
+        local,
+        profileCleared: profileCleared,
+      );
+    }
     var remote = Revocation.unconfirmed;
     try {
       final response = await _transport.send(
@@ -400,7 +453,7 @@ class QuarkusAuthRepository implements AuthRepository {
     } on net.NetworkFailure {
       // The local session is already closed. Never retry logout.
     }
-    return LogoutOutcome(remote, local);
+    return LogoutOutcome(remote, local, profileCleared: profileCleared);
   }
 
   void dispose() {

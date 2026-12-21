@@ -1,6 +1,6 @@
 # 📱 App-Flutter
 
-App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. Home, the reactive light/dark theme and the offline Notes demo run without a backend.
+App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. The app starts on Login and opens Home after confirming a new or restored session. Profile displays the current account and provides sign-out.
 
 [**API Quarkus**](https://github.com/Brunno13/api-quarkus) v1.2.0 is the reference backend for authentication. Set `API_BASE_URL` to enable sign-in with `POST /auth/login`. Each fork supplies its own endpoint and can adapt its backend contract in Data.
 
@@ -62,7 +62,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-11 — Add Dio adapters, error mapping and secure credential storage.
 - [x] AFT-12 — Integrate login, session confirmation, single-use refresh rotation and current-session revocation with API Quarkus v1.2.0.
 - [ ] Validate the API contract before adding profile, avatar and multi-device session management.
-- [ ] Add persisted theme preferences and evaluate system theme support and biometrics.
+- [ ] Add persisted theme preferences and evaluate biometrics.
 
 ### 🔜 Builds and Distribution
 
@@ -149,6 +149,9 @@ lib/
 │   │       │   └── home_route.dart            # Public navigation contract
 │   │       └── views/
 │   │           └── home_view.dart
+│   ├── profile/
+│   │   ├── profile.dart                       # Public API
+│   │   └── presentation/                      # Profile route and view
 │   └── note/
 │       ├── note.dart                          # Public API
 │       ├── data/
@@ -214,7 +217,7 @@ The long-term layered model remains:
 Presentation ─────► Domain ◄───── Data
 ```
 
-The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Home through a boolean and callback; Home never resolves GetIt or imports `app/theme`. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
+The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Profile through a mode and callback. Home receives the confirmed display name. The bootstrap resolves `ThemeViewModel` through Injectable/GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
 
 ---
 
@@ -283,7 +286,7 @@ The runtime `AppEnvironment` is selected strictly from Flutter's `appFlavor` (`p
 
 ### API base URL
 
-Each fork supplies its own public `API_BASE_URL` at build time. An omitted or blank value keeps the demo backend-free. Invalid values stop startup. Production requires HTTPS. Staging also accepts HTTP on `localhost`, `127.0.0.1` and `[::1]` for local development. A base path and a port from 1 to 65535 are optional. Credentials, query strings and fragments are rejected.
+Each fork supplies its own public endpoint. An explicit `API_BASE_URL` takes precedence, including a blank value to disable sign-in. When the definition is absent, production builds can use a local `assets/production/api-base-url.txt` containing a single HTTPS base URL. This file is ignored by Git. The production asset directory is bundled with the app, so keep credentials and secrets out of it. Staging requires its own build definition. Rebuild after changing the URL. Without a configured endpoint, Login displays a configuration notice and disables credential entry. Invalid values stop startup. Production requires HTTPS. Staging also accepts HTTP on `localhost`, `127.0.0.1` and `[::1]` for local development. A base path and a port from 1 to 65535 are optional. Credentials, query strings and fragments are rejected.
 
 Use a separate file per flavor when passing `--dart-define-from-file`, and pair it with the matching `--flavor`. The flavor alone cannot verify which deployment a hostname serves. Replace these example hosts with your fork's approved endpoints.
 
@@ -297,7 +300,7 @@ Keep signing keys, storage credentials and CI tokens out of build definitions an
 
 ### Checking an API integration
 
-Use a dedicated test account on an approved HTTPS deployment. Sign in, create a note, renew the session and create another note on the same screen. Restart the app and check that both notes and the same session return. Sign out, restart again and verify that the login page appears. Use a separate disposable session for a server-side reuse test. Never log credentials, raw responses or authorization headers.
+Use a dedicated test account on an approved HTTPS deployment. Sign in, check the greeting and open Profile. Verify the name and email. Restart the app and check that the same session opens Home. Verify renewal and select Sign Out in Profile. Restart again and verify that the login page appears. Use a separate disposable session for a server-side reuse test. Never log credentials, raw responses or authorization headers.
 
 Run the local regression tests with the host ObjectBox library available.
 
@@ -352,32 +355,18 @@ ViewModel / UI State
 
 `lib/objectbox-model.json` is versioned and forms the schema history; the generated `lib/objectbox.g.dart` is reproducible offline from the versioned generators.
 
-Open **Notes** from Home (or navigate to `/notes`). Tap **+** to create a sample note and the trash icon to delete it. Each visit creates a ViewModel and leaving the page cancels its subscription. Updates to missing IDs fail without inserting or restoring deleted notes. Storage errors are translated to domain failures and the page shows a recovery message.
+The Notes example is no longer exposed in navigation. Its isolated tests and stored data remain available. The profile cache stores the confirmed name and email with the environment, normalized API URL and user UUID. Only the current account is retained per environment and endpoint. The app never uses cached profile data to grant access.
 
-The current slice stores non-sensitive notes only. `NoteEntity` (Data) never leaves the Data layer: `NoteMapper` converts it to the pure `Note` domain model, `ObjectBoxNotesRepository` exposes `Stream<List<Note>>` backed by a storage watch, and the factory-scoped `NotesViewModel` observes that stream. The store has an explicit lifecycle — opened lazily by the composition root from the platform documents directory and closed on container reset — and a real write → watch → repository → ViewModel test runs against a temporary database on the host, including close/reopen recovery.
+The note slice stores non-sensitive notes only. `NoteEntity` (Data) never leaves the Data layer: `NoteMapper` converts it to the pure `Note` domain model, `ObjectBoxNotesRepository` exposes `Stream<List<Note>>` backed by a storage watch, and the factory-scoped `NotesViewModel` observes that stream. The store has an explicit lifecycle — opened lazily by the composition root from the platform documents directory and closed on container reset — and a real write → watch → repository → ViewModel test runs against a temporary database on the host, including close/reopen recovery.
 
 
 ---
 
 ## 🧠 MVVM and Reactive State
 
-The first working example is **global light/dark theming**:
+Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appearance. The selection lives in memory and resets to Light when the session ends. Editing the profile, managing sessions and switching offline mode are reserved for future releases. The bundled flower image is a placeholder for a future account photo.
 
-```text
-bootstrap (GetIt + Injectable)
-      │ ThemeViewModel
-      ▼
-App (MobX Observer)
-      │ themeMode / callback
-      ▼
-MaterialApp + HomeView
-      │ user toggles switch
-      └──────────────► ThemeViewModel.setDarkMode()
-```
-
-`ThemeViewModel` owns a MobX `@observable` `ThemeMode` and an `@action`. Its generated store and Injectable registration are versioned. `App` observes the mode and provides `AppTheme.light` and `AppTheme.dark` to `MaterialApp`. The Home feature receives only `isDarkMode` and `onDarkModeChanged`, preserving feature boundaries.
-
-Both modes were validated in `production` and `staging` on Android and iOS. The default is currently light mode, and the preference is **not yet persisted**. The first reactive repository flow (the offline note slice) is described in the Reactive Offline-First Model section above.
+`ThemeViewModel` owns an observable `ThemeMode`. Profile calls `setMode` through an injected callback. The app observes changes and updates `MaterialApp.router` using `AppTheme.light` and `AppTheme.dark`.
 
 For future features, MobX stays in Presentation, Domain remains framework-independent, and shared data should generally be exposed via repositories rather than global feature ViewModels.
 
@@ -387,9 +376,9 @@ For future features, MobX stays in Presentation, Domain remains framework-indepe
 
 ### Session lifecycle
 
-Without `API_BASE_URL`, the app runs the offline demo. With an endpoint configured, Home and Notes require a confirmed session. An unreachable server never switches the app to another endpoint or to offline notes.
+Only Login is available without a confirmed session. If the server cannot confirm the saved identity, the private routes remain closed. An unconfigured build disables sign-in.
 
-| Operation | Client behavior |
+| Operation | Behavior |
 | --- | --- |
 | `POST /auth/login` | Send the email and password as entered. Validate the Bearer type, access lifetime, refresh credential, renewal deadline, absolute deadline and user. A positive decimal `Retry-After` of up to 3,600 seconds delays further attempts after HTTP 429. |
 | `GET /auth/session` | Confirm the UUID, session ID and absolute expiry with the access token before admitting a user at login or startup. A failed identity check keeps private routes closed. |
@@ -400,7 +389,7 @@ The app measures access lifetime from the start of the request. The server suppl
 
 Before sending a refresh, the app retires the stored pair. It saves a validated successor together with its deadlines before publishing it. A lost response, invalid payload, failed save or interruption during this exchange can require a new login. Replaying a consumed token can revoke its successor.
 
-Notes belong to the build environment, API base URL and user UUID. While renewal is pending, the app disables opening Notes and pauses the current screen’s watch and edits. It resumes the same ViewModel after a successful rotation without replaying writes. Sign-out remains available from Home. Signing out invalidates its repository. The offline demo only opens unowned notes, including legacy notes.
+Sign Out clears the local session immediately. The app reports failed profile deletion separately from credential cleanup and server revocation. Anonymous startup retries profile cleanup. Sign-out preserves notes.
 
 ### ObjectBox
 
@@ -460,7 +449,7 @@ Non-sensitive runtime endpoints/configuration use `AppConfig`, fed by the `API_B
 - Flutter **3.47.6**, Dart **3.13.5** (validated baseline).
 - Android Studio/SDK for Android development.
 - macOS with Xcode for iOS development (the validated Mac baseline used Xcode **26.6**); minimum iOS target **15.0**.
-- The offline demo and automated test suite require no backend or live credentials. Flutter supplies ObjectBox on Android and iOS (Swift Package Manager on iOS).
+- The automated test suite requires no backend or live credentials. Flutter supplies ObjectBox on Android and iOS (Swift Package Manager on iOS).
 
 ### Dependencies and Code Generation
 

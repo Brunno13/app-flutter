@@ -45,7 +45,12 @@ class SessionController extends ChangeNotifier {
 
   /// Ends the session through the repository contract and reports whether
   /// the server confirmed the revocation.
-  Future<LogoutOutcome> signOut() => _repository.logout();
+  Future<LogoutOutcome> signOut() {
+    // Drop the local snapshot before another tap or a slow network reply.
+    final result = _repository.logout();
+    _onSession(null);
+    return result;
+  }
 
   void _onSession(AuthSession? session) {
     _pending = null;

@@ -15,6 +15,16 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   late final AuthViewModel _model;
+  final _password = TextEditingController();
+
+  Future<void> _submit() async {
+    if (!_model.canSubmit) return;
+    try {
+      await _model.submit();
+    } finally {
+      if (mounted) _password.clear();
+    }
+  }
 
   @override
   void initState() {
@@ -26,6 +36,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _password.dispose();
     _model.dispose();
     super.dispose();
   }
@@ -39,7 +50,8 @@ class _LoginPageState extends State<LoginPage> {
         failure: _model.failure,
         onEmailChanged: _model.setEmail,
         onPasswordChanged: _model.setPassword,
-        onSubmit: _model.submit,
+        passwordController: _password,
+        onSubmit: _submit,
       ),
     );
   }

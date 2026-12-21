@@ -4,6 +4,7 @@ import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
+import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/data/objectbox/objectbox_notes_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
@@ -45,7 +46,7 @@ Future<void> configureDependencies(
   Directory? invalidationDirectory,
 }) async {
   container.registerSingleton<AppEnvironment>(environment);
-  // Tests provide the endpoint directly; production reads the defines.
+  // Bootstrap can supply a local deployment URL when no define is present.
   final appConfig = apiBaseUrl != null
       ? AppConfig(environment: environment, apiBaseUrl: apiBaseUrl)
       : AppConfig.fromDefines(environment);
@@ -96,8 +97,18 @@ Future<void> configureDependencies(
       () => DioHttpTransport(baseUrl: endpoint),
       dispose: (transport) => transport.dispose(),
     );
+    // Resolve the store on each cache operation so an initial open failure
+    // does not permanently disable cleanup for the session.
+    final cache = objectBoxDirectory == null
+        ? null
+        : LoginProfileCache.lazy(
+            () => container<Store>(),
+            environment: environment.name,
+            baseUrl: endpoint,
+          );
+
     // Auth adapter: registered with the transport and the persisted-record
-    // store so the offline demo never resolves it. The published session
+    // store for configured builds. The published session
     // contract of API Quarkus v1.2.0 backs sign-in, restoration, renewal
     // and revocation; the record lives in secure storage under one key per
     // environment and base URL.
@@ -110,6 +121,7 @@ Future<void> configureDependencies(
           baseUrl: endpoint,
           invalidationDirectory: invalidationDirectory,
         ),
+        profileCache: cache,
       ),
       dispose: (repository) {
         if (repository case final QuarkusAuthRepository concrete) {

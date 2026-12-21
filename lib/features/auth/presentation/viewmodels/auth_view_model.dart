@@ -33,7 +33,7 @@ abstract class AuthViewModelBase with Store {
   /// Email typed so far.
   String get email => _email;
 
-  /// Password typed so far; cleared after a successful submit.
+  /// Password typed so far; cleared after each attempt.
   String get password => _password;
 
   @observable
@@ -78,13 +78,12 @@ abstract class AuthViewModelBase with Store {
     _cancelRateLimitTimer();
     try {
       await _repository.login(email: _email, password: _password);
-      if (_disposed) return;
-      _password = '';
     } on AuthFailure catch (error) {
       if (_disposed) return;
       runInAction(() => failure = error);
       _scheduleRateLimitWait(error);
     } finally {
+      _password = '';
       if (!_disposed) runInAction(() => isSubmitting = false);
     }
   }
@@ -109,6 +108,7 @@ abstract class AuthViewModelBase with Store {
 
   /// Cancels the rate-limit timer. The ViewModel must not be used after.
   void dispose() {
+    _password = '';
     _disposed = true;
     _cancelRateLimitTimer();
   }

@@ -39,7 +39,7 @@ void main() {
     expect(viewModel.canSubmit, isTrue);
   });
 
-  test('submit keeps the failure and the password for a retry', () async {
+  test('submit keeps the failure and discards the password', () async {
     final repository = FakeAuthRepository()
       ..nextFailure = const InvalidCredentialsFailure();
     final viewModel = AuthViewModel(repository);
@@ -51,7 +51,7 @@ void main() {
     await pumpEventQueue();
 
     expect(viewModel.failure, const InvalidCredentialsFailure());
-    expect(viewModel.password, 'secret');
+    expect(viewModel.password, '');
     expect(viewModel.isSubmitting, isFalse);
     expect(viewModel.canSubmit, isTrue);
   });

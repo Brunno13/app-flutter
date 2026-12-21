@@ -31,7 +31,9 @@ String describeAuthFailure(AuthFailure? failure) {
 ///
 /// Receives state and callbacks explicitly; the fields render themselves,
 /// so typed credentials never travel through the view API. The route wraps
-/// it in an Observer when it consumes the auth ViewModel.
+/// it in an Observer when it consumes the auth ViewModel. The layout
+/// follows the AFT-25 visual reference: a centered greeting, the two
+/// credential fields and the full-width sign-in action.
 class LoginView extends StatelessWidget {
   const LoginView({
     required this.canSubmit,
@@ -40,61 +42,99 @@ class LoginView extends StatelessWidget {
     required this.onEmailChanged,
     required this.onPasswordChanged,
     required this.onSubmit,
+    required this.passwordController,
     super.key,
   });
+
+  const LoginView.unavailable({super.key})
+    : canSubmit = false,
+      isSubmitting = false,
+      failure = null,
+      onEmailChanged = null,
+      onPasswordChanged = null,
+      onSubmit = null,
+      passwordController = null;
+
+  final TextEditingController? passwordController;
 
   /// Whether a new attempt may start (no in-flight submit, no wait).
   final bool canSubmit;
   final bool isSubmitting;
   final AuthFailure? failure;
 
-  final ValueChanged<String> onEmailChanged;
-  final ValueChanged<String> onPasswordChanged;
-  final VoidCallback onSubmit;
+  final ValueChanged<String>? onEmailChanged;
+  final ValueChanged<String>? onPasswordChanged;
+  final VoidCallback? onSubmit;
 
   @override
   Widget build(BuildContext context) {
+    final configured = onSubmit != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign in')),
-      body: Center(
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.username],
-                    onChanged: onEmailChanged,
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => onSubmit(),
-                    onChanged: onPasswordChanged,
-                  ),
-                  const SizedBox(height: 16),
-                  if (failure != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        describeAuthFailure(failure),
-                        textAlign: TextAlign.center,
-                      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 448),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Welcome back',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                  ElevatedButton(
-                    onPressed: canSubmit ? onSubmit : null,
-                    child: Text(isSubmitting ? 'Signing in…' : 'Sign in'),
-                  ),
-                ],
+                    const SizedBox(height: 24),
+                    TextField(
+                      enabled: configured && !isSubmitting,
+                      decoration: const InputDecoration(
+                        labelText: 'Your email',
+                      ),
+                      textInputAction: TextInputAction.next,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.username],
+                      onChanged: onEmailChanged,
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: configured && !isSubmitting,
+                      decoration: const InputDecoration(
+                        labelText: 'Your password',
+                      ),
+                      controller: passwordController,
+                      obscureText: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: const [AutofillHints.password],
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: canSubmit ? (_) => onSubmit?.call() : null,
+                      onChanged: onPasswordChanged,
+                    ),
+                    const SizedBox(height: 16),
+                    if (!configured)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          'Sign-in is unavailable. This build has no server configured.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    if (failure != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          describeAuthFailure(failure),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ElevatedButton(
+                      onPressed: canSubmit ? onSubmit : null,
+                      child: Text(isSubmitting ? 'Signing in…' : 'Sign In'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

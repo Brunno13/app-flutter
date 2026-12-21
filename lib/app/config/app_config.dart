@@ -2,10 +2,8 @@ import 'package:app_flutter/app/environment/app_environment.dart';
 
 /// Non-sensitive application configuration for one environment and fork.
 ///
-/// Values arrive as compile-time definitions (`--dart-define` or
-/// `--dart-define-from-file`) so each fork can target its own Quarkus API
-/// without code changes. Secrets never belong here; they are reserved for
-/// platform secure storage in later phases.
+/// Build definitions and local production URLs share the same validation.
+/// Only the public endpoint belongs here. Credentials stay in secure storage.
 class AppConfig {
   /// Builds the configuration, rejecting malformed values instead of falling
   /// back silently to another environment or endpoint.
@@ -13,9 +11,7 @@ class AppConfig {
     final trimmed = apiBaseUrl?.trim() ?? '';
 
     if (trimmed.isEmpty) {
-      // No endpoint configured yet: the app runs without a backend until a
-      // homologated contract provides one. This state is explicit, not a
-      // fallback.
+      // Keep the login screen locked until the build supplies an endpoint.
       return AppConfig._(environment: environment);
     }
 
