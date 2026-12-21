@@ -14,6 +14,7 @@ import 'package:objectbox/internal.dart'
 import 'package:objectbox/objectbox.dart' as obx;
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
+import 'features/auth/data/persistence/login_profile_entity.dart';
 import 'features/note/data/objectbox/note_entity.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
@@ -52,6 +53,46 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(5, 1801576774058151472),
         name: 'owner',
+        type: 9,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(2, 4150573665323344717),
+    name: 'LoginProfileEntity',
+    lastPropertyId: const obx_int.IdUid(5, 786705135275247307),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 8118326462719528198),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 4859975333336371612),
+        name: 'scope',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 1027221520817499915),
+        name: 'userId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 3832233839148506069),
+        name: 'name',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 786705135275247307),
+        name: 'email',
         type: 9,
         flags: 0,
       ),
@@ -100,7 +141,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(1, 6641920714940908548),
+    lastEntityId: const obx_int.IdUid(2, 4150573665323344717),
     lastIndexId: const obx_int.IdUid(0, 0),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
@@ -167,6 +208,56 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    LoginProfileEntity: obx_int.EntityDefinition<LoginProfileEntity>(
+      model: _entities[1],
+      toOneRelations: (LoginProfileEntity object) => [],
+      toManyRelations: (LoginProfileEntity object) => {},
+      getId: (LoginProfileEntity object) => object.id,
+      setId: (LoginProfileEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (LoginProfileEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final nameOffset = fbb.writeString(object.name);
+        final emailOffset = fbb.writeString(object.email);
+        fbb.startTable(6);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, nameOffset);
+        fbb.addOffset(4, emailOffset);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final nameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final emailParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final object = LoginProfileEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          name: nameParam,
+          email: emailParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -197,5 +288,33 @@ class NoteEntity_ {
   /// See [NoteEntity.owner].
   static final owner = obx.QueryStringProperty<NoteEntity>(
     _entities[0].properties[4],
+  );
+}
+
+/// [LoginProfileEntity] entity fields to define ObjectBox queries.
+class LoginProfileEntity_ {
+  /// See [LoginProfileEntity.id].
+  static final id = obx.QueryIntegerProperty<LoginProfileEntity>(
+    _entities[1].properties[0],
+  );
+
+  /// See [LoginProfileEntity.scope].
+  static final scope = obx.QueryStringProperty<LoginProfileEntity>(
+    _entities[1].properties[1],
+  );
+
+  /// See [LoginProfileEntity.userId].
+  static final userId = obx.QueryStringProperty<LoginProfileEntity>(
+    _entities[1].properties[2],
+  );
+
+  /// See [LoginProfileEntity.name].
+  static final name = obx.QueryStringProperty<LoginProfileEntity>(
+    _entities[1].properties[3],
+  );
+
+  /// See [LoginProfileEntity.email].
+  static final email = obx.QueryStringProperty<LoginProfileEntity>(
+    _entities[1].properties[4],
   );
 }

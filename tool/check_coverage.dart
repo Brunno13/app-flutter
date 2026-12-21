@@ -17,6 +17,7 @@ const behavior = {
   'lib/features/auth/data/mappers/utc_instant_parser.dart',
   'lib/features/auth/data/persistence/auth_session_record.dart',
   'lib/features/auth/data/persistence/auth_session_record_store.dart',
+  'lib/features/auth/data/persistence/login_profile_cache.dart',
   'lib/features/auth/data/repositories/quarkus_auth_repository.dart',
   'lib/features/auth/domain/errors/auth_failure.dart',
   'lib/features/auth/domain/models/auth_session.dart',

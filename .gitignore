@@ -56,3 +56,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local deployment URL bundled only in production builds.
+/assets/production/api-base-url.txt

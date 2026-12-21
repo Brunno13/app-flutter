@@ -8,9 +8,9 @@ void main() {
     final model = ThemeViewModel();
     final changes = <ThemeMode>[];
     addTearDown(reaction<ThemeMode>((_) => model.themeMode, changes.add).call);
-    model.setDarkMode(true);
-    model.setDarkMode(true);
-    model.setDarkMode(false);
+    model.setMode(ThemeMode.dark);
+    model.setMode(ThemeMode.dark);
+    model.setMode(ThemeMode.light);
     expect(changes, [ThemeMode.dark, ThemeMode.light]);
   });
 
@@ -19,10 +19,10 @@ void main() {
 
     expect(viewModel.themeMode, ThemeMode.light);
 
-    viewModel.setDarkMode(true);
+    viewModel.setMode(ThemeMode.dark);
     expect(viewModel.themeMode, ThemeMode.dark);
 
-    viewModel.setDarkMode(false);
+    viewModel.setMode(ThemeMode.light);
     expect(viewModel.themeMode, ThemeMode.light);
   });
 }

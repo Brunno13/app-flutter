@@ -33,12 +33,12 @@ mixin _$ThemeViewModel on ThemeViewModelBase, Store {
   );
 
   @override
-  void setDarkMode(bool enabled) {
+  void setMode(ThemeMode mode) {
     final _$actionInfo = _$ThemeViewModelBaseActionController.startAction(
-      name: 'ThemeViewModelBase.setDarkMode',
+      name: 'ThemeViewModelBase.setMode',
     );
     try {
-      return super.setDarkMode(enabled);
+      return super.setMode(mode);
     } finally {
       _$ThemeViewModelBaseActionController.endAction(_$actionInfo);
     }

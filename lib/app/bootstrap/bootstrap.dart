@@ -6,8 +6,8 @@ import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
-import 'package:app_flutter/features/note/note.dart';
-import 'package:flutter/services.dart' show appFlavor;
+import 'package:flutter/services.dart'
+    show AssetManifest, appFlavor, rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:path/path.dart' as p;
@@ -22,6 +22,7 @@ Future<void> bootstrap() async {
   await configureDependencies(
     GetIt.instance,
     environment: environment,
+    apiBaseUrl: await localProductionEndpoint(environment),
     invalidationDirectory: Directory(
       p.join((await getApplicationSupportDirectory()).path, 'session-blocks'),
     ),
@@ -31,13 +32,24 @@ Future<void> bootstrap() async {
   runApp(await prepareApp(GetIt.instance));
 }
 
+/// Explicit build definitions (including an empty value) take precedence.
+/// A clone without a local deployment URL keeps sign-in unavailable.
+Future<String?> localProductionEndpoint(AppEnvironment environment) async {
+  if (environment != AppEnvironment.production ||
+      const bool.hasEnvironment('API_BASE_URL')) {
+    return null;
+  }
+  const path = 'assets/production/api-base-url.txt';
+  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  if (!manifest.listAssets().contains(path)) return null;
+  return rootBundle.loadString(path);
+}
+
 /// Resolve the initial session before creating the router or any private page.
 Future<App> prepareApp(GetIt container) async {
   final themeViewModel = container<ThemeViewModel>();
 
-  // Authentication is active only when the composition root registered the
-  // auth adapter, which mirrors the configured endpoint. Without an
-  // endpoint the app keeps its offline behavior and no session exists.
+  // Without an endpoint only the unavailable sign-in form is reachable.
   SessionController? session;
   if (container.isRegistered<AuthRepository>()) {
     final repository = container<AuthRepository>();
@@ -51,7 +63,6 @@ Future<App> prepareApp(GetIt container) async {
 
   return App(
     themeViewModel: themeViewModel,
-    createNotesViewModel: () => container<NotesViewModel>(),
     session: session,
     createAuthViewModel: session == null
         ? null

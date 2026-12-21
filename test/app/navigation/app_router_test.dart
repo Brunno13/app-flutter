@@ -1,40 +1,25 @@
 import 'package:app_flutter/app/navigation/app_router.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/profile/profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  Future<GoRouter> pumpRouter(WidgetTester tester) async {
-    final router = createAppRouter(
-      notesBuilder: (_) => const SizedBox(),
-      homeBuilder: (_) => HomeView(
-        onOpenNotes: () {},
-        isDarkMode: false,
-        onDarkModeChanged: _noopThemeChange,
-      ),
-      loginBuilder: (_) => const Text('Sign in route'),
-    );
-
-    addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-
-    return router;
-  }
-
   Future<GoRouter> pumpAuthRouter(
     WidgetTester tester, {
     required bool Function() isAuthenticated,
     ChangeNotifier? sessionRefresh,
   }) async {
     final router = createAppRouter(
-      notesBuilder: (_) => const SizedBox(),
-      homeBuilder: (_) => HomeView(
-        onOpenNotes: () {},
-        isDarkMode: false,
-        onDarkModeChanged: _noopThemeChange,
+      homeBuilder: (_) => const HomeView(userName: 'Test User'),
+      profileBuilder: (_) => ProfileView(
+        name: 'Test User',
+        email: 'tester@example.org',
+        themeMode: ThemeMode.light,
+        onThemeChanged: (_) {},
+        onSignOut: () {},
       ),
       loginBuilder: (_) => const Text('Sign in route'),
       sessionRefresh: sessionRefresh,
@@ -48,11 +33,14 @@ void main() {
     return router;
   }
 
+  Future<GoRouter> pumpRouter(WidgetTester tester) =>
+      pumpAuthRouter(tester, isAuthenticated: () => true);
+
   testWidgets('the public home route renders the home feature', (tester) async {
     await pumpRouter(tester);
 
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Foundation ready'), findsOneWidget);
+    expect(find.text('Welcome, Test User!'), findsOneWidget);
   });
 
   testWidgets('the home route keeps its public path and name', (tester) async {
@@ -60,6 +48,22 @@ void main() {
 
     expect(HomeRoute.path, '/');
     expect(router.namedLocation(HomeRoute.name), HomeRoute.path);
+  });
+
+  testWidgets('the profile route keeps its public path and name', (
+    tester,
+  ) async {
+    final router = await pumpRouter(tester);
+
+    expect(ProfileRoute.path, '/profile');
+    expect(router.namedLocation(ProfileRoute.name), ProfileRoute.path);
+  });
+
+  testWidgets('the demo route is retired', (tester) async {
+    final router = await pumpRouter(tester);
+    router.go('/notes');
+    await tester.pumpAndSettle();
+    expect(find.text('Page not found'), findsOneWidget);
   });
 
   testWidgets('long deep links stay private and allow recovery', (
@@ -91,9 +95,8 @@ void main() {
 
     await tester.tap(find.text('Go home'));
     await tester.pumpAndSettle();
-
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Foundation ready'), findsOneWidget);
+    expect(find.text('Welcome, Test User!'), findsOneWidget);
   });
 
   testWidgets('the sign-in route keeps its public path and name', (
@@ -105,7 +108,7 @@ void main() {
     expect(router.namedLocation(AuthRoute.name), AuthRoute.path);
   });
 
-  testWidgets('deep links to sign-in recover to home while disabled', (
+  testWidgets('deep links to sign-in recover to home when authenticated', (
     tester,
   ) async {
     final router = await pumpRouter(tester);
@@ -116,6 +119,53 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(HomeView), findsOneWidget);
     expect(find.text('Sign in route'), findsNothing);
+  });
+
+  testWidgets('the bottom bar switches branches and highlights the tab', (
+    tester,
+  ) async {
+    await pumpRouter(tester);
+
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Test User'), findsNothing);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      1,
+    );
+    expect(find.text('Test User'), findsOneWidget);
+    expect(find.text('tester@example.org'), findsOneWidget);
+    expect(find.text('Welcome, Test User!'), findsNothing);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Test User'), findsNothing);
+  });
+
+  testWidgets('the profile deep link opens the profile branch', (tester) async {
+    final router = await pumpRouter(tester);
+
+    router.go(ProfileRoute.path);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test User'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      1,
+    );
   });
 
   testWidgets('anonymous visitors are redirected to sign-in', (tester) async {
@@ -129,7 +179,7 @@ void main() {
     await pumpAuthRouter(tester, isAuthenticated: () => true);
 
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Foundation ready'), findsOneWidget);
+    expect(find.text('Welcome, Test User!'), findsOneWidget);
     expect(find.text('Sign in route'), findsNothing);
   });
 
@@ -157,6 +207,35 @@ void main() {
     expect(find.text('Sign in route'), findsOneWidget);
     expect(find.byType(HomeView), findsNothing);
   });
-}
 
-void _noopThemeChange(bool _) {}
+  testWidgets('the profile branch stays private after the session ends', (
+    tester,
+  ) async {
+    var signedIn = true;
+    final refresh = ChangeNotifier();
+    addTearDown(refresh.dispose);
+
+    final router = await pumpAuthRouter(
+      tester,
+      isAuthenticated: () => signedIn,
+      sessionRefresh: refresh,
+    );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Test User'), findsOneWidget);
+
+    // The session ends while the profile branch is open.
+    signedIn = false;
+    refresh.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in route'), findsOneWidget);
+    expect(find.text('Test User'), findsNothing);
+
+    // A direct link after the sign-out cannot reveal the private data.
+    router.go(ProfileRoute.path);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in route'), findsOneWidget);
+    expect(find.text('Test User'), findsNothing);
+  });
+}

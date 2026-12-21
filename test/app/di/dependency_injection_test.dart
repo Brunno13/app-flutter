@@ -5,6 +5,7 @@ import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
@@ -32,7 +33,7 @@ void main() {
       production,
       environment: AppEnvironment.production,
     );
-    staging<ThemeViewModel>().setDarkMode(true);
+    staging<ThemeViewModel>().setMode(ThemeMode.dark);
     expect(production<ThemeViewModel>().themeMode, ThemeMode.light);
     expect(staging<ThemeViewModel>().themeMode, ThemeMode.dark);
   });
@@ -271,6 +272,14 @@ void main() {
       return container<NotesRepository>();
     }
 
+    // The same scope the composition wired into the auth adapter: the
+    // staging environment and the endpoint passed to open().
+    LoginProfileCache profileCache(String url) => LoginProfileCache(
+      container<Store>(),
+      environment: AppEnvironment.staging.name,
+      baseUrl: Uri.parse(url),
+    );
+
     await open('');
     final offline = await container<NotesRepository>().addNote(
       title: 'offline',
@@ -279,10 +288,14 @@ void main() {
     await open(server.origin);
     expect(() => container<NotesRepository>(), throwsA(NotesFailure.storage));
     final a = await signIn();
+    // A confirmed login caches the display data of the account.
+    expect(profileCache(server.origin).load(id)!.userId, id);
     expect(await a.watchNotes().first, isEmpty);
     final note = await a.addNote(title: 'A', body: '');
     await a.updateNote(note.copyWith(title: 'edited'));
     await container<AuthRepository>().logout();
+    // The sign-out erases the cached display data.
+    expect(profileCache(server.origin).load(id), isNull);
     await expectLater(a.watchNotes().first, throwsA(NotesFailure.storage));
     await expectLater(
       a.addNote(title: 'stale', body: ''),
@@ -292,6 +305,8 @@ void main() {
     final firstId = id;
     id = 'a2b4538e-fdb5-4a53-95b0-aa19e064ad55';
     final b = await signIn();
+    // The account switch replaces the cached display data.
+    expect(profileCache(server.origin).load(id)!.userId, id);
     expect(await b.watchNotes().first, isEmpty);
     await expectLater(b.updateNote(note), throwsA(NotesFailure.notFound));
     await b.deleteNote(note.id);
@@ -299,11 +314,40 @@ void main() {
     await container<AuthRepository>().logout();
     id = firstId;
     final again = await signIn();
+    expect(profileCache(server.origin).load(id)!.userId, firstId);
     expect((await again.watchNotes().first).single.title, 'edited');
     await expectLater(a.deleteNote(note.id), throwsA(NotesFailure.storage));
+    // Another endpoint keeps its own cache scope.
     await open('${server.origin}/other');
+    expect(profileCache('${server.origin}/other').load(id), isNull);
     expect(await (await signIn()).watchNotes().first, isEmpty);
+    expect(profileCache('${server.origin}/other').load(id)!.userId, firstId);
+    // The endpoint switch leaves the original scope untouched.
+    expect(profileCache(server.origin).load(id)!.userId, firstId);
     await open('');
     expect(await container<NotesRepository>().watchNotes().first, [offline]);
+  });
+
+  test('a broken ObjectBox store never blocks the auth adapter', () async {
+    loadObjectBoxLibraryForTests();
+    final directory = await Directory.systemTemp.createTemp('broken_store');
+    addTearDown(() => directory.delete(recursive: true));
+    // A path under a regular file cannot host the store directory.
+    final blocker = File('${directory.path}/blocker');
+    await blocker.writeAsString('not a directory');
+
+    final container = GetIt.asNewInstance();
+    addTearDown(() => container.reset());
+    await configureDependencies(
+      container,
+      environment: AppEnvironment.production,
+      objectBoxDirectory: '${blocker.path}/objectbox',
+      apiBaseUrl: 'https://api.example.com',
+      secureStorage: MemorySecureStorage(),
+    );
+
+    // The composition still resolves the adapter: the display cache
+    // degrades away instead of blocking sign-in.
+    expect(container<AuthRepository>(), isA<QuarkusAuthRepository>());
   });
 }
