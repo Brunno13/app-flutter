@@ -102,11 +102,12 @@ void main() {
         final model = c<ThemeViewModel>()..bindAccount(userIdFixture);
         expect(model.setMode(mode), isTrue);
         final saved = prefs.read(userIdFixture);
-        expect(saved, switch (mode) {
-          ThemeMode.system => ThemeChoice.auto,
-          ThemeMode.dark => ThemeChoice.dark,
-          ThemeMode.light => ThemeChoice.light,
-        });
+        const expected = {
+          ThemeMode.system: ThemeChoice.auto,
+          ThemeMode.dark: ThemeChoice.dark,
+          ThemeMode.light: ThemeChoice.light,
+        };
+        expect(saved, expected[mode]!);
         await c<NotesRepository>().addNote(title: 'Keep', body: 'Local');
         await c.reset();
         await open();
