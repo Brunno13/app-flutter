@@ -2,6 +2,7 @@ import 'package:app_flutter/app/navigation/route_error_view.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +70,7 @@ class _AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: Column(
@@ -78,14 +80,14 @@ class _AppShell extends StatelessWidget {
           NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: navigationShell.goBranch,
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(CupertinoIcons.house_fill),
-                label: 'Home',
+                icon: const Icon(CupertinoIcons.house_fill),
+                label: l10n.navHome,
               ),
               NavigationDestination(
-                icon: Icon(CupertinoIcons.person_fill),
-                label: 'Profile',
+                icon: const Icon(CupertinoIcons.person_fill),
+                label: l10n.navProfile,
               ),
             ],
           ),

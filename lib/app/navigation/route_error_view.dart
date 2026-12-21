@@ -1,3 +1,4 @@
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,16 +11,17 @@ class RouteErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Page not found')),
+      appBar: AppBar(title: Text(l10n.routeNotFoundTitle)),
       body: AppContent(
         builder: (context, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppMessage('This page is unavailable.'),
+            AppMessage(l10n.routeNotFoundMessage),
             FilledButton(
               onPressed: () => context.go(homePath),
-              child: const Text('Go home'),
+              child: Text(l10n.routeNotFoundGoHome),
             ),
           ],
         ),

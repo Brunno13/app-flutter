@@ -1,30 +1,27 @@
 import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
-/// User-facing guidance for every predicted authentication failure.
-///
-/// Messages orient by the failure kind and the call context only; raw
-/// server messages never reach the screen.
-String describeAuthFailure(AuthFailure? failure) {
+/// User-facing guidance for every predicted authentication failure,
+/// resolved from the current locale. Raw server messages never reach
+/// the screen.
+String describeAuthFailure(AppLocalizations l10n, AuthFailure? failure) {
   return switch (failure) {
     null => '',
-    InvalidCredentialsFailure() => 'Invalid email or password.',
-    InvalidRequestFailure() => 'Check the sign-in fields and try again.',
-    PermissionDeniedFailure() => 'You do not have permission to sign in.',
+    InvalidCredentialsFailure() => l10n.loginInvalidCredentials,
+    InvalidRequestFailure() => l10n.loginInvalidRequest,
+    PermissionDeniedFailure() => l10n.loginPermissionDenied,
     RateLimitedFailure(retryAfter: final retryAfter) =>
-      retryAfter == null || retryAfter <= Duration.zero
-          ? 'Too many attempts. Try again later.'
-          : 'Too many attempts. Try again in ${retryAfter.inSeconds} seconds.',
-    ServiceUnavailableFailure() =>
-      'The service is temporarily unavailable. Try again later.',
-    ConnectionFailedFailure() =>
-      'Could not reach the service. Check your connection.',
-    SecureStorageFailure() =>
-      'The session could not be saved securely. Try again later.',
-    TimedOutFailure() => 'The service did not respond in time.',
-    CancelledFailure() => 'Sign-in was cancelled.',
-    UnexpectedResponseFailure() => 'Sign-in failed. Try again later.',
+      retryAfter == null || retryAfter < Duration.zero
+          ? l10n.loginRateLimited
+          : l10n.loginRetryAfter(retryAfter.inSeconds),
+    ServiceUnavailableFailure() => l10n.loginServiceUnavailable,
+    ConnectionFailedFailure() => l10n.loginConnectionFailed,
+    SecureStorageFailure() => l10n.loginSecureStorageFailed,
+    TimedOutFailure() => l10n.loginTimedOut,
+    CancelledFailure() => l10n.loginCancelled,
+    UnexpectedResponseFailure() => l10n.loginUnexpected,
   };
 }
 
@@ -70,6 +67,7 @@ class LoginView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final configured = onSubmit != null;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: AppContent(
         builder: (context, metrics) => Column(
@@ -77,14 +75,14 @@ class LoginView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Welcome back',
+              l10n.loginWelcomeBack,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: AppLayout.xxl),
             TextField(
               enabled: configured && !isSubmitting,
-              decoration: const InputDecoration(labelText: 'Your email'),
+              decoration: InputDecoration(labelText: l10n.loginEmailLabel),
               textInputAction: TextInputAction.next,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.username],
@@ -93,7 +91,7 @@ class LoginView extends StatelessWidget {
             SizedBox(height: metrics.gap),
             TextField(
               enabled: configured && !isSubmitting,
-              decoration: const InputDecoration(labelText: 'Your password'),
+              decoration: InputDecoration(labelText: l10n.loginPasswordLabel),
               controller: passwordController,
               obscureText: true,
               autocorrect: false,
@@ -104,16 +102,16 @@ class LoginView extends StatelessWidget {
               onChanged: onPasswordChanged,
             ),
             if (!configured)
-              const AppMessage(
-                'Sign-in is unavailable. This build has no server configured.',
-              )
+              AppMessage(l10n.loginUnavailable)
             else if (failure != null)
-              AppMessage(describeAuthFailure(failure), error: true)
+              AppMessage(describeAuthFailure(l10n, failure), error: true)
             else
               SizedBox(height: metrics.gap),
             ElevatedButton(
               onPressed: canSubmit ? onSubmit : null,
-              child: Text(isSubmitting ? 'Signing in…' : 'Sign In'),
+              child: Text(
+                isSubmitting ? l10n.loginSigningIn : l10n.loginSignIn,
+              ),
             ),
           ],
         ),

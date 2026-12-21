@@ -1,0 +1,13 @@
+# gen_l10n configuration (AFT-27). English is the template; every message
+# must exist in both catalogs. Run `flutter gen-l10n` after editing ARB files.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+use-deferred-loading: false
+nullable-getter: true
+required-resource-attributes: true
+preferred-supported-locales:
+  - en
+  - pt

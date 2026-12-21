@@ -1,0 +1,422 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_pt.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('pt'),
+  ];
+
+  /// Bottom navigation destination for the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// Bottom navigation destination for the profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// Title of the page shown for an unknown location.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get routeNotFoundTitle;
+
+  /// Body of the page shown for an unknown location.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is unavailable.'**
+  String get routeNotFoundMessage;
+
+  /// Action on the unknown-location page that returns to the home route.
+  ///
+  /// In en, this message translates to:
+  /// **'Go home'**
+  String get routeNotFoundGoHome;
+
+  /// Greeting on the home screen. The name is user content and is never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}!'**
+  String homeGreeting(String name);
+
+  /// Heading of the sign-in form.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get loginWelcomeBack;
+
+  /// Label of the email field on the sign-in form.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email'**
+  String get loginEmailLabel;
+
+  /// Label of the password field on the sign-in form.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get loginPasswordLabel;
+
+  /// Notice shown when the sign-in form has no server configured.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in is unavailable. This build has no server configured.'**
+  String get loginUnavailable;
+
+  /// Submit action of the sign-in form.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get loginSignIn;
+
+  /// Sign-in submit action while a request is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get loginSigningIn;
+
+  /// Sign-in failure guidance when the credentials are rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email or password.'**
+  String get loginInvalidCredentials;
+
+  /// Sign-in failure guidance when the request is malformed.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the sign-in fields and try again.'**
+  String get loginInvalidRequest;
+
+  /// Sign-in failure guidance when the server denies permission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to sign in.'**
+  String get loginPermissionDenied;
+
+  /// Sign-in failure guidance when rate limited without a retry delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get loginRateLimited;
+
+  /// Sign-in failure guidance when rate limited with a retry delay in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =0{Too many attempts. Try again now.} one{Too many attempts. Try again in 1 second.} other{Too many attempts. Try again in {seconds} seconds.}}'**
+  String loginRetryAfter(int seconds);
+
+  /// Sign-in failure guidance when the service fails.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is temporarily unavailable. Try again later.'**
+  String get loginServiceUnavailable;
+
+  /// Sign-in failure guidance when the service cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the service. Check your connection.'**
+  String get loginConnectionFailed;
+
+  /// Sign-in failure guidance when the session cannot be stored securely.
+  ///
+  /// In en, this message translates to:
+  /// **'The session could not be saved securely. Try again later.'**
+  String get loginSecureStorageFailed;
+
+  /// Sign-in failure guidance when the request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The service did not respond in time.'**
+  String get loginTimedOut;
+
+  /// Sign-in failure guidance when the request was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get loginCancelled;
+
+  /// Sign-in failure guidance for any other failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed. Try again later.'**
+  String get loginUnexpected;
+
+  /// Disabled profile option for editing account data.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile Data'**
+  String get profileEditProfileData;
+
+  /// Disabled profile option for security and sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Security & Sessions'**
+  String get profileSecuritySessions;
+
+  /// Profile option group for the app theme choice.
+  ///
+  /// In en, this message translates to:
+  /// **'App Theme'**
+  String get profileAppTheme;
+
+  /// Theme choice label for the fixed light theme.
+  ///
+  /// In en, this message translates to:
+  /// **'LIGHT'**
+  String get profileThemeLight;
+
+  /// Theme choice label for the fixed dark theme.
+  ///
+  /// In en, this message translates to:
+  /// **'DARK'**
+  String get profileThemeDark;
+
+  /// Theme choice label for following the system theme; the saved value stays 'auto'.
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO'**
+  String get profileThemeAuto;
+
+  /// Disabled profile option for offline mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Mode'**
+  String get profileOfflineMode;
+
+  /// Subtitle of the disabled offline-mode option.
+  ///
+  /// In en, this message translates to:
+  /// **'Save data on device'**
+  String get profileOfflineSubtitle;
+
+  /// Action on the profile screen that ends the session.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get profileSignOut;
+
+  /// Accessibility hint for disabled profile options.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get profileComingSoon;
+
+  /// Accessibility label of the profile avatar image.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get profileAvatar;
+
+  /// Warning after sign-out when the server did not confirm revocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out locally; server revocation was not confirmed.'**
+  String get signOutRemoteUnconfirmed;
+
+  /// Warning after sign-out when the saved profile could not be erased.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not erase the saved profile on this device.'**
+  String get signOutProfileNotCleared;
+
+  /// Warning after sign-out when credentials were blocked but not erased.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved credentials were blocked but could not be erased.'**
+  String get signOutLocalBlocked;
+
+  /// Warning after sign-out when credentials could not be removed or blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove or block saved credentials on this device.'**
+  String get signOutLocalFailed;
+
+  /// Warning after a theme change that could not be persisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme changed, but could not be saved.'**
+  String get themeSaveFailed;
+
+  /// Title of the notes screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notesTitle;
+
+  /// Message shown on the notes screen while the session is renewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewing session…'**
+  String get notesRenewing;
+
+  /// Error shown when the notes store could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open notes. Reopen Notes to retry.'**
+  String get notesOpenFailed;
+
+  /// Error shown when a notes change could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save changes. Please try again.'**
+  String get notesSaveFailed;
+
+  /// Error shown when notes could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load notes. Reopen Notes to retry.'**
+  String get notesLoadFailed;
+
+  /// Empty-state message of the notes list.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet'**
+  String get notesEmpty;
+
+  /// Title generated for a newly added note; the number is locale-formatted before use.
+  ///
+  /// In en, this message translates to:
+  /// **'Note {number}'**
+  String notesNewTitle(int number);
+
+  /// Accessibility label of the add-note action.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get notesAdd;
+
+  /// Accessibility label of the delete-note action for a note.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get notesDelete;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'pt'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'pt':
+      return AppLocalizationsPt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

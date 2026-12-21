@@ -99,7 +99,7 @@ The table intentionally separates the **current implementation** from selected f
 | Networking / serialization | Dio 5.x / `json_serializable` | Dio implemented (AFT-11); JSON serialization planned |
 | Authentication | API Quarkus authentication adapter | Login, restore, rotation and logout implemented |
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics planned |
-| Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Planned |
+| Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Localization implemented (AFT-27); connectivity planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
 | Static analysis (SAST) | Opengrep 2.1.0 with curated Dart/Flutter rules | Validated locally and in Woodpecker |
@@ -474,9 +474,51 @@ dart run build_runner build
 
 Review the generated MobX and Injectable diffs before committing.
 
+### Localization (English and Portuguese)
+
+The app shares one message catalog across features. Flutter generates
+`AppLocalizations` from `lib/l10n/app_en.arb` (the template) and
+`lib/l10n/app_pt.arb`. Commit the generated `lib/l10n/app_localizations*.dart`
+files alongside the catalogs.
+
+`MaterialApp.router` uses the generated delegates and supported locales.
+It checks device preferences in order by language code. For example,
+`es-ES, pt-BR, en` selects Portuguese. English is the fallback. Changing
+the device language preserves the current route, tab, session, theme and
+form input. The app has no manual language selector.
+
+Resolve typed failures in Presentation with `AppLocalizations.of(context)!`.
+Keep complete sentences in the catalog. Use ICU plurals and typed
+placeholders with `format: decimalPattern` for localized numbers. For a
+rate limit, zero seconds allows an immediate retry. An absent delay
+uses the generic message. Preserve brand names, user content, logs,
+protocol codes and persisted values such as the theme choice `auto`.
+
+To add a message, include the same semantic key, a description and matching
+typed parameters in every catalog. Run `flutter gen-l10n` and test both
+languages. To add a language, create a complete `app_<language>.arb`,
+update `preferred-supported-locales` in `l10n.yaml`, the required languages
+in `tool/check_localizations.dart`, iOS `CFBundleLocalizations` and Xcode
+`knownRegions`. Regenerate the files and update the locale tests.
+
+### Checking generated files
+
+Run `bash scripts/quality_flutter.sh` directly on a fresh checkout before
+running any other Flutter commands. The script snapshots `lib/l10n`
+before `flutter pub get --enforce-lockfile` and fails if Flutter rewrites
+the checked files. Review any changes before retrying. The catalog check
+requires both languages, matching keys, descriptions, non-empty messages
+and matching declarations for every parameter in use.
+
 macOS, Linux and Windows (Git Bash) share the same generated-code check. AFT-3 validated generation on macOS, Windows and Linux CI.
 
-To check without rewriting your sources, run `flutter pub get --enforce-lockfile` first, then `bash scripts/check_generated_code.sh` from the repository root (Git Bash on Windows). The script copies `lib/`, `test/` and package configuration into a temporary directory, removes `*.g.dart` and `*.config.dart` there, runs `flutter pub get --offline --enforce-lockfile` and regenerates the code from scratch. It compares both directories byte for byte, including local edits. Missing, extra or changed outputs fail the check.
+With dependencies cached, run `bash scripts/check_generated_code.sh`
+to check generation in isolation. It copies the sources and configuration
+to a temporary directory, removes generated localization, MobX and
+Injectable files there, then runs offline dependency resolution with the
+lockfile enforced, `flutter gen-l10n` and `dart run build_runner build`.
+It compares both source directories byte for byte, including local edits.
+Missing, extra or changed outputs fail the check.
 
 To reproduce a failure in a disposable checkout, change `@injectable` to `@singleton` in `lib/features/auth/presentation/viewmodels/auth_view_model.dart` without regenerating. Expect exit code 1 and a difference in `dependency_injection.config.dart`. Undo that annotation change and rerun the check to confirm `GENERATED_CODE_CHECK=PASS`.
 
@@ -496,6 +538,7 @@ The script verifies the ObjectBox C 6.0.0-rc archive with SHA-256 before extract
 dart format --output=none --set-exit-if-changed lib test tool
 dart run tool/configure_app.dart --check
 dart run tool/check_architecture.dart
+dart run tool/check_localizations.dart
 bash scripts/check_generated_code.sh
 flutter analyze
 rm -f -- coverage/lcov.info

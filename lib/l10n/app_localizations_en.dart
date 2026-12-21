@@ -1,0 +1,184 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get routeNotFoundTitle => 'Page not found';
+
+  @override
+  String get routeNotFoundMessage => 'This page is unavailable.';
+
+  @override
+  String get routeNotFoundGoHome => 'Go home';
+
+  @override
+  String homeGreeting(String name) {
+    return 'Welcome, $name!';
+  }
+
+  @override
+  String get loginWelcomeBack => 'Welcome back';
+
+  @override
+  String get loginEmailLabel => 'Your email';
+
+  @override
+  String get loginPasswordLabel => 'Your password';
+
+  @override
+  String get loginUnavailable =>
+      'Sign-in is unavailable. This build has no server configured.';
+
+  @override
+  String get loginSignIn => 'Sign In';
+
+  @override
+  String get loginSigningIn => 'Signing in…';
+
+  @override
+  String get loginInvalidCredentials => 'Invalid email or password.';
+
+  @override
+  String get loginInvalidRequest => 'Check the sign-in fields and try again.';
+
+  @override
+  String get loginPermissionDenied => 'You do not have permission to sign in.';
+
+  @override
+  String get loginRateLimited => 'Too many attempts. Try again later.';
+
+  @override
+  String loginRetryAfter(int seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Too many attempts. Try again in $secondsString seconds.',
+      one: 'Too many attempts. Try again in 1 second.',
+      zero: 'Too many attempts. Try again now.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginServiceUnavailable =>
+      'The service is temporarily unavailable. Try again later.';
+
+  @override
+  String get loginConnectionFailed =>
+      'Could not reach the service. Check your connection.';
+
+  @override
+  String get loginSecureStorageFailed =>
+      'The session could not be saved securely. Try again later.';
+
+  @override
+  String get loginTimedOut => 'The service did not respond in time.';
+
+  @override
+  String get loginCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String get loginUnexpected => 'Sign-in failed. Try again later.';
+
+  @override
+  String get profileEditProfileData => 'Edit Profile Data';
+
+  @override
+  String get profileSecuritySessions => 'Security & Sessions';
+
+  @override
+  String get profileAppTheme => 'App Theme';
+
+  @override
+  String get profileThemeLight => 'LIGHT';
+
+  @override
+  String get profileThemeDark => 'DARK';
+
+  @override
+  String get profileThemeAuto => 'AUTO';
+
+  @override
+  String get profileOfflineMode => 'Offline Mode';
+
+  @override
+  String get profileOfflineSubtitle => 'Save data on device';
+
+  @override
+  String get profileSignOut => 'Sign Out';
+
+  @override
+  String get profileComingSoon => 'Coming soon';
+
+  @override
+  String get profileAvatar => 'Profile photo';
+
+  @override
+  String get signOutRemoteUnconfirmed =>
+      'Signed out locally; server revocation was not confirmed.';
+
+  @override
+  String get signOutProfileNotCleared =>
+      'Could not erase the saved profile on this device.';
+
+  @override
+  String get signOutLocalBlocked =>
+      'Saved credentials were blocked but could not be erased.';
+
+  @override
+  String get signOutLocalFailed =>
+      'Could not remove or block saved credentials on this device.';
+
+  @override
+  String get themeSaveFailed => 'Theme changed, but could not be saved.';
+
+  @override
+  String get notesTitle => 'Notes';
+
+  @override
+  String get notesRenewing => 'Renewing session…';
+
+  @override
+  String get notesOpenFailed => 'Could not open notes. Reopen Notes to retry.';
+
+  @override
+  String get notesSaveFailed => 'Could not save changes. Please try again.';
+
+  @override
+  String get notesLoadFailed => 'Could not load notes. Reopen Notes to retry.';
+
+  @override
+  String get notesEmpty => 'No notes yet';
+
+  @override
+  String notesNewTitle(int number) {
+    final intl.NumberFormat numberNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String numberString = numberNumberFormat.format(number);
+
+    return 'Note $numberString';
+  }
+
+  @override
+  String get notesAdd => 'Add note';
+
+  @override
+  String get notesDelete => 'Delete note';
+}

@@ -1,3 +1,4 @@
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
@@ -9,7 +10,7 @@ class HomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppContent(
     builder: (context, _) => Text(
-      'Welcome, $userName!',
+      AppLocalizations.of(context)!.homeGreeting(userName),
       textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.headlineSmall,
     ),

@@ -1,0 +1,219 @@
+{
+  "@@locale": "pt",
+  "@@last_modified": "2026-12-21T00:00:00.000",
+
+  "navHome": "Início",
+  "@navHome": {
+    "description": "Destino da barra inferior para a tela inicial."
+  },
+  "navProfile": "Perfil",
+  "@navProfile": {
+    "description": "Destino da barra inferior para a tela de perfil."
+  },
+  "routeNotFoundTitle": "Página não encontrada",
+  "@routeNotFoundTitle": {
+    "description": "Título da página exibida para um local desconhecido."
+  },
+  "routeNotFoundMessage": "Esta página não está disponível.",
+  "@routeNotFoundMessage": {
+    "description": "Texto da página exibida para um local desconhecido."
+  },
+  "routeNotFoundGoHome": "Ir para a página inicial",
+  "@routeNotFoundGoHome": {
+    "description": "Ação na página de local desconhecido que retorna à rota inicial."
+  },
+
+  "homeGreeting": "Boas-vindas, {name}!",
+  "@homeGreeting": {
+    "description": "Saudação na tela inicial. O nome é conteúdo do usuário e nunca é traduzido.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+
+  "loginWelcomeBack": "Bem-vindo de volta",
+  "@loginWelcomeBack": {
+    "description": "Título do formulário de entrada."
+  },
+  "loginEmailLabel": "Seu e-mail",
+  "@loginEmailLabel": {
+    "description": "Rótulo do campo de e-mail no formulário de entrada."
+  },
+  "loginPasswordLabel": "Sua senha",
+  "@loginPasswordLabel": {
+    "description": "Rótulo do campo de senha no formulário de entrada."
+  },
+  "loginUnavailable": "Entrar não está disponível. Esta compilação não tem um servidor configurado.",
+  "@loginUnavailable": {
+    "description": "Aviso exibido quando o formulário de entrada não tem servidor configurado."
+  },
+  "loginSignIn": "Entrar",
+  "@loginSignIn": {
+    "description": "Ação de envio do formulário de entrada."
+  },
+  "loginSigningIn": "Entrando…",
+  "@loginSigningIn": {
+    "description": "Ação de envio do formulário de entrada enquanto uma solicitação está em andamento."
+  },
+  "loginInvalidCredentials": "E-mail ou senha inválidos.",
+  "@loginInvalidCredentials": {
+    "description": "Orientação de falha de entrada quando as credenciais são rejeitadas."
+  },
+  "loginInvalidRequest": "Confira os campos de entrada e tente novamente.",
+  "@loginInvalidRequest": {
+    "description": "Orientação de falha de entrada quando a solicitação está malformada."
+  },
+  "loginPermissionDenied": "Você não tem permissão para entrar.",
+  "@loginPermissionDenied": {
+    "description": "Orientação de falha de entrada quando o servidor nega permissão."
+  },
+  "loginRateLimited": "Muitas tentativas. Tente novamente mais tarde.",
+  "@loginRateLimited": {
+    "description": "Orientação de falha de entrada quando há limitação de tentativas sem prazo de espera."
+  },
+  "loginRetryAfter": "{seconds, plural, =0{Muitas tentativas. Tente novamente agora.} one{Muitas tentativas. Tente novamente em 1 segundo.} other{Muitas tentativas. Tente novamente em {seconds} segundos.}}",
+  "@loginRetryAfter": {
+    "description": "Orientação de falha de entrada quando há limitação de tentativas com prazo de espera em segundos.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "loginServiceUnavailable": "O serviço está temporariamente indisponível. Tente novamente mais tarde.",
+  "@loginServiceUnavailable": {
+    "description": "Orientação de falha de entrada quando o serviço falha."
+  },
+  "loginConnectionFailed": "Não foi possível acessar o serviço. Confira sua conexão.",
+  "@loginConnectionFailed": {
+    "description": "Orientação de falha de entrada quando o serviço não pode ser acessado."
+  },
+  "loginSecureStorageFailed": "A sessão não pôde ser salva com segurança. Tente novamente mais tarde.",
+  "@loginSecureStorageFailed": {
+    "description": "Orientação de falha de entrada quando a sessão não pode ser armazenada com segurança."
+  },
+  "loginTimedOut": "O serviço não respondeu a tempo.",
+  "@loginTimedOut": {
+    "description": "Orientação de falha de entrada quando a solicitação expira."
+  },
+  "loginCancelled": "A entrada foi cancelada.",
+  "@loginCancelled": {
+    "description": "Orientação de falha de entrada quando a solicitação foi cancelada."
+  },
+  "loginUnexpected": "Falha ao entrar. Tente novamente mais tarde.",
+  "@loginUnexpected": {
+    "description": "Orientação de falha de entrada para qualquer outra falha."
+  },
+
+  "profileEditProfileData": "Editar dados do perfil",
+  "@profileEditProfileData": {
+    "description": "Opção desativada do perfil para editar dados da conta."
+  },
+  "profileSecuritySessions": "Segurança e sessões",
+  "@profileSecuritySessions": {
+    "description": "Opção desativada do perfil para segurança e sessões."
+  },
+  "profileAppTheme": "Tema do app",
+  "@profileAppTheme": {
+    "description": "Grupo de opções do perfil para a escolha de tema."
+  },
+  "profileThemeLight": "CLARO",
+  "@profileThemeLight": {
+    "description": "Rótulo da escolha de tema para o tema claro fixo."
+  },
+  "profileThemeDark": "ESCURO",
+  "@profileThemeDark": {
+    "description": "Rótulo da escolha de tema para o tema escuro fixo."
+  },
+  "profileThemeAuto": "AUTO",
+  "@profileThemeAuto": {
+    "description": "Rótulo da escolha de tema para seguir o sistema; o valor salvo permanece 'auto'."
+  },
+  "profileOfflineMode": "Modo offline",
+  "@profileOfflineMode": {
+    "description": "Opção desativada do perfil para o modo offline."
+  },
+  "profileOfflineSubtitle": "Salvar dados no dispositivo",
+  "@profileOfflineSubtitle": {
+    "description": "Subtítulo da opção desativada do modo offline."
+  },
+  "profileSignOut": "Sair",
+  "@profileSignOut": {
+    "description": "Ação na tela de perfil que encerra a sessão."
+  },
+  "profileComingSoon": "Em breve",
+  "@profileComingSoon": {
+    "description": "Dica de acessibilidade para opções desativadas do perfil."
+  },
+  "profileAvatar": "Foto do perfil",
+  "@profileAvatar": {
+    "description": "Rótulo de acessibilidade da imagem do avatar do perfil."
+  },
+
+  "signOutRemoteUnconfirmed": "Saída local concluída; a revogação no servidor não foi confirmada.",
+  "@signOutRemoteUnconfirmed": {
+    "description": "Aviso após a saída quando o servidor não confirmou a revogação."
+  },
+  "signOutProfileNotCleared": "Não foi possível apagar o perfil salvo neste dispositivo.",
+  "@signOutProfileNotCleared": {
+    "description": "Aviso após a saída quando o perfil salvo não pôde ser apagado."
+  },
+  "signOutLocalBlocked": "As credenciais salvas foram bloqueadas, mas não puderam ser apagadas.",
+  "@signOutLocalBlocked": {
+    "description": "Aviso após a saída quando as credenciais foram bloqueadas, mas não apagadas."
+  },
+  "signOutLocalFailed": "Não foi possível remover ou bloquear as credenciais salvas neste dispositivo.",
+  "@signOutLocalFailed": {
+    "description": "Aviso após a saída quando as credenciais não puderam ser removidas ou bloqueadas."
+  },
+  "themeSaveFailed": "O tema foi alterado, mas não pôde ser salvo.",
+  "@themeSaveFailed": {
+    "description": "Aviso após uma alteração de tema que não pôde ser persistida."
+  },
+
+  "notesTitle": "Notas",
+  "@notesTitle": {
+    "description": "Título da tela de notas."
+  },
+  "notesRenewing": "Renovando a sessão…",
+  "@notesRenewing": {
+    "description": "Mensagem na tela de notas enquanto a sessão é renovada."
+  },
+  "notesOpenFailed": "Não foi possível abrir as notas. Reabra Notas para tentar novamente.",
+  "@notesOpenFailed": {
+    "description": "Erro exibido quando o armazenamento de notas não pôde ser aberto."
+  },
+  "notesSaveFailed": "Não foi possível salvar as alterações. Tente novamente.",
+  "@notesSaveFailed": {
+    "description": "Erro exibido quando uma alteração de notas não pôde ser salva."
+  },
+  "notesLoadFailed": "Não foi possível carregar as notas. Reabra Notas para tentar novamente.",
+  "@notesLoadFailed": {
+    "description": "Erro exibido quando as notas não puderam ser carregadas."
+  },
+  "notesEmpty": "Nenhuma nota ainda",
+  "@notesEmpty": {
+    "description": "Mensagem de estado vazio da lista de notas."
+  },
+  "notesNewTitle": "Nota {number}",
+  "@notesNewTitle": {
+    "description": "Título gerado para uma nova nota; o número é formatado conforme o idioma antes do uso.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "notesAdd": "Adicionar nota",
+  "@notesAdd": {
+    "description": "Rótulo de acessibilidade da ação de adicionar nota."
+  },
+  "notesDelete": "Excluir nota",
+  "@notesDelete": {
+    "description": "Rótulo de acessibilidade da ação de excluir uma nota."
+  }
+}

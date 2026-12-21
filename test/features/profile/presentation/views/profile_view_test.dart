@@ -2,6 +2,8 @@ import 'package:app_flutter/features/profile/profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../helpers/localized_app.dart';
+
 void main() {
   for (final size in [const Size(448, 960), const Size(320, 540)]) {
     testWidgets('profile actions and account fit $size', (tester) async {
@@ -9,7 +11,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       var signOuts = 0;
       await tester.pumpWidget(
-        MaterialApp(
+        localizedApp(
           home: Scaffold(
             body: ProfileView(
               name: 'Test User',

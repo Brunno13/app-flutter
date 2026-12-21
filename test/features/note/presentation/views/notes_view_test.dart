@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/fake_notes_repository.dart';
+import '../../../../helpers/localized_app.dart';
 
 Note _note(int id) => Note(
   id: id,
@@ -22,7 +23,7 @@ void main() {
     final repository = FakeNotesRepository();
     final viewModel = NotesViewModel(repository);
     await tester.pumpWidget(
-      MaterialApp(home: NotesPage(createViewModel: () => viewModel)),
+      localizedApp(home: NotesPage(createViewModel: () => viewModel)),
     );
     expect(find.text('No notes yet'), findsOneWidget);
 
@@ -53,7 +54,7 @@ void main() {
   ) async {
     final repository = FakeNotesRepository();
     await tester.pumpWidget(
-      MaterialApp(
+      localizedApp(
         home: NotesPage(createViewModel: () => NotesViewModel(repository)),
       ),
     );
@@ -80,7 +81,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      localizedApp(
         home: NotesPage(createViewModel: () => throw NotesFailure.storage),
       ),
     );

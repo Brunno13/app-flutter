@@ -1,3 +1,4 @@
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
@@ -64,7 +65,11 @@ class SettingsCard extends StatelessWidget {
       ),
     );
     if (enabled) return card;
-    return Semantics(enabled: false, hint: 'Coming soon', child: card);
+    return Semantics(
+      enabled: false,
+      hint: AppLocalizations.of(context)!.profileComingSoon,
+      child: card,
+    );
   }
 }
 

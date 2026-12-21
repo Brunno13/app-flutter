@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../helpers/localized_app.dart';
 import '../../helpers/load_objectbox_library.dart';
 
 void main() {
@@ -29,7 +30,7 @@ void main() {
       );
       final models = <NotesViewModel>[];
       await tester.pumpWidget(
-        MaterialApp(
+        localizedApp(
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
