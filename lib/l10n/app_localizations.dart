@@ -302,10 +302,10 @@ abstract class AppLocalizations {
   /// **'Profile photo'**
   String get profileAvatar;
 
-  /// Accessibility label of the avatar photo action that opens the photo sheet.
+  /// Label of the button that opens the photo source sheet on the edit profile screen.
   ///
   /// In en, this message translates to:
-  /// **'Change photo'**
+  /// **'Change Photo'**
   String get profileChangePhoto;
 
   /// Action in the photo sheet that opens the camera.
@@ -326,23 +326,11 @@ abstract class AppLocalizations {
   /// **'Remove photo'**
   String get profileRemovePhoto;
 
-  /// Title of the dialog that edits the display name.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit name'**
-  String get profileEditName;
-
-  /// Label of the display name field in the name editing dialog.
+  /// Label of the display name field on the edit profile screen.
   ///
   /// In en, this message translates to:
   /// **'Name'**
   String get profileNameLabel;
-
-  /// Submit action of the name editing dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get profileSaveName;
 
   /// Name editing submit action while the request is in flight.
   ///
@@ -440,11 +428,23 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get profileRetry;
 
-  /// Action that dismisses the name editing dialog without saving.
+  /// Title of the edit profile screen app bar.
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
-  String get profileCancel;
+  /// **'Edit Profile'**
+  String get editProfileTitle;
+
+  /// Heading above the display name field on the edit profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Profile'**
+  String get editProfileUpdateTitle;
+
+  /// Action that submits the edited display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get editProfileSaveChanges;
 
   /// Warning after sign-out when the server did not confirm revocation.
   ///

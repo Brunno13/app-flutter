@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/static_edit_profile_view.dart';
 import '../../helpers/static_profile_view.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
     final router = createAppRouter(
       homeBuilder: (_) => const HomeView(userName: 'Test User'),
       profileBuilder: (_) => staticProfileView(),
+      editProfileBuilder: (_) => staticEditProfileView(),
       loginBuilder: (_) => const Text('Sign in route'),
       sessionRefresh: sessionRefresh,
       isAuthenticated: isAuthenticated,
@@ -66,6 +68,27 @@ void main() {
 
     expect(ProfileRoute.path, '/profile');
     expect(router.namedLocation(ProfileRoute.name), ProfileRoute.path);
+  });
+
+  testWidgets('the edit profile route keeps its public path and name', (
+    tester,
+  ) async {
+    final router = await pumpRouter(tester);
+
+    expect(EditProfileRoute.path, '/profile/edit');
+    expect(router.namedLocation(EditProfileRoute.name), EditProfileRoute.path);
+  });
+
+  testWidgets('the edit profile deep link opens the edit screen', (
+    tester,
+  ) async {
+    final router = await pumpRouter(tester);
+
+    router.go(EditProfileRoute.path);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Update Profile'), findsOneWidget);
   });
 
   testWidgets('the demo route is retired', (tester) async {
@@ -246,5 +269,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in route'), findsOneWidget);
     expect(find.text('Test User'), findsNothing);
+  });
+
+  testWidgets('the edit profile screen stays private after the session ends', (
+    tester,
+  ) async {
+    var signedIn = true;
+    final refresh = ChangeNotifier();
+    addTearDown(refresh.dispose);
+
+    final router = await pumpAuthRouter(
+      tester,
+      isAuthenticated: () => signedIn,
+      sessionRefresh: refresh,
+    );
+
+    router.go(EditProfileRoute.path);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Profile'), findsOneWidget);
+
+    // The session ends while the edit screen is open.
+    signedIn = false;
+    refresh.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in route'), findsOneWidget);
+    expect(find.text('Edit Profile'), findsNothing);
+
+    // A direct link after the sign-out cannot reveal the private data.
+    router.go(EditProfileRoute.path);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in route'), findsOneWidget);
+    expect(find.text('Edit Profile'), findsNothing);
   });
 }

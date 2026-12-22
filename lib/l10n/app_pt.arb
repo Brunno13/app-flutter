@@ -154,7 +154,7 @@
   },
   "profileChangePhoto": "Alterar foto",
   "@profileChangePhoto": {
-    "description": "Rótulo de acessibilidade da ação de foto do avatar que abre a folha de fotos."
+    "description": "Rótulo do botão que abre a folha de origem da foto na tela de edição de perfil."
   },
   "profileTakePhoto": "Tirar foto",
   "@profileTakePhoto": {
@@ -168,17 +168,9 @@
   "@profileRemovePhoto": {
     "description": "Ação na folha de fotos que remove a foto de perfil atual."
   },
-  "profileEditName": "Editar nome",
-  "@profileEditName": {
-    "description": "Título do diálogo que edita o nome de exibição."
-  },
   "profileNameLabel": "Nome",
   "@profileNameLabel": {
-    "description": "Rótulo do campo de nome de exibição no diálogo de edição de nome."
-  },
-  "profileSaveName": "Salvar",
-  "@profileSaveName": {
-    "description": "Ação de envio do diálogo de edição de nome."
+    "description": "Rótulo do campo de nome de exibição na tela de edição de perfil."
   },
   "profileSavingName": "Salvando…",
   "@profileSavingName": {
@@ -244,9 +236,17 @@
   "@profileRetry": {
     "description": "Ação que repete a leitura de perfil que falhou."
   },
-  "profileCancel": "Cancelar",
-  "@profileCancel": {
-    "description": "Ação que descarta o diálogo de edição de nome sem salvar."
+  "editProfileTitle": "Editar perfil",
+  "@editProfileTitle": {
+    "description": "Título da barra superior da tela de edição de perfil."
+  },
+  "editProfileUpdateTitle": "Atualizar perfil",
+  "@editProfileUpdateTitle": {
+    "description": "Título acima do campo de nome de exibição na tela de edição de perfil."
+  },
+  "editProfileSaveChanges": "Salvar alterações",
+  "@editProfileSaveChanges": {
+    "description": "Ação que envia o nome de exibição editado."
   },
 
   "signOutRemoteUnconfirmed": "Saída local concluída; a revogação no servidor não foi confirmada.",

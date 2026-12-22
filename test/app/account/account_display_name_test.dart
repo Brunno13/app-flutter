@@ -85,16 +85,20 @@ void main() {
       return (auth: auth, controller: controller);
     }
 
-    /// Confirms a new display name through the profile screen.
+    /// Confirms a new display name through the edit profile screen.
     Future<void> confirmName(WidgetTester tester, String name) async {
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit Profile Data'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), name);
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text('Save Changes'));
       await tester.pumpAndSettle();
-      expect(find.text('Edit name'), findsNothing);
+      // The confirmed write is visible on the edit screen itself.
+      expect(find.text(name), findsOneWidget);
+      // The edit screen stays open until the back action.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
     }
 
     testWidgets('shows the session name until the profile confirms a new one', (

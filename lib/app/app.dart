@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/navigation/app_router.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
@@ -73,6 +75,15 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   String? _boundUserId;
 
+  /// Profile view-model shared by the profile and edit profile screens of
+  /// the current account. Created lazily on first access so a session
+  /// that never opens either screen resolves nothing, and released at
+  /// account boundaries together with the display-name bridge.
+  ProfileViewModel? _profileViewModel;
+
+  ProfileViewModel _sharedProfileViewModel() =>
+      _profileViewModel ??= widget.createProfileViewModel!();
+
   void _syncAccount() {
     final session = widget.session?.session;
     widget.themeViewModel.bindAccount(session?.user.id);
@@ -81,7 +92,18 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (session?.user.id != _boundUserId) {
       _boundUserId = session?.user.id;
       _accountDisplayName.syncFrom(session?.user.name);
+      // The profile view-model belongs to one account: release it at every
+      // boundary so the next account starts without stale data and late
+      // responses of in-flight operations are discarded.
+      _profileViewModel?.dispose();
+      _profileViewModel = null;
     }
+  }
+
+  void _openEditProfile() {
+    final router = _router;
+    if (router == null) return;
+    unawaited(router.push(EditProfileRoute.path));
   }
 
   void _selectTheme(BuildContext context, ThemeMode mode) {
@@ -150,6 +172,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void dispose() {
     widget.session?.removeListener(_syncAccount);
     WidgetsBinding.instance.removeObserver(this);
+    _profileViewModel?.dispose();
     _router?.dispose();
     super.dispose();
   }
@@ -167,12 +190,16 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       profileBuilder: (_) => _withUser(
         (_) => Observer(
           builder: (_) => ProfilePage(
-            createViewModel: widget.createProfileViewModel!,
+            viewModel: _sharedProfileViewModel(),
             themeMode: widget.themeViewModel.themeMode,
             onThemeChanged: (mode) => _selectTheme(context, mode),
             onSignOut: () => _handleSignOut(context),
+            onEditProfile: _openEditProfile,
           ),
         ),
+      ),
+      editProfileBuilder: (_) => _withUser(
+        (_) => EditProfilePage(viewModel: _sharedProfileViewModel()),
       ),
       loginBuilder: (_) {
         final factory = widget.createAuthViewModel;
