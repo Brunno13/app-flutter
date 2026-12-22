@@ -61,7 +61,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
 - [x] AFT-11 — Add Dio adapters, error mapping and secure credential storage.
 - [x] AFT-12 — Integrate login, session confirmation, single-use refresh rotation and current-session revocation with API Quarkus v1.2.0.
-- [ ] Validate the API contract before adding profile, avatar and multi-device session management.
+- [x] Validate the API contract before adding profile, avatar and multi-device session management.
 - [x] Centralize visual styles and persist Light, Dark and Auto for the active account.
 - [ ] Evaluate biometrics.
 
