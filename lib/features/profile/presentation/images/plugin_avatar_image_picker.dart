@@ -19,11 +19,12 @@ class PluginAvatarImagePicker implements AvatarImagePicker {
 
   @override
   Future<Uint8List?> pick(AvatarImageOrigin origin) async {
+    const sources = {
+      AvatarImageOrigin.camera: ImageSource.camera,
+      AvatarImageOrigin.gallery: ImageSource.gallery,
+    };
     final selected = await _picker.pickImage(
-      source: switch (origin) {
-        AvatarImageOrigin.camera => ImageSource.camera,
-        AvatarImageOrigin.gallery => ImageSource.gallery,
-      },
+      source: sources[origin]!,
       requestFullMetadata: false,
     );
     if (selected == null) return null;

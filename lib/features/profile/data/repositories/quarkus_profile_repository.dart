@@ -186,9 +186,9 @@ class QuarkusProfileRepository implements ProfileRepository {
   /// Carries a [net.HttpFailure] status forward; any other transport
   /// failure maps onto a [ProfileFailure] directly.
   HttpResponse _asFailureResponse(net.NetworkFailure failure) {
-    if (failure case net.HttpFailure(statusCode: final code)) {
+    if (failure is net.HttpFailure) {
       return HttpResponse(
-        statusCode: code,
+        statusCode: failure.statusCode,
         headers: const <String, List<String>>{},
         bodyBytes: const <int>[],
       );
