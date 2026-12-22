@@ -1,5 +1,7 @@
+import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/app_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,10 +23,16 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller?.text, 'Test User');
     expect(field.maxLength, ProfileRepository.maxNameLength);
+    expect(find.byType(AppAvatar), findsOneWidget);
+    expect(find.byType(CircleAvatar), findsOneWidget);
+    expect(find.byIcon(Icons.person), findsOneWidget);
+    expect(find.text('9/100'), findsNothing);
   });
 
   group('interactions', () {
-    testWidgets('the photo button forwards the change action', (tester) async {
+    testWidgets('the photo pill overlaps the avatar with a 48dp touch target', (
+      tester,
+    ) async {
       var changes = 0;
       await tester.pumpWidget(
         localizedApp(
@@ -33,19 +41,65 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final avatarRect = tester.getRect(find.byType(CircleAvatar));
+      final pillRect = tester.getRect(find.text('Change Photo'));
+      expect(pillRect.center.dx, closeTo(avatarRect.center.dx, 2));
+      expect(pillRect.top, lessThan(avatarRect.bottom));
+      expect(pillRect.bottom, greaterThan(avatarRect.bottom));
+
+      final inkWell = tester.getRect(
+        find.ancestor(
+          of: find.text('Change Photo'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(inkWell.height, greaterThanOrEqualTo(kMinInteractiveDimension));
+      expect(inkWell.width, greaterThanOrEqualTo(kMinInteractiveDimension));
+
       await tester.tap(find.text('Change Photo'));
       await tester.pumpAndSettle();
 
       expect(changes, 1);
     });
 
-    testWidgets('the save button forwards the draft action', (tester) async {
+    testWidgets('save is disabled until the trimmed name changes', (
+      tester,
+    ) async {
       var saves = 0;
+      final controller = TextEditingController(text: 'Test User');
+      addTearDown(controller.dispose);
       await tester.pumpWidget(
-        localizedApp(home: staticEditProfileView(onSaveChanges: () => saves++)),
+        localizedApp(
+          home: staticEditProfileView(
+            nameController: controller,
+            onSaveChanges: () => saves++,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save Changes'),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.enterText(find.byType(TextField), '  Test User  ');
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Save Changes'),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.enterText(find.byType(TextField), 'Renamed User');
+      await tester.pump();
       await tester.tap(find.text('Save Changes'));
       await tester.pumpAndSettle();
 
@@ -55,9 +109,15 @@ void main() {
     testWidgets('the buttons are inert while busy and saving shows progress', (
       tester,
     ) async {
+      final controller = TextEditingController(text: 'Renamed User');
+      addTearDown(controller.dispose);
       await tester.pumpWidget(
         localizedApp(
-          home: staticEditProfileView(isBusy: true, isSavingName: true),
+          home: staticEditProfileView(
+            nameController: controller,
+            isBusy: true,
+            isSavingName: true,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -66,10 +126,83 @@ void main() {
         find.widgetWithText(FilledButton, 'Saving…'),
       );
       expect(save.onPressed, isNull);
-      final change = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Change Photo'),
+      final change = tester.widget<InkWell>(
+        find.ancestor(
+          of: find.text('Change Photo'),
+          matching: find.byType(InkWell),
+        ),
       );
-      expect(change.onPressed, isNull);
+      expect(change.onTap, isNull);
+    });
+
+    testWidgets('shows progress overlay while updating the photo', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localizedApp(
+          home: staticEditProfileView(isBusy: true, isUpdatingPhoto: true),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('shows the saved confirmation message when enabled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localizedApp(home: staticEditProfileView(showSavedConfirmation: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profile updated.'), findsOneWidget);
+    });
+
+    testWidgets('reveals the character counter near the max length', (
+      tester,
+    ) async {
+      final longName = 'A' * 85;
+      final controller = TextEditingController(text: longName);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        localizedApp(home: staticEditProfileView(nameController: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('85/100'), findsOneWidget);
+    });
+  });
+
+  group('layout and theme', () {
+    testWidgets('fits compact screen, large text and dark theme', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 540));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 540),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: staticEditProfileView(onChangePhoto: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Edit Profile'), findsOneWidget);
+      expect(find.text('Change Photo'), findsOneWidget);
+      expect(find.text('Update Profile'), findsOneWidget);
+      expect(find.text('Save Changes'), findsOneWidget);
     });
   });
 
@@ -129,6 +262,24 @@ void main() {
       );
       expect(find.text('Try again'), findsNothing);
       expect(retries, 1);
+
+      // An avatar download failure with a confirmed profile keeps the form
+      // visible and still offers a retry button.
+      await tester.pumpWidget(
+        localizedApp(
+          home: staticEditProfileView(
+            failure: const ServiceUnavailableFailure(),
+            canRetryAvatar: true,
+            onRetry: () => retries++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Save Changes'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(retries, 2);
     });
 
     testWidgets('a name validation error stays scoped to the field', (

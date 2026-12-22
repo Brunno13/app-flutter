@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/app_avatar.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/settings_card.dart';
 import 'package:flutter/material.dart';
@@ -54,22 +55,11 @@ class ProfileView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-              child: Semantics(
-                label: l10n.profileAvatar,
-                child: CircleAvatar(
-                  key: ValueKey<int>(avatarRevision),
-                  radius: metrics.avatarRadius,
-                  backgroundImage: avatarBytes == null
-                      ? null
-                      : MemoryImage(avatarBytes!),
-                  child: avatarBytes == null
-                      ? Icon(
-                          Icons.person,
-                          size: metrics.avatarRadius,
-                          color: colors.onSurfaceVariant,
-                        )
-                      : null,
-                ),
+              child: AppAvatar(
+                radius: metrics.avatarRadius,
+                semanticLabel: l10n.profileAvatar,
+                imageBytes: avatarBytes,
+                imageRevision: avatarRevision,
               ),
             ),
             SizedBox(height: metrics.gap + AppLayout.xs),
@@ -143,10 +133,7 @@ class ProfileView extends StatelessWidget {
                 ),
                 ElevatedButton(
                   onPressed: onSignOut,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.error,
-                    foregroundColor: colors.onError,
-                  ),
+                  style: AppButtonStyles.destructive(context),
                   child: Text(l10n.profileSignOut),
                 ),
               ],

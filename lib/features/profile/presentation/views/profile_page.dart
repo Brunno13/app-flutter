@@ -42,6 +42,14 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   @override
+  void didUpdateWidget(covariant ProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.viewModel != widget.viewModel) {
+      unawaited(widget.viewModel.load());
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final model = widget.viewModel;
     return Observer(

@@ -4,6 +4,7 @@ import 'package:app_flutter/features/profile/domain/errors/profile_failure.dart'
 import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/features/profile/domain/repositories/profile_repository.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/app_avatar.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
@@ -31,10 +32,10 @@ String describeProfileFailure(AppLocalizations l10n, ProfileFailure? failure) {
 /// Edit profile screen view: renders the state passed by its page and
 /// forwards actions. It owns no view-model and never imports Data.
 ///
-/// All failure, validation, loading and retry guidance for the display
-/// name and the avatar lives here; the profile screen renders silent
-/// fallbacks instead. The name draft belongs to the page, which seeds and
-/// refreshes [nameController] from the confirmed state.
+/// All failure, validation, loading, confirmation and retry guidance for
+/// the display name and the avatar lives here; the profile screen renders
+/// silent fallbacks instead. The name draft belongs to the page, which
+/// seeds and refreshes [nameController] from the confirmed state.
 class EditProfileView extends StatelessWidget {
   const EditProfileView({
     required this.profile,
@@ -42,6 +43,9 @@ class EditProfileView extends StatelessWidget {
     required this.avatarRevision,
     required this.isBusy,
     required this.isSavingName,
+    this.isUpdatingPhoto = false,
+    this.canRetryAvatar = false,
+    this.showSavedConfirmation = false,
     required this.failure,
     required this.nameController,
     required this.onChangePhoto,
@@ -58,11 +62,22 @@ class EditProfileView extends StatelessWidget {
   final int avatarRevision;
   final bool isBusy;
   final bool isSavingName;
+  final bool isUpdatingPhoto;
+
+  /// True when [failure] came from loading the avatar after [profile] was
+  /// already confirmed, so a retry button appears beside the guidance.
+  final bool canRetryAvatar;
+
+  /// Shows a confirmation message after saving the display name.
+  final bool showSavedConfirmation;
   final ProfileFailure? failure;
   final TextEditingController nameController;
   final VoidCallback onChangePhoto;
   final VoidCallback onSaveChanges;
   final VoidCallback onRetry;
+
+  // Keep the counter hidden until approaching the limit for a cleaner form.
+  static const int _counterRevealThreshold = 80;
 
   @override
   Widget build(BuildContext context) {
@@ -111,57 +126,90 @@ class EditProfileView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Center(
-                child: Semantics(
-                  label: l10n.profileAvatar,
-                  child: CircleAvatar(
-                    key: ValueKey<int>(avatarRevision),
-                    radius: metrics.avatarRadius,
-                    backgroundImage: avatarBytes == null
-                        ? null
-                        : MemoryImage(avatarBytes!),
-                    child: avatarBytes == null
-                        ? Icon(
-                            Icons.person,
-                            size: metrics.avatarRadius,
-                            color: colors.onSurfaceVariant,
-                          )
-                        : null,
+                child: AppAvatar(
+                  radius: metrics.avatarRadius,
+                  semanticLabel: l10n.profileAvatar,
+                  imageBytes: avatarBytes,
+                  imageRevision: avatarRevision,
+                  isBusy: isUpdatingPhoto,
+                  badgeLabel: l10n.profileChangePhoto,
+                  onBadgeTap: isBusy ? null : onChangePhoto,
+                ),
+              ),
+              if (failure != null && canRetryAvatar) ...[
+                const SizedBox(height: AppLayout.xs),
+                AppMessage(failureMessage, error: true),
+                Center(
+                  child: TextButton(
+                    onPressed: isBusy ? null : onRetry,
+                    child: Text(l10n.profileRetry),
                   ),
                 ),
-              ),
-              SizedBox(height: metrics.gap + AppLayout.xs),
-              Center(
-                child: FilledButton(
-                  onPressed: isBusy ? null : onChangePhoto,
-                  child: Text(l10n.profileChangePhoto),
-                ),
-              ),
-              SizedBox(height: metrics.sectionGap),
+              ],
+              SizedBox(height: metrics.blockGap),
               Text(
                 l10n.editProfileUpdateTitle,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge,
+                style: theme.textTheme.headlineSmall,
               ),
               SizedBox(height: metrics.gap),
-              TextField(
-                controller: nameController,
-                maxLength: ProfileRepository.maxNameLength,
-                decoration: InputDecoration(
-                  labelText: l10n.profileNameLabel,
-                  errorText: isNameError ? failureMessage : null,
-                ),
-                onSubmitted: isBusy ? null : (_) => onSaveChanges(),
-              ),
-              if (failure != null && !isNameError)
-                AppMessage(failureMessage, error: true),
-              SizedBox(height: metrics.gap),
-              FilledButton(
-                onPressed: isBusy ? null : onSaveChanges,
-                child: Text(
-                  isSavingName
-                      ? l10n.profileSavingName
-                      : l10n.editProfileSaveChanges,
-                ),
+              ListenableBuilder(
+                listenable: nameController,
+                builder: (context, _) {
+                  final hasChanges = nameController.text.trim() != current.name;
+                  final canSave = !isBusy && hasChanges;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: nameController,
+                        maxLength: ProfileRepository.maxNameLength,
+                        buildCounter:
+                            (
+                              context, {
+                              required currentLength,
+                              required isFocused,
+                              maxLength,
+                            }) {
+                              if (maxLength == null ||
+                                  (currentLength < _counterRevealThreshold &&
+                                      !isNameError)) {
+                                return null;
+                              }
+                              return Text(
+                                '$currentLength/$maxLength',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isNameError
+                                      ? colors.error
+                                      : colors.onSurfaceVariant,
+                                ),
+                              );
+                            },
+                        decoration: InputDecoration(
+                          labelText: l10n.profileNameLabel,
+                          errorText: isNameError ? failureMessage : null,
+                        ),
+                        onSubmitted: canSave ? (_) => onSaveChanges() : null,
+                      ),
+                      if (failure != null && !isNameError && !canRetryAvatar)
+                        AppMessage(failureMessage, error: true)
+                      else if (showSavedConfirmation && failure == null)
+                        AppMessage(
+                          l10n.editProfileSaved,
+                          tone: AppMessageTone.success,
+                        ),
+                      SizedBox(height: metrics.gap),
+                      FilledButton(
+                        onPressed: canSave ? onSaveChanges : null,
+                        child: Text(
+                          isSavingName
+                              ? l10n.profileSavingName
+                              : l10n.editProfileSaveChanges,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           );

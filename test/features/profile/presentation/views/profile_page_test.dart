@@ -86,4 +86,16 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byIcon(Icons.person), findsOneWidget);
   });
+
+  testWidgets('loads a newly injected view-model on update', (tester) async {
+    final first = buildViewModel();
+    await tester.pumpWidget(page(viewModel: first));
+    await tester.pumpAndSettle();
+    expect(repository.fetches, 1);
+
+    final second = buildViewModel();
+    await tester.pumpWidget(page(viewModel: second));
+    await tester.pumpAndSettle();
+    expect(repository.fetches, 2);
+  });
 }

@@ -54,6 +54,11 @@ class ContentMetrics {
       : spacious
       ? 50
       : 42;
+  double get blockGap => compact
+      ? AppLayout.lg
+      : spacious
+      ? 32
+      : 28;
   double get sectionGap => compact
       ? AppLayout.xl
       : spacious
@@ -111,23 +116,44 @@ class AppContent extends StatelessWidget {
   );
 }
 
+enum AppMessageTone { info, error, success }
+
+/// Shared semantic button styles resolved from the active [ThemeData].
+abstract final class AppButtonStyles {
+  static ButtonStyle destructive(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ElevatedButton.styleFrom(
+      backgroundColor: colors.error,
+      foregroundColor: colors.onError,
+      disabledBackgroundColor: colors.error.withValues(alpha: 0.55),
+      disabledForegroundColor: colors.onError.withValues(alpha: 0.85),
+    );
+  }
+}
+
 class AppMessage extends StatelessWidget {
-  const AppMessage(this.message, {this.error = false, super.key});
+  const AppMessage(this.message, {this.error = false, this.tone, super.key});
   final String message;
   final bool error;
+  final AppMessageTone? tone;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final resolved =
+        tone ?? (error ? AppMessageTone.error : AppMessageTone.info);
+    final color = switch (resolved) {
+      AppMessageTone.error => colors.error,
+      AppMessageTone.success => colors.tertiary,
+      AppMessageTone.info => colors.onSurfaceVariant,
+    };
     return Padding(
       padding: AppLayout.messagePadding,
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: error
-              ? theme.colorScheme.error
-              : theme.colorScheme.onSurfaceVariant,
-        ),
+        style: theme.textTheme.bodyMedium?.copyWith(color: color),
       ),
     );
   }

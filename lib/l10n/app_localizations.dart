@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'Save Changes'**
   String get editProfileSaveChanges;
 
+  /// Confirmation message shown after saving the display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated.'**
+  String get editProfileSaved;
+
   /// Warning after sign-out when the server did not confirm revocation.
   ///
   /// In en, this message translates to:

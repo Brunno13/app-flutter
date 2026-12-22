@@ -89,11 +89,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit Profile'), findsOneWidget);
     expect(find.text('Update Profile'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Save Changes'),
+          )
+          .onPressed,
+      isNull,
+    );
 
     await tester.enterText(find.byType(TextField), 'Renamed User');
+    await tester.pump();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
     expect(repository.updatedNames, ['Renamed User']);
+    expect(find.text('Profile updated.'), findsOneWidget);
 
     // The edit screen stays open until the back action...
     await tester.tap(find.byType(BackButton));

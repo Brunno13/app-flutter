@@ -248,6 +248,10 @@
   "@editProfileSaveChanges": {
     "description": "Ação que envia o nome de exibição editado."
   },
+  "editProfileSaved": "Perfil atualizado.",
+  "@editProfileSaved": {
+    "description": "Mensagem de confirmação exibida após salvar o nome de exibição."
+  },
 
   "signOutRemoteUnconfirmed": "Saída local concluída; a revogação no servidor não foi confirmada.",
   "@signOutRemoteUnconfirmed": {

@@ -292,7 +292,7 @@ void main() {
   testWidgets('edit profile renders in pt-PT', (tester) async {
     await tester.pumpWidget(
       localizedApp(
-        home: Scaffold(body: staticEditProfileView()),
+        home: staticEditProfileView(),
         locale: const Locale('pt', 'PT'),
       ),
     );

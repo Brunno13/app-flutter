@@ -27,22 +27,45 @@ class EditProfilePage extends StatefulWidget {
 class _EditProfilePageState extends State<EditProfilePage> {
   late final ProfileViewModel _model;
   late final TextEditingController _nameController;
+  bool _showSavedConfirmation = false;
+  bool _isSeeding = false;
 
   @override
   void initState() {
     super.initState();
     _model = widget.viewModel;
     _nameController = TextEditingController(text: _model.profile?.name ?? '');
+    _nameController.addListener(_onDraftChanged);
     if (_model.profile == null) {
       // Deep link without a prior confirmed read: load and seed the field.
       unawaited(_reload());
+    } else if (_model.failure != null && !_model.avatarLoadFailed) {
+      // Clear stale edit/validation errors left in the shared view-model
+      // from a previous visit while preserving active avatar-load failures.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_model.failure != null && !_model.avatarLoadFailed) {
+          _model.clearFailure();
+        }
+      });
     }
   }
 
   @override
   void dispose() {
+    _nameController.removeListener(_onDraftChanged);
     _nameController.dispose();
     super.dispose();
+  }
+
+  void _onDraftChanged() {
+    if (_isSeeding) return;
+    if (_showSavedConfirmation) {
+      setState(() => _showSavedConfirmation = false);
+    }
+    if (_model.failure is InvalidNameFailure) {
+      _model.clearFailure();
+    }
   }
 
   /// Copies the confirmed name into the field. Only called from event
@@ -50,29 +73,46 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _seedNameField() {
     final confirmed = _model.profile?.name;
     if (confirmed == null || confirmed == _nameController.text) return;
-    _nameController
-      ..text = confirmed
-      ..selection = TextSelection.collapsed(offset: confirmed.length);
+    _isSeeding = true;
+    try {
+      _nameController
+        ..text = confirmed
+        ..selection = TextSelection.collapsed(offset: confirmed.length);
+    } finally {
+      _isSeeding = false;
+    }
   }
 
   Future<void> _reload() async {
+    if (_showSavedConfirmation) {
+      setState(() => _showSavedConfirmation = false);
+    }
     await _model.load();
     if (!mounted) return;
     _seedNameField();
   }
 
   Future<void> _saveChanges() async {
+    if (_showSavedConfirmation) {
+      setState(() => _showSavedConfirmation = false);
+    }
     final saved = await _model.saveName(_nameController.text);
     if (!mounted) return;
-    // Success shows the trimmed confirmed name; a conflict shows the
-    // latest server data so the draft can be reviewed. Any other failure
-    // keeps the draft open, like the previous dialog.
-    if (saved || _model.failure is ConflictFailure) {
+    // Success shows the trimmed confirmed name and a confirmation banner;
+    // a conflict shows the latest server data so the draft can be reviewed.
+    // Any other failure keeps the draft open for correction.
+    if (saved) {
+      _seedNameField();
+      setState(() => _showSavedConfirmation = true);
+    } else if (_model.failure is ConflictFailure) {
       _seedNameField();
     }
   }
 
   Future<void> _showPhotoActions() async {
+    if (_showSavedConfirmation) {
+      setState(() => _showSavedConfirmation = false);
+    }
     await showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) {
@@ -122,9 +162,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
         avatarRevision: _model.avatarRevision,
         isBusy: _model.isBusy,
         isSavingName: _model.isSavingName,
+        isUpdatingPhoto: _model.isChangingPhoto || _model.isRemovingPhoto,
+        canRetryAvatar: _model.avatarLoadFailed,
+        showSavedConfirmation: _showSavedConfirmation,
         failure: _model.failure,
         nameController: _nameController,
-        onChangePhoto: _showPhotoActions,
+        onChangePhoto: () => unawaited(_showPhotoActions()),
         onSaveChanges: () => unawaited(_saveChanges()),
         onRetry: () => unawaited(_reload()),
       ),

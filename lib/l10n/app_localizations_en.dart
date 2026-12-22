@@ -212,6 +212,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileSaveChanges => 'Save Changes';
 
   @override
+  String get editProfileSaved => 'Profile updated.';
+
+  @override
   String get signOutRemoteUnconfirmed =>
       'Signed out locally; server revocation was not confirmed.';
 

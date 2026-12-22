@@ -248,6 +248,10 @@
   "@editProfileSaveChanges": {
     "description": "Action that submits the edited display name."
   },
+  "editProfileSaved": "Profile updated.",
+  "@editProfileSaved": {
+    "description": "Confirmation message shown after saving the display name."
+  },
 
   "signOutRemoteUnconfirmed": "Signed out locally; server revocation was not confirmed.",
   "@signOutRemoteUnconfirmed": {

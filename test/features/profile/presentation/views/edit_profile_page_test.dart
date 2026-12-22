@@ -36,14 +36,71 @@ void main() {
     expect(field.controller?.text, 'Test User');
 
     await tester.enterText(find.byType(TextField), '  Renamed User  ');
+    await tester.pump();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
 
     expect(repository.updatedNames, ['Renamed User']);
     expect(sink.accepted, contains('Renamed User'));
-    // The field shows the trimmed confirmed name.
+    // The field shows the trimmed confirmed name and confirmation message.
     final saved = tester.widget<TextField>(find.byType(TextField));
     expect(saved.controller?.text, 'Renamed User');
+    expect(find.text('Profile updated.'), findsOneWidget);
+
+    // Editing again clears the confirmation message.
+    await tester.enterText(find.byType(TextField), 'Another Name');
+    await tester.pump();
+    expect(find.text('Profile updated.'), findsNothing);
+  });
+
+  testWidgets('clears stale validation errors when reopening edit profile', (
+    tester,
+  ) async {
+    final viewModel = buildViewModel();
+    await tester.pumpWidget(page(viewModel: viewModel));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a name with 1 to 100 characters.'), findsOneWidget);
+
+    // Simulate popping and reopening the edit screen with the shared model.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(page(viewModel: viewModel));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a name with 1 to 100 characters.'), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller?.text, 'Test User');
+  });
+
+  testWidgets('offers retry when only the avatar download fails', (
+    tester,
+  ) async {
+    repository.profile = _profileWithPhoto();
+    repository.downloadFailure = const ServiceUnavailableFailure();
+    final viewModel = buildViewModel();
+    await viewModel.load();
+    expect(viewModel.avatarLoadFailed, isTrue);
+
+    await tester.pumpWidget(page(viewModel: viewModel));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('The service is temporarily unavailable. Try again later.'),
+      findsOneWidget,
+    );
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Save Changes'), findsOneWidget);
+
+    repository.downloadFailure = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Try again'), findsNothing);
+    expect(repository.fetches, 2);
   });
 
   testWidgets('keeps the draft when the server rejects the write', (
@@ -54,6 +111,7 @@ void main() {
 
     repository.nextFailure = const ServiceUnavailableFailure();
     await tester.enterText(find.byType(TextField), 'Renamed User');
+    await tester.pump();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
 
@@ -73,6 +131,7 @@ void main() {
 
     // Local validation must not spend a request.
     await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
 
@@ -83,6 +142,11 @@ void main() {
     );
     expect(find.text('Enter a name with 1 to 100 characters.'), findsOneWidget);
     expect(repository.nameUpdates, 0);
+
+    // Typing again clears the validation error.
+    await tester.enterText(find.byType(TextField), 'Valid Name');
+    await tester.pump();
+    expect(find.text('Enter a name with 1 to 100 characters.'), findsNothing);
   });
 
   testWidgets('refreshes the field text on a conflict', (tester) async {
@@ -91,6 +155,7 @@ void main() {
 
     repository.nextFailure = const ConflictFailure();
     await tester.enterText(find.byType(TextField), 'Draft Name');
+    await tester.pump();
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
 
