@@ -73,10 +73,17 @@ class _StubCredentials implements ProfileCallCredentials {
 }
 
 class _StubProfileCache implements ProfileCache {
-  _StubProfileCache({this.profile, this.avatar});
+  _StubProfileCache({
+    this.profile,
+    this.avatarBytes,
+    this.avatarSizeBytes,
+    this.avatarUpdatedAt,
+  });
 
   Profile? profile;
-  CachedAvatar? avatar;
+  Uint8List? avatarBytes;
+  int? avatarSizeBytes;
+  DateTime? avatarUpdatedAt;
 
   @override
   Profile? loadProfile(String userId) => profile;
@@ -85,21 +92,35 @@ class _StubProfileCache implements ProfileCache {
   void saveProfile(Profile value) => profile = value;
 
   @override
-  CachedAvatar? loadAvatar(String userId) => avatar;
+  CachedAvatar? loadAvatar(String userId) {
+    final bytes = avatarBytes;
+    final sizeBytes = avatarSizeBytes;
+    final updatedAt = avatarUpdatedAt;
+    if (bytes == null || sizeBytes == null || updatedAt == null) return null;
+    return CachedAvatar(
+      bytes: bytes,
+      sizeBytes: sizeBytes,
+      updatedAt: updatedAt,
+    );
+  }
 
   @override
   void saveAvatar({
     required String userId,
     required Uint8List bytes,
     required AvatarMetadata metadata,
-  }) => avatar = (
-    bytes: bytes,
-    sizeBytes: metadata.sizeBytes,
-    updatedAt: metadata.updatedAt,
-  );
+  }) {
+    avatarBytes = bytes;
+    avatarSizeBytes = metadata.sizeBytes;
+    avatarUpdatedAt = metadata.updatedAt;
+  }
 
   @override
-  void clearAvatar(String userId) => avatar = null;
+  void clearAvatar(String userId) {
+    avatarBytes = null;
+    avatarSizeBytes = null;
+    avatarUpdatedAt = null;
+  }
 
   @override
   void markNoAvatar(String userId) {}
@@ -107,12 +128,17 @@ class _StubProfileCache implements ProfileCache {
   @override
   void clear() {
     profile = null;
-    avatar = null;
+    clearAvatar('');
   }
 }
 
 class _FailingSaveProfileCache extends _StubProfileCache {
-  _FailingSaveProfileCache({super.profile, super.avatar});
+  _FailingSaveProfileCache({
+    super.profile,
+    super.avatarBytes,
+    super.avatarSizeBytes,
+    super.avatarUpdatedAt,
+  });
 
   @override
   void saveProfile(Profile value) => throw StateError('cache write failed');
@@ -574,12 +600,10 @@ void main() {
               updatedAt: DateTime.utc(2026, 12, 22, 11, 23, 32, 181, 219),
             ),
           ),
-          avatar: (
-            bytes: _pngFixture,
-            sizeBytes: _pngFixture.length,
-            // Simulates ObjectBox millisecond truncation.
-            updatedAt: DateTime.utc(2026, 12, 22, 11, 23, 32, 181),
-          ),
+          avatarBytes: _pngFixture,
+          avatarSizeBytes: _pngFixture.length,
+          // Simulates ObjectBox millisecond truncation.
+          avatarUpdatedAt: DateTime.utc(2026, 12, 22, 11, 23, 32, 181),
         );
         final cachedRepo = QuarkusProfileRepository(
           transport,
@@ -611,11 +635,9 @@ void main() {
               updatedAt: DateTime.utc(2026, 12, 21, 22, 0, 0, 123),
             ),
           ),
-          avatar: (
-            bytes: _pngFixture,
-            sizeBytes: _pngFixture.length,
-            updatedAt: DateTime.utc(2026, 12, 21, 22, 0, 0, 123),
-          ),
+          avatarBytes: _pngFixture,
+          avatarSizeBytes: _pngFixture.length,
+          avatarUpdatedAt: DateTime.utc(2026, 12, 21, 22, 0, 0, 123),
         );
         final cachedRepo = QuarkusProfileRepository(
           transport,

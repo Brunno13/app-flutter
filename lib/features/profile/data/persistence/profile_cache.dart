@@ -6,7 +6,17 @@ import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/objectbox.g.dart';
 
 /// Cached avatar bytes with the invalidation key they belong to.
-typedef CachedAvatar = ({Uint8List bytes, int sizeBytes, DateTime updatedAt});
+class CachedAvatar {
+  const CachedAvatar({
+    required this.bytes,
+    required this.sizeBytes,
+    required this.updatedAt,
+  });
+
+  final Uint8List bytes;
+  final int sizeBytes;
+  final DateTime updatedAt;
+}
 
 /// Caches the profile metadata and the avatar bytes of the signed-in
 /// holder in ObjectBox.
@@ -88,7 +98,7 @@ class ProfileCache {
   CachedAvatar? loadAvatar(String userId) {
     final entity = _findAvatar(userId);
     if (entity == null || entity.bytes.isEmpty) return null;
-    return (
+    return CachedAvatar(
       bytes: entity.bytes,
       sizeBytes: entity.sizeBytes,
       updatedAt: entity.updatedAt,
