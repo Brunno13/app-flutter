@@ -236,7 +236,7 @@ abstract class AppLocalizations {
   /// **'Sign-in failed. Try again later.'**
   String get loginUnexpected;
 
-  /// Disabled profile option for editing account data.
+  /// Profile option that opens the name editing dialog.
   ///
   /// In en, this message translates to:
   /// **'Edit Profile Data'**
@@ -301,6 +301,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile photo'**
   String get profileAvatar;
+
+  /// Accessibility label of the avatar photo action that opens the photo sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get profileChangePhoto;
+
+  /// Action in the photo sheet that opens the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get profileTakePhoto;
+
+  /// Action in the photo sheet that opens the system photo picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get profileChooseFromGallery;
+
+  /// Action in the photo sheet that removes the current profile photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get profileRemovePhoto;
+
+  /// Title of the dialog that edits the display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get profileEditName;
+
+  /// Label of the display name field in the name editing dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileNameLabel;
+
+  /// Submit action of the name editing dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get profileSaveName;
+
+  /// Name editing submit action while the request is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get profileSavingName;
+
+  /// Guidance when the display name is empty or exceeds the contract bound.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name with 1 to 100 characters.'**
+  String get profileNameInvalid;
+
+  /// Guidance when the selected image cannot be processed into the contract shape.
+  ///
+  /// In en, this message translates to:
+  /// **'This image could not be processed. Choose another photo.'**
+  String get profileImageInvalid;
+
+  /// Guidance when the selected image exceeds the stored size bound.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo exceeds the 2 MiB limit. Choose a smaller image.'**
+  String get profileImageTooLarge;
+
+  /// Guidance when the profile was updated concurrently elsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile was updated elsewhere. Review the latest data and try again.'**
+  String get profileConflict;
+
+  /// Guidance when the session is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Sign in again to continue.'**
+  String get profileSessionExpired;
+
+  /// Guidance when a write received 401 and the session was renewed without repeating the write automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session was renewed. Please try again.'**
+  String get profileSessionRenewedRetry;
+
+  /// Guidance when the server reports the account as missing.
+  ///
+  /// In en, this message translates to:
+  /// **'This account could not be found on the server.'**
+  String get profileAccountMissing;
+
+  /// Guidance when photo storage is unavailable; name editing stays available.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo storage is unavailable. You can still edit your name.'**
+  String get profileStorageUnavailable;
+
+  /// Guidance when the service fails.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is temporarily unavailable. Try again later.'**
+  String get profileServiceUnavailable;
+
+  /// Guidance when the service cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the service. Check your connection.'**
+  String get profileConnectionFailed;
+
+  /// Guidance when the request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The service did not respond in time.'**
+  String get profileTimedOut;
+
+  /// Guidance when the action was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The action was cancelled.'**
+  String get profileCancelled;
+
+  /// Guidance for any other profile failure.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile action failed. Try again later.'**
+  String get profileUnexpected;
+
+  /// Message shown while the profile is being read.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading profile…'**
+  String get profileLoading;
+
+  /// Action that repeats the failed profile read.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get profileRetry;
+
+  /// Action that dismisses the name editing dialog without saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get profileCancel;
 
   /// Warning after sign-out when the server did not confirm revocation.
   ///

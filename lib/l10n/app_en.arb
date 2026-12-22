@@ -110,7 +110,7 @@
 
   "profileEditProfileData": "Edit Profile Data",
   "@profileEditProfileData": {
-    "description": "Disabled profile option for editing account data."
+    "description": "Profile option that opens the name editing dialog."
   },
   "profileSecuritySessions": "Security & Sessions",
   "@profileSecuritySessions": {
@@ -151,6 +151,102 @@
   "profileAvatar": "Profile photo",
   "@profileAvatar": {
     "description": "Accessibility label of the profile avatar image."
+  },
+  "profileChangePhoto": "Change photo",
+  "@profileChangePhoto": {
+    "description": "Accessibility label of the avatar photo action that opens the photo sheet."
+  },
+  "profileTakePhoto": "Take photo",
+  "@profileTakePhoto": {
+    "description": "Action in the photo sheet that opens the camera."
+  },
+  "profileChooseFromGallery": "Choose from gallery",
+  "@profileChooseFromGallery": {
+    "description": "Action in the photo sheet that opens the system photo picker."
+  },
+  "profileRemovePhoto": "Remove photo",
+  "@profileRemovePhoto": {
+    "description": "Action in the photo sheet that removes the current profile photo."
+  },
+  "profileEditName": "Edit name",
+  "@profileEditName": {
+    "description": "Title of the dialog that edits the display name."
+  },
+  "profileNameLabel": "Name",
+  "@profileNameLabel": {
+    "description": "Label of the display name field in the name editing dialog."
+  },
+  "profileSaveName": "Save",
+  "@profileSaveName": {
+    "description": "Submit action of the name editing dialog."
+  },
+  "profileSavingName": "Saving…",
+  "@profileSavingName": {
+    "description": "Name editing submit action while the request is in flight."
+  },
+  "profileNameInvalid": "Enter a name with 1 to 100 characters.",
+  "@profileNameInvalid": {
+    "description": "Guidance when the display name is empty or exceeds the contract bound."
+  },
+  "profileImageInvalid": "This image could not be processed. Choose another photo.",
+  "@profileImageInvalid": {
+    "description": "Guidance when the selected image cannot be processed into the contract shape."
+  },
+  "profileImageTooLarge": "The photo exceeds the 2 MiB limit. Choose a smaller image.",
+  "@profileImageTooLarge": {
+    "description": "Guidance when the selected image exceeds the stored size bound."
+  },
+  "profileConflict": "Your profile was updated elsewhere. Review the latest data and try again.",
+  "@profileConflict": {
+    "description": "Guidance when the profile was updated concurrently elsewhere."
+  },
+  "profileSessionExpired": "Your session expired. Sign in again to continue.",
+  "@profileSessionExpired": {
+    "description": "Guidance when the session is no longer valid."
+  },
+  "profileSessionRenewedRetry": "Your session was renewed. Please try again.",
+  "@profileSessionRenewedRetry": {
+    "description": "Guidance when a write received 401 and the session was renewed without repeating the write automatically."
+  },
+  "profileAccountMissing": "This account could not be found on the server.",
+  "@profileAccountMissing": {
+    "description": "Guidance when the server reports the account as missing."
+  },
+  "profileStorageUnavailable": "Photo storage is unavailable. You can still edit your name.",
+  "@profileStorageUnavailable": {
+    "description": "Guidance when photo storage is unavailable; name editing stays available."
+  },
+  "profileServiceUnavailable": "The service is temporarily unavailable. Try again later.",
+  "@profileServiceUnavailable": {
+    "description": "Guidance when the service fails."
+  },
+  "profileConnectionFailed": "Could not reach the service. Check your connection.",
+  "@profileConnectionFailed": {
+    "description": "Guidance when the service cannot be reached."
+  },
+  "profileTimedOut": "The service did not respond in time.",
+  "@profileTimedOut": {
+    "description": "Guidance when the request times out."
+  },
+  "profileCancelled": "The action was cancelled.",
+  "@profileCancelled": {
+    "description": "Guidance when the action was cancelled."
+  },
+  "profileUnexpected": "The profile action failed. Try again later.",
+  "@profileUnexpected": {
+    "description": "Guidance for any other profile failure."
+  },
+  "profileLoading": "Loading profile…",
+  "@profileLoading": {
+    "description": "Message shown while the profile is being read."
+  },
+  "profileRetry": "Try again",
+  "@profileRetry": {
+    "description": "Action that repeats the failed profile read."
+  },
+  "profileCancel": "Cancel",
+  "@profileCancel": {
+    "description": "Action that dismisses the name editing dialog without saving."
   },
 
   "signOutRemoteUnconfirmed": "Signed out locally; server revocation was not confirmed.",

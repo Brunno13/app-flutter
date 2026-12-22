@@ -8,6 +8,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_avatar_services.dart';
 import '../helpers/fake_auth_repository.dart';
 
 const unconfirmedRevocationText =
@@ -48,6 +49,7 @@ void main() {
           themeViewModel: ThemeViewModel(),
           session: controller,
           createAuthViewModel: () => AuthViewModel(repo),
+          createProfileViewModel: createFakeProfileViewModel,
         ),
       );
       await tester.pumpAndSettle();
@@ -97,6 +99,7 @@ void main() {
             themeViewModel: ThemeViewModel(),
             session: controller,
             createAuthViewModel: () => AuthViewModel(repo),
+            createProfileViewModel: createFakeProfileViewModel,
           ),
         );
         await tester.pumpAndSettle();
@@ -136,6 +139,7 @@ void main() {
         themeViewModel: ThemeViewModel(),
         session: session,
         createAuthViewModel: () => AuthViewModel(repository),
+        createProfileViewModel: createFakeProfileViewModel,
       ),
     );
     await tester.pumpAndSettle();
@@ -194,6 +198,7 @@ void main() {
         themeViewModel: ThemeViewModel(),
         session: session,
         createAuthViewModel: () => AuthViewModel(repository),
+        createProfileViewModel: createFakeProfileViewModel,
       ),
     );
     await tester.pumpAndSettle();
@@ -232,6 +237,7 @@ void main() {
         themeViewModel: ThemeViewModel(),
         session: controller,
         createAuthViewModel: () => AuthViewModel(repo),
+        createProfileViewModel: createFakeProfileViewModel,
       ),
     );
     await tester.pumpAndSettle();
@@ -269,6 +275,7 @@ void main() {
           themeViewModel: theme,
           session: controller,
           createAuthViewModel: () => AuthViewModel(repo),
+          createProfileViewModel: createFakeProfileViewModel,
         ),
       );
       await tester.pumpAndSettle();

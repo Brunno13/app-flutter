@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:app_flutter/app/app.dart';
+import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/profile/profile.dart';
 import 'package:flutter/services.dart'
     show AssetManifest, appFlavor, rootBundle;
 import 'package:flutter/widgets.dart';
@@ -66,8 +68,12 @@ Future<App> prepareApp(GetIt container) async {
   return App(
     themeViewModel: themeViewModel,
     session: session,
+    accountDisplayName: container<AccountDisplayName>(),
     createAuthViewModel: session == null
         ? null
         : () => container<AuthViewModel>(),
+    createProfileViewModel: session == null
+        ? null
+        : () => container<ProfileViewModel>(),
   );
 }

@@ -131,6 +131,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAvatar => 'Profile photo';
 
   @override
+  String get profileChangePhoto => 'Change photo';
+
+  @override
+  String get profileTakePhoto => 'Take photo';
+
+  @override
+  String get profileChooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get profileRemovePhoto => 'Remove photo';
+
+  @override
+  String get profileEditName => 'Edit name';
+
+  @override
+  String get profileNameLabel => 'Name';
+
+  @override
+  String get profileSaveName => 'Save';
+
+  @override
+  String get profileSavingName => 'Saving…';
+
+  @override
+  String get profileNameInvalid => 'Enter a name with 1 to 100 characters.';
+
+  @override
+  String get profileImageInvalid =>
+      'This image could not be processed. Choose another photo.';
+
+  @override
+  String get profileImageTooLarge =>
+      'The photo exceeds the 2 MiB limit. Choose a smaller image.';
+
+  @override
+  String get profileConflict =>
+      'Your profile was updated elsewhere. Review the latest data and try again.';
+
+  @override
+  String get profileSessionExpired =>
+      'Your session expired. Sign in again to continue.';
+
+  @override
+  String get profileSessionRenewedRetry =>
+      'Your session was renewed. Please try again.';
+
+  @override
+  String get profileAccountMissing =>
+      'This account could not be found on the server.';
+
+  @override
+  String get profileStorageUnavailable =>
+      'Photo storage is unavailable. You can still edit your name.';
+
+  @override
+  String get profileServiceUnavailable =>
+      'The service is temporarily unavailable. Try again later.';
+
+  @override
+  String get profileConnectionFailed =>
+      'Could not reach the service. Check your connection.';
+
+  @override
+  String get profileTimedOut => 'The service did not respond in time.';
+
+  @override
+  String get profileCancelled => 'The action was cancelled.';
+
+  @override
+  String get profileUnexpected => 'The profile action failed. Try again later.';
+
+  @override
+  String get profileLoading => 'Loading profile…';
+
+  @override
+  String get profileRetry => 'Try again';
+
+  @override
+  String get profileCancel => 'Cancel';
+
+  @override
   String get signOutRemoteUnconfirmed =>
       'Signed out locally; server revocation was not confirmed.';
 

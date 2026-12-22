@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/theme/data/objectbox_theme_preferences.dart';
@@ -10,6 +11,15 @@ import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.d
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/data/objectbox/objectbox_notes_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
+import 'package:app_flutter/features/profile/data/images/avatar_png_converter.dart';
+import 'package:app_flutter/features/profile/data/persistence/profile_cache.dart';
+import 'package:app_flutter/features/profile/data/repositories/profile_call_credentials.dart';
+import 'package:app_flutter/features/profile/data/repositories/quarkus_profile_repository.dart';
+import 'package:app_flutter/features/profile/domain/repositories/profile_repository.dart';
+import 'package:app_flutter/features/profile/domain/services/avatar_image_converter.dart';
+import 'package:app_flutter/features/profile/domain/services/avatar_image_picker.dart';
+import 'package:app_flutter/features/profile/domain/services/profile_display_name_sink.dart';
+import 'package:app_flutter/features/profile/presentation/images/plugin_avatar_image_picker.dart';
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
 import 'package:app_flutter/shared/data/security/flutter_secure_storage_adapter.dart';
@@ -28,15 +38,20 @@ import 'dependency_injection.config.dart';
   // Registered manually below: the store with its runtime directory and
   // close callback, the platform secure storage with its security options,
   // the secure storage port (tests inject an in-memory stand-in), the
-  // transport with the configured endpoint and dispose callback, and the
+  // transport with the configured endpoint and dispose callback, the
   // auth adapter with its persisted-record store and session-scoped notes
-  // repository. The list covers the manually registered types the generated
-  // factories depend on.
+  // repository, and the profile adapter with its display cache and the
+  // same-API credential bridge. The list covers the manually registered
+  // types the generated factories depend on.
   ignoreUnregisteredTypes: [
     NotesRepository,
     FlutterSecureStorage,
     HttpTransport,
     AuthRepository,
+    ProfileRepository,
+    AvatarImagePicker,
+    AvatarImageConverter,
+    ProfileDisplayNameSink,
   ],
 )
 Future<void> configureDependencies(
@@ -90,6 +105,14 @@ Future<void> configureDependencies(
     );
   }
 
+  // Display-name bridge: the profile view-model announces confirmed names
+  // through the port and the home screen listens to the same instance. One
+  // instance serves both keys and lives with the application; it carries
+  // display data only, never credentials or photos.
+  final accountDisplayName = AccountDisplayName();
+  container.registerSingleton<AccountDisplayName>(accountDisplayName);
+  container.registerSingleton<ProfileDisplayNameSink>(accountDisplayName);
+
   // HTTP transport: registered only when an endpoint is configured, mirroring
   // the ObjectBox store above. Disposed with the container; nothing resolves
   // it until a feature consumes the port.
@@ -118,6 +141,26 @@ Future<void> configureDependencies(
             environment: environment.name,
             baseUrl: endpoint,
           );
+    // Profile display cache: the same isolation and boundary semantics as
+    // the login cache above; the composition root erases it on every
+    // session boundary through the clearPreferences hook below.
+    final profileCache = objectBoxDirectory == null
+        ? null
+        : ProfileCache.lazy(
+            () => container<Store>(),
+            environment: environment.name,
+            baseUrl: endpoint,
+          );
+
+    // Profile image services: the platform picker lives in presentation
+    // and the converter in Data; both are injected into the factory-scoped
+    // profile view-model.
+    container.registerLazySingleton<AvatarImagePicker>(
+      () => PluginAvatarImagePicker(),
+    );
+    container.registerLazySingleton<AvatarImageConverter>(
+      () => AvatarPngConverter(),
+    );
 
     // Auth adapter: registered with the transport and the persisted-record
     // store for configured builds. The published session
@@ -134,7 +177,25 @@ Future<void> configureDependencies(
           invalidationDirectory: invalidationDirectory,
         ),
         profileCache: cache,
-        clearPreferences: preferences?.clear,
+        clearPreferences: () {
+          Object? failure;
+          StackTrace? stackTrace;
+          try {
+            preferences?.clear();
+          } on Object catch (error, trace) {
+            failure = error;
+            stackTrace = trace;
+          }
+          try {
+            profileCache?.clear();
+          } on Object catch (error, trace) {
+            failure ??= error;
+            stackTrace ??= trace;
+          }
+          if (failure != null) {
+            Error.throwWithStackTrace(failure, stackTrace!);
+          }
+        },
       ),
       dispose: (repository) {
         if (repository case final QuarkusAuthRepository concrete) {
@@ -142,6 +203,24 @@ Future<void> configureDependencies(
         }
       },
     );
+
+    // Profile adapter: the published profile contract of API Quarkus
+    // v1.3.0. The Bearer credential and the holder identity are wired
+    // through the composition root over the auth adapter, so the token
+    // never travels through the repository contract and the transport
+    // pins it to the same API.
+    container.registerLazySingleton<ProfileRepository>(() {
+      final auth = container<AuthRepository>();
+      if (auth case final QuarkusAuthRepository concrete) {
+        return QuarkusProfileRepository(
+          container<HttpTransport>(),
+          concrete,
+          _ProfileSessionBridge(concrete),
+          cache: profileCache,
+        );
+      }
+      throw StateError('Auth adapter is not the Quarkus implementation.');
+    });
   }
 
   if (endpoint == null) {
@@ -176,4 +255,19 @@ Future<void> configureDependencies(
 
   container.init();
   await container.allReady();
+}
+
+/// Wires the auth adapter's same-API accessors into the profile repository
+/// port. The token is read per call, never cached by the profile feature
+/// and never reachable through a resolved session.
+class _ProfileSessionBridge implements ProfileCallCredentials {
+  const _ProfileSessionBridge(this._auth);
+
+  final QuarkusAuthRepository _auth;
+
+  @override
+  String? get accessToken => _auth.sameApiAccessToken;
+
+  @override
+  String? get userId => _auth.sameApiUserId;
 }

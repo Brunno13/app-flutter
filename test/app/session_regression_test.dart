@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:app_flutter/app/bootstrap/bootstrap.dart';
+import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
 
@@ -238,7 +239,8 @@ void main() {
   ]) {
     test('bootstrap resolves $scenario before constructing the app', () async {
       final container = GetIt.asNewInstance()
-        ..registerSingleton(ThemeViewModel());
+        ..registerSingleton(ThemeViewModel())
+        ..registerSingleton(AccountDisplayName());
       addTearDown(() => container.reset());
       if (scenario != 'offline') {
         container.registerSingleton<AuthRepository>(repository);

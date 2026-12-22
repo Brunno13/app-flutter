@@ -99,9 +99,112 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "4:7943444341731312411",
+      "lastPropertyId": "6:6641948572571114206",
+      "name": "AvatarCacheEntity",
+      "properties": [
+        {
+          "id": "1:3440222725639597010",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:3993622250596729129",
+          "name": "scope",
+          "type": 9
+        },
+        {
+          "id": "3:4517965609337329413",
+          "name": "userId",
+          "type": 9
+        },
+        {
+          "id": "4:5450207038679258600",
+          "name": "bytes",
+          "type": 23
+        },
+        {
+          "id": "5:7629581046372953025",
+          "name": "sizeBytes",
+          "type": 6
+        },
+        {
+          "id": "6:6641948572571114206",
+          "name": "updatedAt",
+          "type": 10
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "5:4842800902821716243",
+      "lastPropertyId": "11:3922041359995805322",
+      "name": "ProfileCacheEntity",
+      "properties": [
+        {
+          "id": "1:1309417605441083647",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4480512657528717292",
+          "name": "scope",
+          "type": 9
+        },
+        {
+          "id": "3:7725837972518075389",
+          "name": "userId",
+          "type": 9
+        },
+        {
+          "id": "4:3220134789970736872",
+          "name": "name",
+          "type": 9
+        },
+        {
+          "id": "5:6689065958091180652",
+          "name": "email",
+          "type": 9
+        },
+        {
+          "id": "6:8216281604276201445",
+          "name": "hasAvatar",
+          "type": 1
+        },
+        {
+          "id": "7:4689095569908221190",
+          "name": "avatarContentType",
+          "type": 9
+        },
+        {
+          "id": "8:2401933527743669208",
+          "name": "avatarSizeBytes",
+          "type": 6
+        },
+        {
+          "id": "9:5417088405488591290",
+          "name": "avatarWidth",
+          "type": 6
+        },
+        {
+          "id": "10:2462511045214721447",
+          "name": "avatarHeight",
+          "type": 6
+        },
+        {
+          "id": "11:3922041359995805322",
+          "name": "avatarUpdatedAt",
+          "type": 10
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "3:885436494519297844",
+  "lastEntityId": "5:4842800902821716243",
   "lastIndexId": "0:0",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",

@@ -110,7 +110,7 @@
 
   "profileEditProfileData": "Editar dados do perfil",
   "@profileEditProfileData": {
-    "description": "Opção desativada do perfil para editar dados da conta."
+    "description": "Opção do perfil que abre o diálogo de edição de nome."
   },
   "profileSecuritySessions": "Segurança e sessões",
   "@profileSecuritySessions": {
@@ -151,6 +151,102 @@
   "profileAvatar": "Foto do perfil",
   "@profileAvatar": {
     "description": "Rótulo de acessibilidade da imagem do avatar do perfil."
+  },
+  "profileChangePhoto": "Alterar foto",
+  "@profileChangePhoto": {
+    "description": "Rótulo de acessibilidade da ação de foto do avatar que abre a folha de fotos."
+  },
+  "profileTakePhoto": "Tirar foto",
+  "@profileTakePhoto": {
+    "description": "Ação na folha de fotos que abre a câmera."
+  },
+  "profileChooseFromGallery": "Escolher da galeria",
+  "@profileChooseFromGallery": {
+    "description": "Ação na folha de fotos que abre o seletor de fotos do sistema."
+  },
+  "profileRemovePhoto": "Remover foto",
+  "@profileRemovePhoto": {
+    "description": "Ação na folha de fotos que remove a foto de perfil atual."
+  },
+  "profileEditName": "Editar nome",
+  "@profileEditName": {
+    "description": "Título do diálogo que edita o nome de exibição."
+  },
+  "profileNameLabel": "Nome",
+  "@profileNameLabel": {
+    "description": "Rótulo do campo de nome de exibição no diálogo de edição de nome."
+  },
+  "profileSaveName": "Salvar",
+  "@profileSaveName": {
+    "description": "Ação de envio do diálogo de edição de nome."
+  },
+  "profileSavingName": "Salvando…",
+  "@profileSavingName": {
+    "description": "Ação de envio da edição de nome enquanto a requisição está em andamento."
+  },
+  "profileNameInvalid": "Informe um nome com 1 a 100 caracteres.",
+  "@profileNameInvalid": {
+    "description": "Orientação quando o nome de exibição está vazio ou excede o limite do contrato."
+  },
+  "profileImageInvalid": "Não foi possível processar esta imagem. Escolha outra foto.",
+  "@profileImageInvalid": {
+    "description": "Orientação quando a imagem selecionada não pode ser processada no formato do contrato."
+  },
+  "profileImageTooLarge": "A foto excede o limite de 2 MiB. Escolha uma imagem menor.",
+  "@profileImageTooLarge": {
+    "description": "Orientação quando a imagem selecionada excede o limite de tamanho armazenado."
+  },
+  "profileConflict": "Seu perfil foi atualizado em outro lugar. Revise os dados mais recentes e tente novamente.",
+  "@profileConflict": {
+    "description": "Orientação quando o perfil foi atualizado concorrentemente em outro lugar."
+  },
+  "profileSessionExpired": "Sua sessão expirou. Entre novamente para continuar.",
+  "@profileSessionExpired": {
+    "description": "Orientação quando a sessão não é mais válida."
+  },
+  "profileSessionRenewedRetry": "Sua sessão foi renovada. Tente novamente.",
+  "@profileSessionRenewedRetry": {
+    "description": "Orientação quando uma escrita recebeu 401 e a sessão foi renovada sem repetir a escrita automaticamente."
+  },
+  "profileAccountMissing": "Esta conta não foi encontrada no servidor.",
+  "@profileAccountMissing": {
+    "description": "Orientação quando o servidor informa que a conta não existe."
+  },
+  "profileStorageUnavailable": "O armazenamento de fotos está indisponível. Você ainda pode editar seu nome.",
+  "@profileStorageUnavailable": {
+    "description": "Orientação quando o armazenamento de fotos está indisponível; a edição de nome continua disponível."
+  },
+  "profileServiceUnavailable": "O serviço está temporariamente indisponível. Tente novamente mais tarde.",
+  "@profileServiceUnavailable": {
+    "description": "Orientação quando o serviço falha."
+  },
+  "profileConnectionFailed": "Não foi possível conectar ao serviço. Verifique sua conexão.",
+  "@profileConnectionFailed": {
+    "description": "Orientação quando não é possível conectar ao serviço."
+  },
+  "profileTimedOut": "O serviço não respondeu a tempo.",
+  "@profileTimedOut": {
+    "description": "Orientação quando a requisição atinge o tempo limite."
+  },
+  "profileCancelled": "A ação foi cancelada.",
+  "@profileCancelled": {
+    "description": "Orientação quando a ação foi cancelada."
+  },
+  "profileUnexpected": "A ação de perfil falhou. Tente novamente mais tarde.",
+  "@profileUnexpected": {
+    "description": "Orientação para qualquer outra falha de perfil."
+  },
+  "profileLoading": "Carregando perfil…",
+  "@profileLoading": {
+    "description": "Mensagem exibida enquanto o perfil está sendo lido."
+  },
+  "profileRetry": "Tentar novamente",
+  "@profileRetry": {
+    "description": "Ação que repete a leitura de perfil que falhou."
+  },
+  "profileCancel": "Cancelar",
+  "@profileCancel": {
+    "description": "Ação que descarta o diálogo de edição de nome sem salvar."
   },
 
   "signOutRemoteUnconfirmed": "Saída local concluída; a revogação no servidor não foi confirmada.",

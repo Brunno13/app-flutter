@@ -8,12 +8,19 @@ class RecordedRequest {
     required this.uri,
     required this.headers,
     required this.body,
+    required this.bodyBytes,
   });
 
   final String method;
   final Uri uri;
   final HttpHeaders headers;
+
+  /// UTF-8 decoding of [bodyBytes]; binary bodies decode with replacement
+  /// characters, so byte-level assertions must use [bodyBytes].
   final String body;
+
+  /// The raw request body, exactly as received.
+  final List<int> bodyBytes;
 }
 
 /// Loopback HTTP server used by transport tests.
@@ -32,13 +39,18 @@ class LoopbackServer {
     final instance = LoopbackServer._(server);
     server.listen((request) async {
       try {
-        final body = await utf8.decoder.bind(request).join();
+        final bytes = <int>[];
+        await for (final chunk in request) {
+          bytes.addAll(chunk);
+        }
+        final body = utf8.decode(bytes, allowMalformed: true);
         instance.requests.add(
           RecordedRequest(
             method: request.method,
             uri: request.uri,
             headers: request.headers,
             body: body,
+            bodyBytes: bytes,
           ),
         );
         if (handler != null) {

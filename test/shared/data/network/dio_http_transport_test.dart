@@ -81,6 +81,35 @@ void main() {
     expect(server.requests.single.headers.value('content-type'), 'text/plain');
   });
 
+  test(
+    'sends a binary body as raw bytes without text transformation',
+    () async {
+      final server = await LoopbackServer.start();
+      addTearDown(server.stop);
+      final transport = transportFor(server.origin);
+      addTearDown(transport.dispose);
+
+      // A multipart upload body: bytes that are not valid UTF-8 text and
+      // must cross the transport unchanged.
+      final bytes = <int>[0, 137, 80, 78, 71, 13, 10, 26, 10, 255, 45, 45];
+      await transport.send(
+        HttpRequest(
+          method: HttpMethod.put,
+          path: '/upload',
+          headers: const {'content-type': 'multipart/form-data; boundary=x'},
+          bodyBytes: bytes,
+        ),
+      );
+
+      final recorded = server.requests.single;
+      expect(recorded.bodyBytes, bytes);
+      expect(
+        recorded.headers.value('content-type'),
+        'multipart/form-data; boundary=x',
+      );
+    },
+  );
+
   test('keeps the configured base URL path prefix', () async {
     final server = await LoopbackServer.start();
     addTearDown(server.stop);

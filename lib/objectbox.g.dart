@@ -17,6 +17,8 @@ import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 import 'app/theme/data/theme_preference_entity.dart';
 import 'features/auth/data/persistence/login_profile_entity.dart';
 import 'features/note/data/objectbox/note_entity.dart';
+import 'features/profile/data/persistence/avatar_cache_entity.dart';
+import 'features/profile/data/persistence/profile_cache_entity.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
 
@@ -135,6 +137,128 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(4, 7943444341731312411),
+    name: 'AvatarCacheEntity',
+    lastPropertyId: const obx_int.IdUid(6, 6641948572571114206),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 3440222725639597010),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 3993622250596729129),
+        name: 'scope',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 4517965609337329413),
+        name: 'userId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 5450207038679258600),
+        name: 'bytes',
+        type: 23,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 7629581046372953025),
+        name: 'sizeBytes',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 6641948572571114206),
+        name: 'updatedAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(5, 4842800902821716243),
+    name: 'ProfileCacheEntity',
+    lastPropertyId: const obx_int.IdUid(11, 3922041359995805322),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 1309417605441083647),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 4480512657528717292),
+        name: 'scope',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 7725837972518075389),
+        name: 'userId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 3220134789970736872),
+        name: 'name',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 6689065958091180652),
+        name: 'email',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 8216281604276201445),
+        name: 'hasAvatar',
+        type: 1,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(7, 4689095569908221190),
+        name: 'avatarContentType',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 2401933527743669208),
+        name: 'avatarSizeBytes',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 5417088405488591290),
+        name: 'avatarWidth',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 2462511045214721447),
+        name: 'avatarHeight',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(11, 3922041359995805322),
+        name: 'avatarUpdatedAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -176,7 +300,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(3, 885436494519297844),
+    lastEntityId: const obx_int.IdUid(5, 4842800902821716243),
     lastIndexId: const obx_int.IdUid(0, 0),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
@@ -338,6 +462,162 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    AvatarCacheEntity: obx_int.EntityDefinition<AvatarCacheEntity>(
+      model: _entities[3],
+      toOneRelations: (AvatarCacheEntity object) => [],
+      toManyRelations: (AvatarCacheEntity object) => {},
+      getId: (AvatarCacheEntity object) => object.id,
+      setId: (AvatarCacheEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (AvatarCacheEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final bytesOffset = fbb.writeListInt8(object.bytes);
+        fbb.startTable(7);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, bytesOffset);
+        fbb.addInt64(4, object.sizeBytes);
+        fbb.addInt64(5, object.updatedAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final bytesParam = const fb.Uint8ListReader(
+          lazy: false,
+        ).vTableGet(buffer, rootOffset, 10, Uint8List(0)) as Uint8List;
+        final sizeBytesParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          12,
+          0,
+        );
+        final updatedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 14, 0),
+          isUtc: true,
+        );
+        final object = AvatarCacheEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          bytes: bytesParam,
+          sizeBytes: sizeBytesParam,
+          updatedAt: updatedAtParam,
+        );
+
+        return object;
+      },
+    ),
+    ProfileCacheEntity: obx_int.EntityDefinition<ProfileCacheEntity>(
+      model: _entities[4],
+      toOneRelations: (ProfileCacheEntity object) => [],
+      toManyRelations: (ProfileCacheEntity object) => {},
+      getId: (ProfileCacheEntity object) => object.id,
+      setId: (ProfileCacheEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (ProfileCacheEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final nameOffset = fbb.writeString(object.name);
+        final emailOffset = fbb.writeString(object.email);
+        final avatarContentTypeOffset = fbb.writeString(
+          object.avatarContentType,
+        );
+        fbb.startTable(12);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, nameOffset);
+        fbb.addOffset(4, emailOffset);
+        fbb.addBool(5, object.hasAvatar);
+        fbb.addOffset(6, avatarContentTypeOffset);
+        fbb.addInt64(7, object.avatarSizeBytes);
+        fbb.addInt64(8, object.avatarWidth);
+        fbb.addInt64(9, object.avatarHeight);
+        fbb.addInt64(10, object.avatarUpdatedAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final nameParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final emailParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final hasAvatarParam = const fb.BoolReader().vTableGet(
+          buffer,
+          rootOffset,
+          14,
+          false,
+        );
+        final avatarContentTypeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 16, '');
+        final avatarSizeBytesParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          18,
+          0,
+        );
+        final avatarWidthParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          20,
+          0,
+        );
+        final avatarHeightParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          22,
+          0,
+        );
+        final avatarUpdatedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 24, 0),
+          isUtc: true,
+        );
+        final object = ProfileCacheEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          name: nameParam,
+          email: emailParam,
+          hasAvatar: hasAvatarParam,
+          avatarContentType: avatarContentTypeParam,
+          avatarSizeBytes: avatarSizeBytesParam,
+          avatarWidth: avatarWidthParam,
+          avatarHeight: avatarHeightParam,
+          avatarUpdatedAt: avatarUpdatedAtParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -419,5 +699,96 @@ class ThemePreferenceEntity_ {
   /// See [ThemePreferenceEntity.choice].
   static final choice = obx.QueryStringProperty<ThemePreferenceEntity>(
     _entities[2].properties[3],
+  );
+}
+
+/// [AvatarCacheEntity] entity fields to define ObjectBox queries.
+class AvatarCacheEntity_ {
+  /// See [AvatarCacheEntity.id].
+  static final id = obx.QueryIntegerProperty<AvatarCacheEntity>(
+    _entities[3].properties[0],
+  );
+
+  /// See [AvatarCacheEntity.scope].
+  static final scope = obx.QueryStringProperty<AvatarCacheEntity>(
+    _entities[3].properties[1],
+  );
+
+  /// See [AvatarCacheEntity.userId].
+  static final userId = obx.QueryStringProperty<AvatarCacheEntity>(
+    _entities[3].properties[2],
+  );
+
+  /// See [AvatarCacheEntity.bytes].
+  static final bytes = obx.QueryByteVectorProperty<AvatarCacheEntity>(
+    _entities[3].properties[3],
+  );
+
+  /// See [AvatarCacheEntity.sizeBytes].
+  static final sizeBytes = obx.QueryIntegerProperty<AvatarCacheEntity>(
+    _entities[3].properties[4],
+  );
+
+  /// See [AvatarCacheEntity.updatedAt].
+  static final updatedAt = obx.QueryDateProperty<AvatarCacheEntity>(
+    _entities[3].properties[5],
+  );
+}
+
+/// [ProfileCacheEntity] entity fields to define ObjectBox queries.
+class ProfileCacheEntity_ {
+  /// See [ProfileCacheEntity.id].
+  static final id = obx.QueryIntegerProperty<ProfileCacheEntity>(
+    _entities[4].properties[0],
+  );
+
+  /// See [ProfileCacheEntity.scope].
+  static final scope = obx.QueryStringProperty<ProfileCacheEntity>(
+    _entities[4].properties[1],
+  );
+
+  /// See [ProfileCacheEntity.userId].
+  static final userId = obx.QueryStringProperty<ProfileCacheEntity>(
+    _entities[4].properties[2],
+  );
+
+  /// See [ProfileCacheEntity.name].
+  static final name = obx.QueryStringProperty<ProfileCacheEntity>(
+    _entities[4].properties[3],
+  );
+
+  /// See [ProfileCacheEntity.email].
+  static final email = obx.QueryStringProperty<ProfileCacheEntity>(
+    _entities[4].properties[4],
+  );
+
+  /// See [ProfileCacheEntity.hasAvatar].
+  static final hasAvatar = obx.QueryBooleanProperty<ProfileCacheEntity>(
+    _entities[4].properties[5],
+  );
+
+  /// See [ProfileCacheEntity.avatarContentType].
+  static final avatarContentType = obx.QueryStringProperty<ProfileCacheEntity>(
+    _entities[4].properties[6],
+  );
+
+  /// See [ProfileCacheEntity.avatarSizeBytes].
+  static final avatarSizeBytes = obx.QueryIntegerProperty<ProfileCacheEntity>(
+    _entities[4].properties[7],
+  );
+
+  /// See [ProfileCacheEntity.avatarWidth].
+  static final avatarWidth = obx.QueryIntegerProperty<ProfileCacheEntity>(
+    _entities[4].properties[8],
+  );
+
+  /// See [ProfileCacheEntity.avatarHeight].
+  static final avatarHeight = obx.QueryIntegerProperty<ProfileCacheEntity>(
+    _entities[4].properties[9],
+  );
+
+  /// See [ProfileCacheEntity.avatarUpdatedAt].
+  static final avatarUpdatedAt = obx.QueryDateProperty<ProfileCacheEntity>(
+    _entities[4].properties[10],
   );
 }
