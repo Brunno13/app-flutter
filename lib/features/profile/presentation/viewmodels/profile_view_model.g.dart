@@ -150,6 +150,24 @@ mixin _$ProfileViewModel on ProfileViewModelBase, Store {
     });
   }
 
+  late final _$avatarLoadFailedAtom = Atom(
+    name: 'ProfileViewModelBase.avatarLoadFailed',
+    context: context,
+  );
+
+  @override
+  bool get avatarLoadFailed {
+    _$avatarLoadFailedAtom.reportRead();
+    return super.avatarLoadFailed;
+  }
+
+  @override
+  set avatarLoadFailed(bool value) {
+    _$avatarLoadFailedAtom.reportWrite(value, super.avatarLoadFailed, () {
+      super.avatarLoadFailed = value;
+    });
+  }
+
   late final _$loadAsyncAction = AsyncAction(
     'ProfileViewModelBase.load',
     context: context,
@@ -190,6 +208,23 @@ mixin _$ProfileViewModel on ProfileViewModelBase, Store {
     return _$removePhotoAsyncAction.run(() => super.removePhoto());
   }
 
+  late final _$ProfileViewModelBaseActionController = ActionController(
+    name: 'ProfileViewModelBase',
+    context: context,
+  );
+
+  @override
+  void clearFailure() {
+    final _$actionInfo = _$ProfileViewModelBaseActionController.startAction(
+      name: 'ProfileViewModelBase.clearFailure',
+    );
+    try {
+      return super.clearFailure();
+    } finally {
+      _$ProfileViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
   @override
   String toString() {
     return '''
@@ -200,6 +235,7 @@ isSavingName: ${isSavingName},
 isChangingPhoto: ${isChangingPhoto},
 isRemovingPhoto: ${isRemovingPhoto},
 failure: ${failure},
+avatarLoadFailed: ${avatarLoadFailed},
 hasAvatar: ${hasAvatar},
 isBusy: ${isBusy}
     ''';

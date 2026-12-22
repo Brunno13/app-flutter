@@ -131,7 +131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAvatar => 'Profile photo';
 
   @override
-  String get profileChangePhoto => 'Change photo';
+  String get profileChangePhoto => 'Change Photo';
 
   @override
   String get profileTakePhoto => 'Take photo';
@@ -143,13 +143,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileRemovePhoto => 'Remove photo';
 
   @override
-  String get profileEditName => 'Edit name';
-
-  @override
   String get profileNameLabel => 'Name';
-
-  @override
-  String get profileSaveName => 'Save';
 
   @override
   String get profileSavingName => 'Saving…';
@@ -209,7 +203,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileRetry => 'Try again';
 
   @override
-  String get profileCancel => 'Cancel';
+  String get editProfileTitle => 'Edit Profile';
+
+  @override
+  String get editProfileUpdateTitle => 'Update Profile';
+
+  @override
+  String get editProfileSaveChanges => 'Save Changes';
+
+  @override
+  String get editProfileSaved => 'Profile updated.';
 
   @override
   String get signOutRemoteUnconfirmed =>

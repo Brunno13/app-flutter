@@ -152,9 +152,9 @@
   "@profileAvatar": {
     "description": "Accessibility label of the profile avatar image."
   },
-  "profileChangePhoto": "Change photo",
+  "profileChangePhoto": "Change Photo",
   "@profileChangePhoto": {
-    "description": "Accessibility label of the avatar photo action that opens the photo sheet."
+    "description": "Label of the button that opens the photo source sheet on the edit profile screen."
   },
   "profileTakePhoto": "Take photo",
   "@profileTakePhoto": {
@@ -168,17 +168,9 @@
   "@profileRemovePhoto": {
     "description": "Action in the photo sheet that removes the current profile photo."
   },
-  "profileEditName": "Edit name",
-  "@profileEditName": {
-    "description": "Title of the dialog that edits the display name."
-  },
   "profileNameLabel": "Name",
   "@profileNameLabel": {
-    "description": "Label of the display name field in the name editing dialog."
-  },
-  "profileSaveName": "Save",
-  "@profileSaveName": {
-    "description": "Submit action of the name editing dialog."
+    "description": "Label of the display name field on the edit profile screen."
   },
   "profileSavingName": "Saving…",
   "@profileSavingName": {
@@ -244,9 +236,21 @@
   "@profileRetry": {
     "description": "Action that repeats the failed profile read."
   },
-  "profileCancel": "Cancel",
-  "@profileCancel": {
-    "description": "Action that dismisses the name editing dialog without saving."
+  "editProfileTitle": "Edit Profile",
+  "@editProfileTitle": {
+    "description": "Title of the edit profile screen app bar."
+  },
+  "editProfileUpdateTitle": "Update Profile",
+  "@editProfileUpdateTitle": {
+    "description": "Heading above the display name field on the edit profile screen."
+  },
+  "editProfileSaveChanges": "Save Changes",
+  "@editProfileSaveChanges": {
+    "description": "Action that submits the edited display name."
+  },
+  "editProfileSaved": "Profile updated.",
+  "@editProfileSaved": {
+    "description": "Confirmation message shown after saving the display name."
   },
 
   "signOutRemoteUnconfirmed": "Signed out locally; server revocation was not confirmed.",

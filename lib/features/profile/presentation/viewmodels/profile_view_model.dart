@@ -64,6 +64,12 @@ abstract class ProfileViewModelBase with Store {
   @observable
   ProfileFailure? failure;
 
+  /// True when the latest [failure] came from downloading the avatar bytes
+  /// after [profile] was already confirmed, so the edit screen can offer a
+  /// retry action without hiding the name form.
+  @observable
+  bool avatarLoadFailed = false;
+
   /// The display name confirmed by the server, or null before the first
   /// successful read.
   String? get displayName => profile?.name;
@@ -89,12 +95,14 @@ abstract class ProfileViewModelBase with Store {
     if (_disposed || isLoading) return;
     isLoading = true;
     failure = null;
+    avatarLoadFailed = false;
     try {
       final fresh = await _repository.fetchProfile();
       if (_disposed) return;
       runInAction(() {
         profile = fresh;
         failure = null;
+        avatarLoadFailed = false;
       });
       _displayNameSink.accept(fresh.name);
       await _syncAvatarBytes();
@@ -118,10 +126,12 @@ abstract class ProfileViewModelBase with Store {
       // The contract validates after trimming; a malformed value must not
       // spend a request.
       failure = const InvalidNameFailure();
+      avatarLoadFailed = false;
       return false;
     }
     isSavingName = true;
     failure = null;
+    avatarLoadFailed = false;
     try {
       final updated = await _repository.updateName(trimmed);
       if (_disposed) return false;
@@ -154,6 +164,7 @@ abstract class ProfileViewModelBase with Store {
     if (_disposed || isBusy) return;
     isChangingPhoto = true;
     failure = null;
+    avatarLoadFailed = false;
     try {
       final source = await _picker.pick(origin);
       if (_disposed) return;
@@ -195,6 +206,7 @@ abstract class ProfileViewModelBase with Store {
     if (_disposed || isBusy) return;
     isRemovingPhoto = true;
     failure = null;
+    avatarLoadFailed = false;
     try {
       await _repository.deleteAvatar();
       if (_disposed) return;
@@ -218,6 +230,15 @@ abstract class ProfileViewModelBase with Store {
     } finally {
       if (!_disposed) runInAction(() => isRemovingPhoto = false);
     }
+  }
+
+  /// Clears transient error guidance from the shared view-model without
+  /// touching the confirmed profile or cached avatar bytes.
+  @action
+  void clearFailure() {
+    if (_disposed) return;
+    failure = null;
+    avatarLoadFailed = false;
   }
 
   /// Marks the instance unusable; late responses are discarded and no
@@ -256,7 +277,10 @@ abstract class ProfileViewModelBase with Store {
     } on ProfileFailure catch (error) {
       if (_disposed) return;
       // Keep the previously shown photo visible on a failed download.
-      runInAction(() => failure = error);
+      runInAction(() {
+        failure = error;
+        avatarLoadFailed = true;
+      });
     }
   }
 }

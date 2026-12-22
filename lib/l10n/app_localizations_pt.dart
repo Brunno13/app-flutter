@@ -145,13 +145,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileRemovePhoto => 'Remover foto';
 
   @override
-  String get profileEditName => 'Editar nome';
-
-  @override
   String get profileNameLabel => 'Nome';
-
-  @override
-  String get profileSaveName => 'Salvar';
 
   @override
   String get profileSavingName => 'Salvando…';
@@ -212,7 +206,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileRetry => 'Tentar novamente';
 
   @override
-  String get profileCancel => 'Cancelar';
+  String get editProfileTitle => 'Editar perfil';
+
+  @override
+  String get editProfileUpdateTitle => 'Atualizar perfil';
+
+  @override
+  String get editProfileSaveChanges => 'Salvar alterações';
+
+  @override
+  String get editProfileSaved => 'Perfil atualizado.';
 
   @override
   String get signOutRemoteUnconfirmed =>

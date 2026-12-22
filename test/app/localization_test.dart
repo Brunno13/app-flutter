@@ -15,6 +15,7 @@ import '../helpers/fake_avatar_services.dart';
 import '../helpers/fake_auth_repository.dart';
 import '../helpers/fake_notes_repository.dart';
 import '../helpers/localized_app.dart';
+import '../helpers/static_edit_profile_view.dart';
 import '../helpers/static_profile_view.dart';
 
 Future<void> pumpApp(
@@ -283,6 +284,25 @@ void main() {
       'ESCURO',
       'AUTO',
       'Sair',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+  });
+
+  testWidgets('edit profile renders in pt-PT', (tester) async {
+    await tester.pumpWidget(
+      localizedApp(
+        home: staticEditProfileView(),
+        locale: const Locale('pt', 'PT'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Editar perfil',
+      'Alterar foto',
+      'Atualizar perfil',
+      'Nome',
+      'Salvar alterações',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }

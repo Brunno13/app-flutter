@@ -100,6 +100,7 @@ abstract final class AppTheme {
         toolbarHeight: AppLayout.navigationHeight,
         elevation: 0,
         scrolledUnderElevation: 0,
+        shape: Border(bottom: BorderSide(color: c.outlineVariant, width: 0.5)),
         systemOverlayStyle: systemUi(c),
       ),
       inputDecorationTheme: InputDecorationThemeData(

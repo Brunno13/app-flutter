@@ -12,28 +12,19 @@ ProfileView staticProfileView({
   String name = 'Test User',
   String email = 'tester@example.org',
   Uint8List? avatarBytes,
-  bool isLoading = false,
-  bool isBusy = false,
-  ProfileFailure? failure,
   ThemeMode themeMode = ThemeMode.light,
   ValueChanged<ThemeMode>? onThemeChanged,
   VoidCallback? onSignOut,
-  VoidCallback? onEditName,
-  VoidCallback? onChangePhoto,
-  VoidCallback? onRetry,
+  VoidCallback? onEditProfile,
 }) => ProfileView(
   profile: noProfile
       ? null
       : profile ??
             Profile(id: 'user-fixture', name: name, email: email, avatar: null),
   avatarBytes: avatarBytes,
-  isLoading: isLoading,
-  isBusy: isBusy,
-  failure: failure,
+  avatarRevision: 0,
   themeMode: themeMode,
   onThemeChanged: onThemeChanged ?? (_) {},
   onSignOut: onSignOut ?? () {},
-  onEditName: onEditName ?? () {},
-  onChangePhoto: onChangePhoto ?? () {},
-  onRetry: onRetry ?? () {},
+  onEditProfile: onEditProfile ?? () {},
 );

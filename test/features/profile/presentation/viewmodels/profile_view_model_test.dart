@@ -109,6 +109,7 @@ void main() {
 
       expect(viewModel.avatarBytes, _photoBytes);
       expect(viewModel.failure, isA<ServiceUnavailableFailure>());
+      expect(viewModel.avatarLoadFailed, isTrue);
     });
 
     test('discards a late response after dispose', () async {
@@ -145,6 +146,19 @@ void main() {
 
       expect(repository.nameUpdates, 0);
       expect(viewModel.failure, isA<InvalidNameFailure>());
+      expect(viewModel.avatarLoadFailed, isFalse);
+    });
+
+    test('clears avatarLoadFailed when rejecting an invalid name', () async {
+      repository.profile = _profileWithAvatar();
+      repository.downloadFailure = const ServiceUnavailableFailure();
+      await viewModel.load();
+      expect(viewModel.avatarLoadFailed, isTrue);
+
+      await viewModel.saveName('   ');
+
+      expect(viewModel.failure, isA<InvalidNameFailure>());
+      expect(viewModel.avatarLoadFailed, isFalse);
     });
 
     test('publishes a write failure and keeps the confirmed profile', () async {
@@ -267,6 +281,20 @@ void main() {
 
       expect(viewModel.avatarBytes, _photoBytes);
       expect(viewModel.toString(), isNot(contains('SECRET-PHOTO-BYTES')));
+    });
+
+    test('clearFailure resets failure and avatarLoadFailed', () async {
+      repository.profile = _profileWithAvatar();
+      repository.downloadFailure = const ServiceUnavailableFailure();
+      await viewModel.load();
+      expect(viewModel.failure, isA<ServiceUnavailableFailure>());
+      expect(viewModel.avatarLoadFailed, isTrue);
+
+      viewModel.clearFailure();
+
+      expect(viewModel.failure, isNull);
+      expect(viewModel.avatarLoadFailed, isFalse);
+      expect(viewModel.profile?.name, 'Test User');
     });
 
     test('refuses operations after dispose', () async {

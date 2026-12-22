@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 GoRouter createAppRouter({
   required WidgetBuilder homeBuilder,
   required WidgetBuilder profileBuilder,
+  required WidgetBuilder editProfileBuilder,
   required WidgetBuilder loginBuilder,
   Listenable? sessionRefresh,
   required bool Function() isAuthenticated,
@@ -49,6 +50,11 @@ GoRouter createAppRouter({
         ],
         builder: (context, state, navigationShell) =>
             _AppShell(navigationShell: navigationShell),
+      ),
+      GoRoute(
+        path: EditProfileRoute.path,
+        name: EditProfileRoute.name,
+        builder: (context, state) => editProfileBuilder(context),
       ),
       GoRoute(
         path: AuthRoute.path,
