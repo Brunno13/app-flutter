@@ -1,2 +1,10 @@
+export 'domain/errors/profile_failure.dart';
+export 'domain/models/profile.dart';
+export 'domain/repositories/profile_repository.dart';
+export 'domain/services/avatar_image_converter.dart';
+export 'domain/services/avatar_image_picker.dart';
+export 'domain/services/profile_display_name_sink.dart';
 export 'presentation/routes/profile_route.dart';
+export 'presentation/viewmodels/profile_view_model.dart';
+export 'presentation/views/profile_page.dart';
 export 'presentation/views/profile_view.dart';

@@ -11,9 +11,11 @@ import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_avatar_services.dart';
 import '../helpers/fake_auth_repository.dart';
 import '../helpers/fake_notes_repository.dart';
 import '../helpers/localized_app.dart';
+import '../helpers/static_profile_view.dart';
 
 Future<void> pumpApp(
   WidgetTester tester,
@@ -27,6 +29,7 @@ Future<void> pumpApp(
       themeViewModel: theme ?? ThemeViewModel(),
       session: controller,
       createAuthViewModel: () => AuthViewModel(repo),
+      createProfileViewModel: createFakeProfileViewModel,
     ),
   );
   await tester.pumpAndSettle();
@@ -265,15 +268,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       localizedApp(
-        home: Scaffold(
-          body: ProfileView(
-            name: 'Test User',
-            email: 'tester@example.org',
-            themeMode: ThemeMode.light,
-            onThemeChanged: (_) {},
-            onSignOut: () {},
-          ),
-        ),
+        home: Scaffold(body: staticProfileView()),
         locale: const Locale('pt', 'PT'),
       ),
     );

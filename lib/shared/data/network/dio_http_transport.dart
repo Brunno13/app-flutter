@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
@@ -84,9 +86,18 @@ class DioHttpTransport implements HttpTransport {
         : token!.onCancel(cancelToken.cancel);
 
     try {
+      final bodyBytes = request.bodyBytes;
       final response = await _dio.request<List<int>>(
         request.path,
-        data: request.body,
+        // Dio only bypasses its text transformer for Uint8List; a plain
+        // List<int> would be sent as its toString(). Binary upload bodies
+        // must therefore cross the boundary as Uint8List. Avoid copying
+        // when the caller already provided a Uint8List.
+        data: bodyBytes == null
+            ? request.body
+            : (bodyBytes is Uint8List
+                  ? bodyBytes
+                  : Uint8List.fromList(bodyBytes)),
         queryParameters: Map<String, dynamic>.of(request.queryParameters),
         cancelToken: cancelToken,
         options: Options(
@@ -115,6 +126,10 @@ class DioHttpTransport implements HttpTransport {
     }
   }
 
+  /// Content type applied by the adapter. Text bodies default to JSON when
+  /// the caller did not choose one; binary bodies ([HttpRequest.bodyBytes])
+  /// carry their own framing header (for example multipart form data) and
+  /// are never defaulted.
   static String? _contentTypeFor(HttpRequest request) {
     if (request.body == null) return null;
     final hasContentType = request.headers.keys.any(

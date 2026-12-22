@@ -17,6 +17,7 @@ class HttpRequest {
     Map<String, String> queryParameters = const {},
     Map<String, String> headers = const {},
     String? body,
+    List<int>? bodyBytes,
     Duration? timeout,
     CancellationToken? cancelToken,
   }) {
@@ -24,12 +25,16 @@ class HttpRequest {
     if (timeout != null && timeout <= Duration.zero) {
       throw ArgumentError.value(timeout, 'timeout', 'must be positive');
     }
+    if (body != null && bodyBytes != null) {
+      throw ArgumentError('body and bodyBytes are mutually exclusive');
+    }
     return HttpRequest._(
       method: method,
       path: path,
       queryParameters: Map.unmodifiable(queryParameters),
       headers: Map.unmodifiable(headers),
       body: body,
+      bodyBytes: bodyBytes,
       timeout: timeout,
       cancelToken: cancelToken,
     );
@@ -41,6 +46,7 @@ class HttpRequest {
     required this.queryParameters,
     required this.headers,
     required this.body,
+    required this.bodyBytes,
     required this.timeout,
     required this.cancelToken,
   });
@@ -56,6 +62,12 @@ class HttpRequest {
 
   /// Pre-serialized body, encoded as UTF-8 by the transport adapter.
   final String? body;
+
+  /// Pre-serialized binary body, sent as raw bytes by the transport
+  /// adapter; mutually exclusive with [body]. Callers carry their own
+  /// `Content-Type` header (for example multipart form data) because the
+  /// adapter only defaults text bodies to JSON.
+  final List<int>? bodyBytes;
 
   /// Time budget for this request; the transport default applies when null.
   final Duration? timeout;

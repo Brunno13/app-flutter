@@ -95,6 +95,21 @@ class QuarkusAuthRepository implements AuthRepository {
   @override
   AuthSession? get currentSession => _currentSession;
 
+  /// Access token of the current session for protected calls of the same
+  /// API.
+  ///
+  /// Exposed only to the composition root, which wires it into feature
+  /// adapters that share the session credential; it is never part of the
+  /// [AuthRepository] contract, never readable through a resolved session
+  /// and never logged. Returns null while anonymous or disposed.
+  String? get sameApiAccessToken =>
+      _disposed || _currentSession == null ? null : _record?.accessToken;
+
+  /// Holder identity (textual UUID) of the current session, for the same
+  /// narrow composition-root access as [sameApiAccessToken].
+  String? get sameApiUserId =>
+      _disposed || _currentSession == null ? null : _record?.user.id;
+
   @override
   Stream<AuthSession?> watchSession() async* {
     // Replay the current value and then forward every change without a

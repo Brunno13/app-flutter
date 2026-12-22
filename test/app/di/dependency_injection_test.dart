@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
@@ -8,6 +9,8 @@ import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
+import 'package:app_flutter/features/profile/data/repositories/quarkus_profile_repository.dart';
+import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
@@ -207,6 +210,55 @@ void main() {
         repository.watchSession().toList(),
         completion(<AuthSession?>[null]),
       );
+    },
+  );
+
+  test(
+    'registers the profile services only when an endpoint is configured',
+    () async {
+      final withoutEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withoutEndpoint.reset());
+
+      await configureDependencies(
+        withoutEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: '',
+      );
+
+      // The display-name bridge is composition state, not a network
+      // dependency: it exists with or without an endpoint.
+      expect(withoutEndpoint.isRegistered<AccountDisplayName>(), isTrue);
+      expect(
+        identical(
+          withoutEndpoint<AccountDisplayName>(),
+          withoutEndpoint<ProfileDisplayNameSink>(),
+        ),
+        isTrue,
+      );
+      expect(withoutEndpoint.isRegistered<ProfileRepository>(), isFalse);
+      expect(withoutEndpoint.isRegistered<AvatarImagePicker>(), isFalse);
+      expect(withoutEndpoint.isRegistered<AvatarImageConverter>(), isFalse);
+
+      final withEndpoint = GetIt.asNewInstance();
+      addTearDown(() => withEndpoint.reset());
+
+      await configureDependencies(
+        withEndpoint,
+        environment: AppEnvironment.production,
+        apiBaseUrl: 'https://api.example.com',
+      );
+
+      expect(withEndpoint.isRegistered<ProfileRepository>(), isTrue);
+      final repository = withEndpoint<ProfileRepository>();
+      expect(withEndpoint<ProfileRepository>(), same(repository));
+      expect(repository, isA<QuarkusProfileRepository>());
+      expect(withEndpoint.isRegistered<AvatarImagePicker>(), isTrue);
+      expect(withEndpoint.isRegistered<AvatarImageConverter>(), isTrue);
+
+      // The profile view-model factory resolves the whole slice.
+      final viewModel = withEndpoint<ProfileViewModel>();
+      expect(viewModel, isA<ProfileViewModel>());
+      viewModel.dispose();
     },
   );
 

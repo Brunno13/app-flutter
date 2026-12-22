@@ -133,6 +133,88 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileAvatar => 'Foto do perfil';
 
   @override
+  String get profileChangePhoto => 'Alterar foto';
+
+  @override
+  String get profileTakePhoto => 'Tirar foto';
+
+  @override
+  String get profileChooseFromGallery => 'Escolher da galeria';
+
+  @override
+  String get profileRemovePhoto => 'Remover foto';
+
+  @override
+  String get profileEditName => 'Editar nome';
+
+  @override
+  String get profileNameLabel => 'Nome';
+
+  @override
+  String get profileSaveName => 'Salvar';
+
+  @override
+  String get profileSavingName => 'Salvando…';
+
+  @override
+  String get profileNameInvalid => 'Informe um nome com 1 a 100 caracteres.';
+
+  @override
+  String get profileImageInvalid =>
+      'Não foi possível processar esta imagem. Escolha outra foto.';
+
+  @override
+  String get profileImageTooLarge =>
+      'A foto excede o limite de 2 MiB. Escolha uma imagem menor.';
+
+  @override
+  String get profileConflict =>
+      'Seu perfil foi atualizado em outro lugar. Revise os dados mais recentes e tente novamente.';
+
+  @override
+  String get profileSessionExpired =>
+      'Sua sessão expirou. Entre novamente para continuar.';
+
+  @override
+  String get profileSessionRenewedRetry =>
+      'Sua sessão foi renovada. Tente novamente.';
+
+  @override
+  String get profileAccountMissing =>
+      'Esta conta não foi encontrada no servidor.';
+
+  @override
+  String get profileStorageUnavailable =>
+      'O armazenamento de fotos está indisponível. Você ainda pode editar seu nome.';
+
+  @override
+  String get profileServiceUnavailable =>
+      'O serviço está temporariamente indisponível. Tente novamente mais tarde.';
+
+  @override
+  String get profileConnectionFailed =>
+      'Não foi possível conectar ao serviço. Verifique sua conexão.';
+
+  @override
+  String get profileTimedOut => 'O serviço não respondeu a tempo.';
+
+  @override
+  String get profileCancelled => 'A ação foi cancelada.';
+
+  @override
+  String get profileUnexpected =>
+      'A ação de perfil falhou. Tente novamente mais tarde.';
+
+  @override
+  String get profileLoading => 'Carregando perfil…';
+
+  @override
+  String get profileRetry => 'Tentar novamente';
+
+  @override
+  String get profileCancel => 'Cancelar';
+
+  @override
   String get signOutRemoteUnconfirmed =>
       'Saída local concluída; a revogação no servidor não foi confirmada.';
 

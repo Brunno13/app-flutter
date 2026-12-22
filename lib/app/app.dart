@@ -1,3 +1,4 @@
+import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/navigation/app_router.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/app_theme.dart';
@@ -26,10 +27,16 @@ class App extends StatefulWidget {
     required this.themeViewModel,
     this.session,
     this.createAuthViewModel,
+    this.createProfileViewModel,
+    this.accountDisplayName,
     super.key,
   }) : assert(
          (session == null) == (createAuthViewModel == null),
          'session and createAuthViewModel must be provided together',
+       ),
+       assert(
+         (session == null) == (createProfileViewModel == null),
+         'session and createProfileViewModel must be provided together',
        );
 
   final ThemeViewModel themeViewModel;
@@ -40,11 +47,22 @@ class App extends StatefulWidget {
   /// Factory of the sign-in ViewModel; required together with [session].
   final AuthViewModel Function()? createAuthViewModel;
 
+  /// Factory of the profile ViewModel; required together with [session].
+  final ProfileViewModel Function()? createProfileViewModel;
+
+  /// Display-name bridge shared with the home screen; the composition root
+  /// provides the registered instance. Falls back to an internal instance
+  /// when omitted.
+  final AccountDisplayName? accountDisplayName;
+
   @override
   State<App> createState() => _AppState();
 }
 
 class _AppState extends State<App> with WidgetsBindingObserver {
+  late final AccountDisplayName _accountDisplayName =
+      widget.accountDisplayName ?? AccountDisplayName();
+
   @override
   void initState() {
     super.initState();
@@ -53,8 +71,17 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (widget.session?.session != null) _syncAccount();
   }
 
+  String? _boundUserId;
+
   void _syncAccount() {
-    widget.themeViewModel.bindAccount(widget.session?.session?.user.id);
+    final session = widget.session?.session;
+    widget.themeViewModel.bindAccount(session?.user.id);
+    // Seed the display-name bridge at account boundaries only: a same-user
+    // renewal must not overwrite a profile-confirmed name.
+    if (session?.user.id != _boundUserId) {
+      _boundUserId = session?.user.id;
+      _accountDisplayName.syncFrom(session?.user.name);
+    }
   }
 
   void _selectTheme(BuildContext context, ThemeMode mode) {
@@ -130,12 +157,17 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final router = _router ??= createAppRouter(
-      homeBuilder: (_) => _withUser((user) => HomeView(userName: user.name)),
+      homeBuilder: (_) => _withUser(
+        (user) => ListenableBuilder(
+          listenable: _accountDisplayName,
+          builder: (_, _) =>
+              HomeView(userName: _accountDisplayName.name ?? user.name),
+        ),
+      ),
       profileBuilder: (_) => _withUser(
-        (user) => Observer(
-          builder: (_) => ProfileView(
-            name: user.name,
-            email: user.email,
+        (_) => Observer(
+          builder: (_) => ProfilePage(
+            createViewModel: widget.createProfileViewModel!,
             themeMode: widget.themeViewModel.themeMode,
             onThemeChanged: (mode) => _selectTheme(context, mode),
             onSignOut: () => _handleSignOut(context),

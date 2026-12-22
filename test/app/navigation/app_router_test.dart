@@ -8,6 +8,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/static_profile_view.dart';
+
 void main() {
   Future<GoRouter> pumpAuthRouter(
     WidgetTester tester, {
@@ -16,13 +18,7 @@ void main() {
   }) async {
     final router = createAppRouter(
       homeBuilder: (_) => const HomeView(userName: 'Test User'),
-      profileBuilder: (_) => ProfileView(
-        name: 'Test User',
-        email: 'tester@example.org',
-        themeMode: ThemeMode.light,
-        onThemeChanged: (_) {},
-        onSignOut: () {},
-      ),
+      profileBuilder: (_) => staticProfileView(),
       loginBuilder: (_) => const Text('Sign in route'),
       sessionRefresh: sessionRefresh,
       isAuthenticated: isAuthenticated,

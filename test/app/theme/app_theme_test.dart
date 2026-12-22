@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_avatar_services.dart';
 import '../../helpers/fake_auth_repository.dart';
 
 void main() {
@@ -35,6 +36,7 @@ void main() {
           themeViewModel: model,
           session: session,
           createAuthViewModel: () => AuthViewModel(repo),
+          createProfileViewModel: createFakeProfileViewModel,
         ),
       );
       await tester.pumpAndSettle();
@@ -68,8 +70,16 @@ void main() {
       dispatcher.platformBrightnessTestValue = Brightness.light;
       await tester.pumpAndSettle();
       expect(brightness(ProfileView), Brightness.dark);
+      expect(
+        tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
+        ThemeMode.dark,
+      );
       await tap('AUTO');
       expect(brightness(ProfileView), Brightness.light);
+      expect(
+        tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
+        ThemeMode.system,
+      );
       dispatcher.platformBrightnessTestValue = Brightness.dark;
       await tester.pumpAndSettle();
       expect(brightness(ProfileView), Brightness.dark);
@@ -77,8 +87,16 @@ void main() {
       expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
       await tap('Profile');
       expect(model.themeMode, ThemeMode.system);
+      expect(
+        tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
+        ThemeMode.system,
+      );
       await tap('LIGHT');
       expect(brightness(ProfileView), Brightness.light);
+      expect(
+        tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
+        ThemeMode.light,
+      );
       view.physicalSize = const Size(320, 568);
       dispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();

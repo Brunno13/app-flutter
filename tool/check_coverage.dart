@@ -6,6 +6,7 @@ bool generated(String path) =>
 
 // Current application behavior. Revisit this list when feature logic lands.
 const behavior = {
+  'lib/app/account/account_display_name.dart',
   'lib/app/config/app_config.dart',
   'lib/app/environment/app_environment.dart',
   'lib/app/navigation/app_router.dart',
@@ -29,6 +30,14 @@ const behavior = {
   'lib/features/note/data/objectbox/objectbox_notes_repository.dart',
   'lib/features/note/domain/models/note.dart',
   'lib/features/note/presentation/viewmodels/notes_view_model.dart',
+  'lib/features/profile/data/images/avatar_png_converter.dart',
+  'lib/features/profile/data/mappers/profile_response_mapper.dart',
+  'lib/features/profile/data/persistence/profile_cache.dart',
+  'lib/features/profile/data/repositories/avatar_multipart.dart',
+  'lib/features/profile/data/repositories/quarkus_profile_repository.dart',
+  'lib/features/profile/domain/errors/profile_failure.dart',
+  'lib/features/profile/domain/models/profile.dart',
+  'lib/features/profile/presentation/viewmodels/profile_view_model.dart',
   'lib/shared/data/network/dio_failure_mapper.dart',
   'lib/shared/data/network/dio_http_transport.dart',
   'lib/shared/data/network/retry_after.dart',
