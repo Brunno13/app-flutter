@@ -19,7 +19,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
 - **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default. A cancellation token can group sequential or concurrent requests. Each request detaches when it finishes. Cancellation is permanent, so start a new scope with a new token.
-- **Authentication:** Login, guarded routes, secure session restoration, refresh rotation and remote sign-out are implemented. Optional biometrics remain planned. E2E and release workflows have their own validation steps.
+- **Authentication:** Login, guarded routes, secure session restoration, refresh rotation, remote sign-out and optional cold-start biometric unlock (`local_auth`, AFT-29; Android runtime validation pending) are implemented. E2E and release workflows have their own validation steps.
 
 ---
 
@@ -63,7 +63,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-12 — Integrate login, session confirmation, single-use refresh rotation and current-session revocation with API Quarkus v1.2.0.
 - [x] Validate the API contract before adding profile, avatar and multi-device session management.
 - [x] Centralize visual styles and persist Light, Dark and Auto for the active account.
-- [ ] Evaluate biometrics.
+- [x] AFT-29 — Add the Security & Sessions screen and optional cold-start biometric unlock (`local_auth`). Android runtime validation and iOS `InfoPlist.strings` localization remain pending.
 
 ### 🔜 Builds and Distribution
 
@@ -98,7 +98,7 @@ The table intentionally separates the **current implementation** from selected f
 | Offline database | ObjectBox 6.0.0-rc.1 | Implemented (offline note slice) |
 | Networking / serialization | Dio 5.x / `json_serializable` | Dio implemented (AFT-11); JSON serialization planned |
 | Authentication | API Quarkus authentication adapter | Login, restore, rotation and logout implemented |
-| Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics planned |
+| Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics implemented (AFT-29, Android runtime validation pending) |
 | Connectivity / localization | `connectivity_plus` / `gen_l10n` + ARB | Localization implemented (AFT-27); connectivity planned |
 | UI catalog / E2E | Widgetbook / Patrol | Planned |
 | Secret scanning | Gitleaks 8.30.1 | Implemented in the test workflow |
@@ -429,7 +429,15 @@ Credentials must never be stored in:
 - logs;
 - user-facing error messages.
 
-Biometric access will use `local_auth` and protect local application access; it will not replace remote authentication.
+### Biometric unlock
+
+Optional biometric unlock lives in `lib/features/security/` and is configured on the **Security** screen (`/profile/security`), opened from **Security & Sessions** in Profile. **Change Password** and **Active Sessions** on that screen are currently visual placeholders.
+
+- Uses `local_auth` with strict availability: the toggle is enabled only when the device supports biometrics (`isDeviceSupported` and `canCheckBiometrics`) **and** at least one biometric is enrolled (`getAvailableBiometrics` is non-empty).
+- Requires `biometricOnly: true` confirmation (no device PIN/pattern/passcode fallback) both to **enable** and to **disable** the setting.
+- Locks private routes on **cold start only** when a session is restored (returning from the background does not re-challenge). Cancellation, failure, temporary or permanent lockout, removed biometrics, and unreadable preference states fail closed, offering retry when eligible or sign-out to email/password login.
+- Persists only the boolean preference in ObjectBox scoped by environment, normalized API URL and user UUID. A new login starts disabled and sign-out clears it locally. Biometrics protect local app access only and never replace remote authentication or `flutter_secure_storage`.
+- Native setup: Android uses `FlutterFragmentActivity` (preserving the secure-storage `flush` channel) with `USE_BIOMETRIC`; iOS declares `NSFaceIDUsageDescription` in `Info.plist`. Android emulator/device verification and `InfoPlist.strings` localization remain pending.
 
 
 ---
