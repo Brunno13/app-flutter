@@ -20,6 +20,11 @@ import 'package:app_flutter/features/profile/domain/services/avatar_image_conver
 import 'package:app_flutter/features/profile/domain/services/avatar_image_picker.dart';
 import 'package:app_flutter/features/profile/domain/services/profile_display_name_sink.dart';
 import 'package:app_flutter/features/profile/presentation/images/plugin_avatar_image_picker.dart';
+import 'package:app_flutter/features/security/data/persistence/objectbox_biometric_unlock_preferences.dart';
+import 'package:app_flutter/features/security/data/repositories/local_auth_biometric_repository.dart';
+import 'package:app_flutter/features/security/domain/repositories/biometric_auth_repository.dart';
+import 'package:app_flutter/features/security/domain/repositories/biometric_unlock_preferences.dart';
+import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
 import 'package:app_flutter/shared/data/security/flutter_secure_storage_adapter.dart';
@@ -162,6 +167,40 @@ Future<void> configureDependencies(
       () => AvatarPngConverter(),
     );
 
+    // Biometric unlock (AFT-29): the local_auth adapter is registered for
+    // every configured build; the preference store joins the ObjectBox-
+    // backed stores above and the clearPreferences hook erases it with
+    // them, so a new login starts disabled and every session boundary
+    // clears the scope even when the remote revocation fails.
+    final biometricPreferences = objectBoxDirectory == null
+        ? null
+        : ObjectBoxBiometricUnlockPreferences(
+            () => container<Store>(),
+            environment: environment.name,
+            baseUrl: endpoint,
+          );
+    container.registerLazySingleton<BiometricAuthRepository>(
+      () => const LocalAuthBiometricRepository(),
+    );
+    if (biometricPreferences != null) {
+      container.registerLazySingleton<BiometricUnlockPreferences>(
+        () => biometricPreferences,
+      );
+      // Route-scoped screen view-model: the account identity is captured
+      // from the active session, which guards the private route.
+      container.registerFactory<SecurityViewModel>(() {
+        final session = container<AuthRepository>().currentSession;
+        if (session == null) {
+          throw StateError('The security screen requires an active session.');
+        }
+        return SecurityViewModel(
+          container<BiometricUnlockPreferences>(),
+          container<BiometricAuthRepository>(),
+          session.user.id,
+        );
+      });
+    }
+
     // Auth adapter: registered with the transport and the persisted-record
     // store for configured builds. The published session
     // contract of API Quarkus v1.2.0 backs sign-in, restoration, renewal
@@ -188,6 +227,12 @@ Future<void> configureDependencies(
           }
           try {
             profileCache?.clear();
+          } on Object catch (error, trace) {
+            failure ??= error;
+            stackTrace ??= trace;
+          }
+          try {
+            biometricPreferences?.clear();
           } on Object catch (error, trace) {
             failure ??= error;
             stackTrace ??= trace;

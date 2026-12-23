@@ -215,6 +215,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileSaved => 'Profile updated.';
 
   @override
+  String get securityTitle => 'Security';
+
+  @override
+  String get securityChangePassword => 'Change Password';
+
+  @override
+  String get securityCurrentPassword => 'Current Password';
+
+  @override
+  String get securityNewPassword => 'New Password';
+
+  @override
+  String get securityUpdatePassword => 'Update Password';
+
+  @override
+  String get securityBiometricAuthentication => 'Biometric Authentication';
+
+  @override
+  String get securityBiometricUnlock => 'Biometric Unlock';
+
+  @override
+  String get securityBiometricSubtitleIos =>
+      'Require Face ID or Touch ID when opening the app';
+
+  @override
+  String get securityBiometricSubtitleAndroid =>
+      'Require fingerprint, face or other biometrics when opening the app';
+
+  @override
+  String get securityBiometricUnsupported =>
+      'This device does not support biometric unlock.';
+
+  @override
+  String get securityBiometricNotEnrolled =>
+      'Set up a biometric on this device to enable unlock.';
+
+  @override
+  String get securityBiometricQueryFailed =>
+      'Biometric availability could not be verified. Try again later.';
+
+  @override
+  String get securityBiometricToggleReason =>
+      'Confirm your identity to change biometric unlock.';
+
+  @override
+  String get securityBiometricUnlockReason =>
+      'Confirm your identity to open the app.';
+
+  @override
+  String get securityBiometricCancelled =>
+      'Biometric confirmation was cancelled.';
+
+  @override
+  String get securityBiometricFailed =>
+      'Biometric confirmation failed. Try again.';
+
+  @override
+  String get securityBiometricLockedOut =>
+      'Biometrics are temporarily locked. Try again later.';
+
+  @override
+  String get securityBiometricPermanentlyLockedOut =>
+      'Biometrics are locked. Unlock your device in settings or sign out and sign in with your email and password.';
+
+  @override
+  String get securityBiometricReadFailed =>
+      'Could not verify your biometric unlock setting on this device.';
+
+  @override
+  String get securityComingSoon => 'Coming soon';
+
+  @override
+  String get securityBiometricNotAvailable =>
+      'Biometrics are no longer available on this device.';
+
+  @override
+  String get securityBiometricSaveFailed =>
+      'Biometric unlock could not be saved on this device.';
+
+  @override
+  String get securityActiveSessions => 'Active Sessions';
+
+  @override
+  String get securityActiveSessionsDescription =>
+      'Manage devices connected to your account.';
+
+  @override
+  String get securityLockTitle => 'App locked';
+
+  @override
+  String get securityLockMessage => 'Confirm with biometrics to open the app.';
+
+  @override
+  String get securityLockRetry => 'Try again';
+
+  @override
+  String get securityLockSignOut => 'Sign Out';
+
+  @override
   String get signOutRemoteUnconfirmed =>
       'Signed out locally; server revocation was not confirmed.';
 

@@ -4,6 +4,7 @@ import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_avatar.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
+import 'package:app_flutter/shared/presentation/app_switch.dart';
 import 'package:app_flutter/shared/presentation/settings_card.dart';
 import 'package:flutter/material.dart';
 
@@ -23,6 +24,7 @@ class ProfileView extends StatelessWidget {
     required this.onThemeChanged,
     required this.onSignOut,
     required this.onEditProfile,
+    required this.onSecurity,
     super.key,
   });
 
@@ -36,6 +38,7 @@ class ProfileView extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeChanged;
   final VoidCallback onSignOut;
   final VoidCallback onEditProfile;
+  final VoidCallback onSecurity;
 
   @override
   Widget build(BuildContext context) {
@@ -83,26 +86,19 @@ class ProfileView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: metrics.gap,
               children: [
-                Semantics(
-                  button: true,
-                  child: InkWell(
-                    onTap: onEditProfile,
-                    borderRadius: AppLayout.radius,
-                    child: SettingsCard(
-                      metrics: metrics,
-                      icon: const Icon(Icons.edit_outlined),
-                      title: l10n.profileEditProfileData,
-                      trailing: arrow,
-                      enabled: true,
-                    ),
-                  ),
+                SettingsCard(
+                  metrics: metrics,
+                  icon: const Icon(Icons.edit_outlined),
+                  title: l10n.profileEditProfileData,
+                  trailing: arrow,
+                  onTap: onEditProfile,
                 ),
                 SettingsCard(
                   metrics: metrics,
                   icon: const Icon(Icons.security),
                   title: l10n.profileSecuritySessions,
                   trailing: arrow,
-                  enabled: false,
+                  onTap: onSecurity,
                 ),
                 SettingsCard(
                   metrics: metrics,
@@ -123,13 +119,9 @@ class ProfileView extends StatelessWidget {
                   icon: Icon(Icons.wifi, color: colors.tertiary),
                   title: l10n.profileOfflineMode,
                   subtitle: l10n.profileOfflineSubtitle,
-                  trailing: const SizedBox(
-                    width: AppLayout.switchWidth,
-                    child: FittedBox(
-                      child: Switch(value: false, onChanged: null),
-                    ),
-                  ),
+                  trailing: const AppSwitch(value: false, onChanged: null),
                   enabled: false,
+                  disabledHint: l10n.profileComingSoon,
                 ),
                 ElevatedButton(
                   onPressed: onSignOut,

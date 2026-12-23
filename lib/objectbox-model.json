@@ -202,9 +202,38 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "6:5279585774893674322",
+      "lastPropertyId": "4:261012736179547709",
+      "name": "BiometricUnlockPreferenceEntity",
+      "properties": [
+        {
+          "id": "1:5859450038794573102",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7213893975480703037",
+          "name": "scope",
+          "type": 9
+        },
+        {
+          "id": "3:3424974157284448120",
+          "name": "userId",
+          "type": 9
+        },
+        {
+          "id": "4:261012736179547709",
+          "name": "enabled",
+          "type": 1
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "5:4842800902821716243",
+  "lastEntityId": "6:5279585774893674322",
   "lastIndexId": "0:0",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",

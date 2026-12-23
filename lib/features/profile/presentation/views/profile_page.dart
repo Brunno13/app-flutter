@@ -19,6 +19,7 @@ class ProfilePage extends StatefulWidget {
     required this.onThemeChanged,
     required this.onSignOut,
     required this.onEditProfile,
+    required this.onSecurity,
     super.key,
   });
 
@@ -29,6 +30,7 @@ class ProfilePage extends StatefulWidget {
   final ValueChanged<ThemeMode> onThemeChanged;
   final VoidCallback onSignOut;
   final VoidCallback onEditProfile;
+  final VoidCallback onSecurity;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -61,6 +63,7 @@ class _ProfilePageState extends State<ProfilePage> {
         onThemeChanged: widget.onThemeChanged,
         onSignOut: widget.onSignOut,
         onEditProfile: widget.onEditProfile,
+        onSecurity: widget.onSecurity,
       ),
     );
   }

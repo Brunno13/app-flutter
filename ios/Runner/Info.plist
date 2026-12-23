@@ -33,6 +33,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Used to capture a photo for your profile.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Used to confirm biometric unlock of the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Used to select a photo for your profile.</string>
 	<key>UIApplicationSceneManifest</key>

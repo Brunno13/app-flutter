@@ -105,12 +105,26 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: c.surface,
+        fillColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? c.surface.withValues(alpha: 0.55)
+              : c.surface,
+        ),
         isDense: true,
-        labelStyle: text.bodyLarge?.copyWith(color: c.onSurfaceVariant),
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => text.bodyLarge!.copyWith(
+            color: states.contains(WidgetState.disabled)
+                ? c.onSurfaceVariant.withValues(alpha: 0.65)
+                : c.onSurfaceVariant,
+          ),
+        ),
         border: input,
         enabledBorder: input,
-        disabledBorder: input,
+        disabledBorder: input.copyWith(
+          borderSide: BorderSide(
+            color: c.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
         focusedBorder: input.copyWith(
           borderSide: BorderSide(color: c.primary, width: 1.5),
         ),
@@ -153,12 +167,23 @@ abstract final class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-        trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? c.primary
-              : c.outlineVariant,
-        ),
-        thumbColor: const WidgetStatePropertyAll(Color(0xffebebeb)),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          final disabled = states.contains(WidgetState.disabled);
+          if (selected) {
+            return disabled ? c.primary.withValues(alpha: 0.45) : c.primary;
+          }
+          return disabled
+              ? c.outlineVariant.withValues(alpha: 0.55)
+              : c.outlineVariant;
+        }),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          final disabled = states.contains(WidgetState.disabled);
+          final base = brightness == Brightness.light
+              ? Colors.white
+              : c.onSurface;
+          return disabled ? base.withValues(alpha: 0.72) : base;
+        }),
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       navigationBarTheme: NavigationBarThemeData(

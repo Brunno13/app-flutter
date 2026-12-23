@@ -19,6 +19,7 @@ import 'features/auth/data/persistence/login_profile_entity.dart';
 import 'features/note/data/objectbox/note_entity.dart';
 import 'features/profile/data/persistence/avatar_cache_entity.dart';
 import 'features/profile/data/persistence/profile_cache_entity.dart';
+import 'features/security/data/persistence/biometric_unlock_preference_entity.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
 
@@ -259,6 +260,40 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(6, 5279585774893674322),
+    name: 'BiometricUnlockPreferenceEntity',
+    lastPropertyId: const obx_int.IdUid(4, 261012736179547709),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 5859450038794573102),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 7213893975480703037),
+        name: 'scope',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 3424974157284448120),
+        name: 'userId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 261012736179547709),
+        name: 'enabled',
+        type: 1,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -300,7 +335,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(5, 4842800902821716243),
+    lastEntityId: const obx_int.IdUid(6, 5279585774893674322),
     lastIndexId: const obx_int.IdUid(0, 0),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
@@ -618,6 +653,55 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    BiometricUnlockPreferenceEntity:
+        obx_int.EntityDefinition<BiometricUnlockPreferenceEntity>(
+          model: _entities[5],
+          toOneRelations: (BiometricUnlockPreferenceEntity object) => [],
+          toManyRelations: (BiometricUnlockPreferenceEntity object) => {},
+          getId: (BiometricUnlockPreferenceEntity object) => object.id,
+          setId: (BiometricUnlockPreferenceEntity object, int id) {
+            object.id = id;
+          },
+          objectToFB: (BiometricUnlockPreferenceEntity object, fb.Builder fbb) {
+            final scopeOffset = fbb.writeString(object.scope);
+            final userIdOffset = fbb.writeString(object.userId);
+            fbb.startTable(5);
+            fbb.addInt64(0, object.id);
+            fbb.addOffset(1, scopeOffset);
+            fbb.addOffset(2, userIdOffset);
+            fbb.addBool(3, object.enabled);
+            fbb.finish(fbb.endTable());
+            return object.id;
+          },
+          objectFromFB: (obx.Store store, ByteData fbData) {
+            final buffer = fb.BufferContext(fbData);
+            final rootOffset = buffer.derefObject(0);
+            final idParam = const fb.Int64Reader().vTableGet(
+              buffer,
+              rootOffset,
+              4,
+              0,
+            );
+            final scopeParam = const fb.StringReader(asciiOptimization: true)
+                .vTableGet(buffer, rootOffset, 6, '');
+            final userIdParam = const fb.StringReader(asciiOptimization: true)
+                .vTableGet(buffer, rootOffset, 8, '');
+            final enabledParam = const fb.BoolReader().vTableGet(
+              buffer,
+              rootOffset,
+              10,
+              false,
+            );
+            final object = BiometricUnlockPreferenceEntity(
+              id: idParam,
+              scope: scopeParam,
+              userId: userIdParam,
+              enabled: enabledParam,
+            );
+
+            return object;
+          },
+        ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -791,4 +875,29 @@ class ProfileCacheEntity_ {
   static final avatarUpdatedAt = obx.QueryDateProperty<ProfileCacheEntity>(
     _entities[4].properties[10],
   );
+}
+
+/// [BiometricUnlockPreferenceEntity] entity fields to define ObjectBox queries.
+class BiometricUnlockPreferenceEntity_ {
+  /// See [BiometricUnlockPreferenceEntity.id].
+  static final id = obx.QueryIntegerProperty<BiometricUnlockPreferenceEntity>(
+    _entities[5].properties[0],
+  );
+
+  /// See [BiometricUnlockPreferenceEntity.scope].
+  static final scope = obx.QueryStringProperty<BiometricUnlockPreferenceEntity>(
+    _entities[5].properties[1],
+  );
+
+  /// See [BiometricUnlockPreferenceEntity.userId].
+  static final userId =
+      obx.QueryStringProperty<BiometricUnlockPreferenceEntity>(
+        _entities[5].properties[2],
+      );
+
+  /// See [BiometricUnlockPreferenceEntity.enabled].
+  static final enabled =
+      obx.QueryBooleanProperty<BiometricUnlockPreferenceEntity>(
+        _entities[5].properties[3],
+      );
 }

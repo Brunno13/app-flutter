@@ -114,7 +114,7 @@
   },
   "profileSecuritySessions": "Segurança e sessões",
   "@profileSecuritySessions": {
-    "description": "Opção desativada do perfil para segurança e sessões."
+    "description": "Opção do perfil que abre a tela de segurança e sessões."
   },
   "profileAppTheme": "Tema do app",
   "@profileAppTheme": {
@@ -251,6 +251,119 @@
   "editProfileSaved": "Perfil atualizado.",
   "@editProfileSaved": {
     "description": "Mensagem de confirmação exibida após salvar o nome de exibição."
+  },
+
+  "securityTitle": "Segurança",
+  "@securityTitle": {
+    "description": "Título da barra de aplicativo da tela de segurança."
+  },
+  "securityChangePassword": "Alterar senha",
+  "@securityChangePassword": {
+    "description": "Título da seção planejada de alteração de senha na tela de segurança."
+  },
+  "securityCurrentPassword": "Senha atual",
+  "@securityCurrentPassword": {
+    "description": "Rótulo do campo desativado de senha atual na tela de segurança."
+  },
+  "securityNewPassword": "Nova senha",
+  "@securityNewPassword": {
+    "description": "Rótulo do campo desativado de nova senha na tela de segurança."
+  },
+  "securityUpdatePassword": "Atualizar senha",
+  "@securityUpdatePassword": {
+    "description": "Rótulo do botão desativado de atualização de senha na tela de segurança."
+  },
+  "securityBiometricAuthentication": "Autenticação biométrica",
+  "@securityBiometricAuthentication": {
+    "description": "Título da seção biométrica na tela de segurança."
+  },
+  "securityBiometricUnlock": "Desbloqueio biométrico",
+  "@securityBiometricUnlock": {
+    "description": "Título do card de desbloqueio biométrico na tela de segurança."
+  },
+  "securityBiometricSubtitleIos": "Exija Face ID ou Touch ID ao abrir o app",
+  "@securityBiometricSubtitleIos": {
+    "description": "Subtítulo do card de desbloqueio biométrico em plataformas Apple."
+  },
+  "securityBiometricSubtitleAndroid": "Exija impressão digital, rosto ou outra biometria ao abrir o app",
+  "@securityBiometricSubtitleAndroid": {
+    "description": "Subtítulo do card de desbloqueio biométrico no Android e demais plataformas."
+  },
+  "securityBiometricUnsupported": "Este dispositivo não oferece suporte a desbloqueio biométrico.",
+  "@securityBiometricUnsupported": {
+    "description": "Orientação quando o dispositivo não possui hardware biométrico."
+  },
+  "securityBiometricNotEnrolled": "Cadastre uma biometria neste dispositivo para ativar o desbloqueio.",
+  "@securityBiometricNotEnrolled": {
+    "description": "Orientação quando não há biometria cadastrada no dispositivo."
+  },
+  "securityBiometricQueryFailed": "Não foi possível verificar a disponibilidade biométrica. Tente novamente mais tarde.",
+  "@securityBiometricQueryFailed": {
+    "description": "Orientação quando a consulta de disponibilidade biométrica falha."
+  },
+  "securityBiometricToggleReason": "Confirme sua identidade para alterar o desbloqueio biométrico.",
+  "@securityBiometricToggleReason": {
+    "description": "Razão exibida no prompt biométrico nativo ao alterar a preferência de desbloqueio."
+  },
+  "securityBiometricUnlockReason": "Confirme sua identidade para abrir o app.",
+  "@securityBiometricUnlockReason": {
+    "description": "Razão exibida no prompt biométrico nativo ao desbloquear o app após abertura fria."
+  },
+  "securityBiometricCancelled": "A confirmação biométrica foi cancelada.",
+  "@securityBiometricCancelled": {
+    "description": "Feedback após confirmação biométrica cancelada."
+  },
+  "securityBiometricFailed": "A confirmação biométrica falhou. Tente novamente.",
+  "@securityBiometricFailed": {
+    "description": "Feedback após confirmação biométrica com falha."
+  },
+  "securityBiometricLockedOut": "A biometria está temporariamente bloqueada. Tente novamente mais tarde.",
+  "@securityBiometricLockedOut": {
+    "description": "Feedback após bloqueio temporário da biometria."
+  },
+  "securityBiometricPermanentlyLockedOut": "A biometria está bloqueada. Desbloqueie o dispositivo nas configurações ou saia e entre com e-mail e senha.",
+  "@securityBiometricPermanentlyLockedOut": {
+    "description": "Feedback após bloqueio permanente da biometria exigindo desbloqueio do aparelho ou login com e-mail e senha."
+  },
+  "securityBiometricReadFailed": "Não foi possível verificar a configuração de desbloqueio biométrico neste dispositivo.",
+  "@securityBiometricReadFailed": {
+    "description": "Feedback quando não foi possível ler a preferência de desbloqueio biométrico."
+  },
+  "securityComingSoon": "Em breve",
+  "@securityComingSoon": {
+    "description": "Dica de acessibilidade para controles planejados e desativados na tela de segurança."
+  },
+  "securityBiometricNotAvailable": "As biometrias não estão mais disponíveis neste dispositivo.",
+  "@securityBiometricNotAvailable": {
+    "description": "Feedback quando as biometrias foram removidas após a ativação."
+  },
+  "securityBiometricSaveFailed": "O desbloqueio biométrico não pôde ser salvo neste dispositivo.",
+  "@securityBiometricSaveFailed": {
+    "description": "Aviso quando a preferência de desbloqueio biométrico não pôde ser persistida."
+  },
+  "securityActiveSessions": "Sessões ativas",
+  "@securityActiveSessions": {
+    "description": "Título da seção planejada de sessões ativas na tela de segurança."
+  },
+  "securityActiveSessionsDescription": "Gerencie os dispositivos conectados à sua conta.",
+  "@securityActiveSessionsDescription": {
+    "description": "Descrição da seção de sessões ativas na tela de segurança."
+  },
+  "securityLockTitle": "App bloqueado",
+  "@securityLockTitle": {
+    "description": "Título da tela de bloqueio biométrico exibida após abertura fria."
+  },
+  "securityLockMessage": "Confirme com a biometria para abrir o app.",
+  "@securityLockMessage": {
+    "description": "Instrução da tela de bloqueio biométrico exibida após abertura fria."
+  },
+  "securityLockRetry": "Tentar novamente",
+  "@securityLockRetry": {
+    "description": "Ação que repete uma tentativa de desbloqueio biométrico com falha."
+  },
+  "securityLockSignOut": "Sair",
+  "@securityLockSignOut": {
+    "description": "Ação da tela de bloqueio biométrico que encerra a sessão e retorna à entrada."
   },
 
   "signOutRemoteUnconfirmed": "Saída local concluída; a revogação no servidor não foi confirmada.",

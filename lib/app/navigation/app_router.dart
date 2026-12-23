@@ -2,6 +2,7 @@ import 'package:app_flutter/app/navigation/route_error_view.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ GoRouter createAppRouter({
   required WidgetBuilder homeBuilder,
   required WidgetBuilder profileBuilder,
   required WidgetBuilder editProfileBuilder,
+  required WidgetBuilder securityBuilder,
   required WidgetBuilder loginBuilder,
   Listenable? sessionRefresh,
   required bool Function() isAuthenticated,
@@ -55,6 +57,11 @@ GoRouter createAppRouter({
         path: EditProfileRoute.path,
         name: EditProfileRoute.name,
         builder: (context, state) => editProfileBuilder(context),
+      ),
+      GoRoute(
+        path: SecurityRoute.path,
+        name: SecurityRoute.name,
+        builder: (context, state) => securityBuilder(context),
       ),
       GoRoute(
         path: AuthRoute.path,

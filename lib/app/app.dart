@@ -8,6 +8,7 @@ import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +31,8 @@ class App extends StatefulWidget {
     this.session,
     this.createAuthViewModel,
     this.createProfileViewModel,
+    this.createSecurityViewModel,
+    this.biometricGate,
     this.accountDisplayName,
     super.key,
   }) : assert(
@@ -51,6 +54,16 @@ class App extends StatefulWidget {
 
   /// Factory of the profile ViewModel; required together with [session].
   final ProfileViewModel Function()? createProfileViewModel;
+
+  /// Factory of the security screen ViewModel. Optional: the security
+  /// route falls back to an empty body when omitted, which only happens
+  /// in isolated containers that never configure biometric unlock.
+  final SecurityViewModel Function()? createSecurityViewModel;
+
+  /// Cold-start biometric gate; `null` while the feature is not
+  /// configured. While locked it replaces the router content with the
+  /// lock screen, blocking every private route.
+  final BiometricGateController? biometricGate;
 
   /// Display-name bridge shared with the home screen; the composition root
   /// provides the registered instance. Falls back to an internal instance
@@ -87,6 +100,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void _syncAccount() {
     final session = widget.session?.session;
     widget.themeViewModel.bindAccount(session?.user.id);
+    // The biometric gate protects an active session only: once the session
+    // ends there is nothing left to lock and sign-in takes over.
+    if (session == null) widget.biometricGate?.release();
     // Seed the display-name bridge at account boundaries only: a same-user
     // renewal must not overwrite a profile-confirmed name.
     if (session?.user.id != _boundUserId) {
@@ -104,6 +120,12 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     final router = _router;
     if (router == null) return;
     unawaited(router.push(EditProfileRoute.path));
+  }
+
+  void _openSecurity() {
+    final router = _router;
+    if (router == null) return;
+    unawaited(router.push(SecurityRoute.path));
   }
 
   void _selectTheme(BuildContext context, ThemeMode mode) {
@@ -195,12 +217,19 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             onThemeChanged: (mode) => _selectTheme(context, mode),
             onSignOut: () => _handleSignOut(context),
             onEditProfile: _openEditProfile,
+            onSecurity: _openSecurity,
           ),
         ),
       ),
       editProfileBuilder: (_) => _withUser(
         (_) => EditProfilePage(viewModel: _sharedProfileViewModel()),
       ),
+      securityBuilder: (_) {
+        final factory = widget.createSecurityViewModel;
+        return factory == null
+            ? const SizedBox.shrink()
+            : _withUser((_) => SecurityPage(createViewModel: factory));
+      },
       loginBuilder: (_) {
         final factory = widget.createAuthViewModel;
         return factory == null
@@ -220,10 +249,29 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         themeAnimationDuration: widget.session?.isAuthenticated == true
             ? kThemeAnimationDuration
             : Duration.zero,
-        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: AppTheme.systemUi(Theme.of(context).colorScheme),
-          child: child!,
-        ),
+        builder: (context, child) {
+          // The cold-start gate replaces the router content while locked:
+          // no private route, deep link or navigation shell is reachable
+          // until the biometric confirmation succeeds.
+          final gate = widget.biometricGate;
+          final routerChild = child!;
+          Widget content = routerChild;
+          if (gate != null) {
+            content = ListenableBuilder(
+              listenable: gate,
+              builder: (_, _) => gate.isLocked
+                  ? BiometricLockPage(
+                      controller: gate,
+                      onSignOut: () => _handleSignOut(context),
+                    )
+                  : routerChild,
+            );
+          }
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.systemUi(Theme.of(context).colorScheme),
+            child: content,
+          );
+        },
         // No locale is forced: the device preference list decides, with
         // English as the template fallback when nothing is supported.
         localeListResolutionCallback: _resolveLocale,

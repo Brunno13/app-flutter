@@ -1,8 +1,7 @@
-import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:flutter/material.dart';
 
-/// A titled group with an optional trailing control or inline body.
+/// A titled group with an optional trailing control, tap action or inline body.
 class SettingsCard extends StatelessWidget {
   const SettingsCard({
     required this.metrics,
@@ -11,7 +10,9 @@ class SettingsCard extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.child,
+    this.onTap,
     this.enabled = true,
+    this.disabledHint,
     super.key,
   });
   final ContentMetrics metrics;
@@ -20,7 +21,9 @@ class SettingsCard extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final Widget? child;
+  final VoidCallback? onTap;
   final bool enabled;
+  final String? disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +55,10 @@ class SettingsCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  ?trailing,
+                  if (trailing != null) ...[
+                    const SizedBox(width: AppLayout.sm),
+                    trailing!,
+                  ],
                 ],
               ),
               if (child != null) ...[
@@ -64,11 +70,13 @@ class SettingsCard extends StatelessWidget {
         ),
       ),
     );
-    if (enabled) return card;
+    if (!enabled) {
+      return Semantics(enabled: false, hint: disabledHint, child: card);
+    }
+    if (onTap == null) return card;
     return Semantics(
-      enabled: false,
-      hint: AppLocalizations.of(context)!.profileComingSoon,
-      child: card,
+      button: true,
+      child: InkWell(onTap: onTap, borderRadius: AppLayout.radius, child: card),
     );
   }
 }

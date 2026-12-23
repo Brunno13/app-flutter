@@ -218,6 +218,106 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editProfileSaved => 'Perfil atualizado.';
 
   @override
+  String get securityTitle => 'Segurança';
+
+  @override
+  String get securityChangePassword => 'Alterar senha';
+
+  @override
+  String get securityCurrentPassword => 'Senha atual';
+
+  @override
+  String get securityNewPassword => 'Nova senha';
+
+  @override
+  String get securityUpdatePassword => 'Atualizar senha';
+
+  @override
+  String get securityBiometricAuthentication => 'Autenticação biométrica';
+
+  @override
+  String get securityBiometricUnlock => 'Desbloqueio biométrico';
+
+  @override
+  String get securityBiometricSubtitleIos =>
+      'Exija Face ID ou Touch ID ao abrir o app';
+
+  @override
+  String get securityBiometricSubtitleAndroid =>
+      'Exija impressão digital, rosto ou outra biometria ao abrir o app';
+
+  @override
+  String get securityBiometricUnsupported =>
+      'Este dispositivo não oferece suporte a desbloqueio biométrico.';
+
+  @override
+  String get securityBiometricNotEnrolled =>
+      'Cadastre uma biometria neste dispositivo para ativar o desbloqueio.';
+
+  @override
+  String get securityBiometricQueryFailed =>
+      'Não foi possível verificar a disponibilidade biométrica. Tente novamente mais tarde.';
+
+  @override
+  String get securityBiometricToggleReason =>
+      'Confirme sua identidade para alterar o desbloqueio biométrico.';
+
+  @override
+  String get securityBiometricUnlockReason =>
+      'Confirme sua identidade para abrir o app.';
+
+  @override
+  String get securityBiometricCancelled =>
+      'A confirmação biométrica foi cancelada.';
+
+  @override
+  String get securityBiometricFailed =>
+      'A confirmação biométrica falhou. Tente novamente.';
+
+  @override
+  String get securityBiometricLockedOut =>
+      'A biometria está temporariamente bloqueada. Tente novamente mais tarde.';
+
+  @override
+  String get securityBiometricPermanentlyLockedOut =>
+      'A biometria está bloqueada. Desbloqueie o dispositivo nas configurações ou saia e entre com e-mail e senha.';
+
+  @override
+  String get securityBiometricReadFailed =>
+      'Não foi possível verificar a configuração de desbloqueio biométrico neste dispositivo.';
+
+  @override
+  String get securityComingSoon => 'Em breve';
+
+  @override
+  String get securityBiometricNotAvailable =>
+      'As biometrias não estão mais disponíveis neste dispositivo.';
+
+  @override
+  String get securityBiometricSaveFailed =>
+      'O desbloqueio biométrico não pôde ser salvo neste dispositivo.';
+
+  @override
+  String get securityActiveSessions => 'Sessões ativas';
+
+  @override
+  String get securityActiveSessionsDescription =>
+      'Gerencie os dispositivos conectados à sua conta.';
+
+  @override
+  String get securityLockTitle => 'App bloqueado';
+
+  @override
+  String get securityLockMessage =>
+      'Confirme com a biometria para abrir o app.';
+
+  @override
+  String get securityLockRetry => 'Tentar novamente';
+
+  @override
+  String get securityLockSignOut => 'Sair';
+
+  @override
   String get signOutRemoteUnconfirmed =>
       'Saída local concluída; a revogação no servidor não foi confirmada.';
 

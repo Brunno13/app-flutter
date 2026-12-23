@@ -10,6 +10,7 @@ abstract final class AppLayout {
   static const xxl = 24.0;
   static const radius = BorderRadius.all(Radius.circular(sm));
   static const icon = 20.0;
+  static const heroIcon = 48.0;
   static const actionHeight = 44.0;
   static const choiceHeight = 34.0;
   static const navigationHeight = 52.0;
@@ -127,6 +128,14 @@ abstract final class AppButtonStyles {
       foregroundColor: colors.onError,
       disabledBackgroundColor: colors.error.withValues(alpha: 0.55),
       disabledForegroundColor: colors.onError.withValues(alpha: 0.85),
+    );
+  }
+
+  static ButtonStyle destructiveText(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return TextButton.styleFrom(
+      foregroundColor: colors.error,
+      disabledForegroundColor: colors.error.withValues(alpha: 0.45),
     );
   }
 }
