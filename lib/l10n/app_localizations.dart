@@ -242,7 +242,7 @@ abstract class AppLocalizations {
   /// **'Edit Profile Data'**
   String get profileEditProfileData;
 
-  /// Disabled profile option for security and sessions.
+  /// Profile option that opens the security and sessions screen.
   ///
   /// In en, this message translates to:
   /// **'Security & Sessions'**
@@ -451,6 +451,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile updated.'**
   String get editProfileSaved;
+
+  /// Title of the security screen app bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get securityTitle;
+
+  /// Heading of the planned password change section on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Password'**
+  String get securityChangePassword;
+
+  /// Label of the disabled current password field on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get securityCurrentPassword;
+
+  /// Label of the disabled new password field on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get securityNewPassword;
+
+  /// Label of the disabled password update button on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Password'**
+  String get securityUpdatePassword;
+
+  /// Heading of the biometric section on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Authentication'**
+  String get securityBiometricAuthentication;
+
+  /// Title of the biometric unlock card on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Unlock'**
+  String get securityBiometricUnlock;
+
+  /// Subtitle of the biometric unlock card on Apple platforms.
+  ///
+  /// In en, this message translates to:
+  /// **'Require Face ID or Touch ID when opening the app'**
+  String get securityBiometricSubtitleIos;
+
+  /// Subtitle of the biometric unlock card on Android and other platforms.
+  ///
+  /// In en, this message translates to:
+  /// **'Require fingerprint, face or other biometrics when opening the app'**
+  String get securityBiometricSubtitleAndroid;
+
+  /// Guidance when the device has no biometric hardware.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not support biometric unlock.'**
+  String get securityBiometricUnsupported;
+
+  /// Guidance when the device has no enrolled biometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a biometric on this device to enable unlock.'**
+  String get securityBiometricNotEnrolled;
+
+  /// Guidance when the biometric availability query fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric availability could not be verified. Try again later.'**
+  String get securityBiometricQueryFailed;
+
+  /// Reason shown by the native biometric prompt when changing the unlock preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your identity to change biometric unlock.'**
+  String get securityBiometricToggleReason;
+
+  /// Reason shown by the native biometric prompt when unlocking the app after a cold start.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your identity to open the app.'**
+  String get securityBiometricUnlockReason;
+
+  /// Feedback after a cancelled biometric confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric confirmation was cancelled.'**
+  String get securityBiometricCancelled;
+
+  /// Feedback after a failed biometric confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric confirmation failed. Try again.'**
+  String get securityBiometricFailed;
+
+  /// Feedback after a temporary biometric lockout.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometrics are temporarily locked. Try again later.'**
+  String get securityBiometricLockedOut;
+
+  /// Feedback after a permanent biometric lockout requiring device unlock or email and password sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometrics are locked. Unlock your device in settings or sign out and sign in with your email and password.'**
+  String get securityBiometricPermanentlyLockedOut;
+
+  /// Feedback when the persisted biometric unlock preference cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify your biometric unlock setting on this device.'**
+  String get securityBiometricReadFailed;
+
+  /// Accessibility hint for planned, disabled controls on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get securityComingSoon;
+
+  /// Feedback when biometrics were removed after being enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometrics are no longer available on this device.'**
+  String get securityBiometricNotAvailable;
+
+  /// Warning when the biometric unlock preference could not be persisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric unlock could not be saved on this device.'**
+  String get securityBiometricSaveFailed;
+
+  /// Heading of the planned active sessions section on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Sessions'**
+  String get securityActiveSessions;
+
+  /// Description of the active sessions section on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage devices connected to your account.'**
+  String get securityActiveSessionsDescription;
+
+  /// Title of the biometric lock screen shown after a cold start.
+  ///
+  /// In en, this message translates to:
+  /// **'App locked'**
+  String get securityLockTitle;
+
+  /// Instruction on the biometric lock screen shown after a cold start.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with biometrics to open the app.'**
+  String get securityLockMessage;
+
+  /// Action that repeats a failed biometric unlock attempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get securityLockRetry;
+
+  /// Action on the biometric lock screen that ends the session and returns to sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get securityLockSignOut;
 
   /// Warning after sign-out when the server did not confirm revocation.
   ///

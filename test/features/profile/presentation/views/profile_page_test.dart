@@ -27,6 +27,7 @@ void main() {
         onThemeChanged: (_) {},
         onSignOut: () {},
         onEditProfile: () {},
+        onSecurity: () {},
       ),
     ),
   );
@@ -56,6 +57,7 @@ void main() {
             onThemeChanged: (_) {},
             onSignOut: () {},
             onEditProfile: () => opens++,
+            onSecurity: () {},
           ),
         ),
       ),
@@ -63,6 +65,32 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Edit Profile Data'));
+    await tester.pumpAndSettle();
+
+    expect(opens, 1);
+  });
+
+  testWidgets('the security card forwards the navigation action', (
+    tester,
+  ) async {
+    var opens = 0;
+    await tester.pumpWidget(
+      localizedApp(
+        home: Scaffold(
+          body: ProfilePage(
+            viewModel: buildViewModel(),
+            themeMode: ThemeMode.light,
+            onThemeChanged: (_) {},
+            onSignOut: () {},
+            onEditProfile: () {},
+            onSecurity: () => opens++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Security & Sessions'));
     await tester.pumpAndSettle();
 
     expect(opens, 1);

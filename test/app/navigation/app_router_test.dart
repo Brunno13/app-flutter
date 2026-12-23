@@ -2,6 +2,7 @@ import 'package:app_flutter/app/navigation/app_router.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -10,6 +11,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../helpers/static_edit_profile_view.dart';
 import '../../helpers/static_profile_view.dart';
+import '../../helpers/static_security_view.dart';
 
 void main() {
   Future<GoRouter> pumpAuthRouter(
@@ -21,6 +23,7 @@ void main() {
       homeBuilder: (_) => const HomeView(userName: 'Test User'),
       profileBuilder: (_) => staticProfileView(),
       editProfileBuilder: (_) => staticEditProfileView(),
+      securityBuilder: (_) => staticSecurityView(),
       loginBuilder: (_) => const Text('Sign in route'),
       sessionRefresh: sessionRefresh,
       isAuthenticated: isAuthenticated,
@@ -79,6 +82,15 @@ void main() {
     expect(router.namedLocation(EditProfileRoute.name), EditProfileRoute.path);
   });
 
+  testWidgets('the security route keeps its public path and name', (
+    tester,
+  ) async {
+    final router = await pumpRouter(tester);
+
+    expect(SecurityRoute.path, '/profile/security');
+    expect(router.namedLocation(SecurityRoute.name), SecurityRoute.path);
+  });
+
   testWidgets('the edit profile deep link opens the edit screen', (
     tester,
   ) async {
@@ -89,6 +101,18 @@ void main() {
 
     expect(find.text('Edit Profile'), findsOneWidget);
     expect(find.text('Update Profile'), findsOneWidget);
+  });
+
+  testWidgets('the security deep link opens the security screen', (
+    tester,
+  ) async {
+    final router = await pumpRouter(tester);
+
+    router.go(SecurityRoute.path);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Security'), findsOneWidget);
+    expect(find.text('Biometric Authentication'), findsOneWidget);
   });
 
   testWidgets('the demo route is retired', (tester) async {
@@ -300,5 +324,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in route'), findsOneWidget);
     expect(find.text('Edit Profile'), findsNothing);
+  });
+
+  testWidgets('the security screen stays private after the session ends', (
+    tester,
+  ) async {
+    var signedIn = true;
+    final refresh = ChangeNotifier();
+    addTearDown(refresh.dispose);
+
+    final router = await pumpAuthRouter(
+      tester,
+      isAuthenticated: () => signedIn,
+      sessionRefresh: refresh,
+    );
+
+    router.go(SecurityRoute.path);
+    await tester.pumpAndSettle();
+    expect(find.text('Security'), findsOneWidget);
+
+    // The session ends while the security screen is open.
+    signedIn = false;
+    refresh.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in route'), findsOneWidget);
+    expect(find.text('Security'), findsNothing);
+
+    // A direct link after the sign-out cannot reveal the private screen.
+    router.go(SecurityRoute.path);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in route'), findsOneWidget);
+    expect(find.text('Security'), findsNothing);
   });
 }

@@ -114,7 +114,7 @@
   },
   "profileSecuritySessions": "Security & Sessions",
   "@profileSecuritySessions": {
-    "description": "Disabled profile option for security and sessions."
+    "description": "Profile option that opens the security and sessions screen."
   },
   "profileAppTheme": "App Theme",
   "@profileAppTheme": {
@@ -251,6 +251,119 @@
   "editProfileSaved": "Profile updated.",
   "@editProfileSaved": {
     "description": "Confirmation message shown after saving the display name."
+  },
+
+  "securityTitle": "Security",
+  "@securityTitle": {
+    "description": "Title of the security screen app bar."
+  },
+  "securityChangePassword": "Change Password",
+  "@securityChangePassword": {
+    "description": "Heading of the planned password change section on the security screen."
+  },
+  "securityCurrentPassword": "Current Password",
+  "@securityCurrentPassword": {
+    "description": "Label of the disabled current password field on the security screen."
+  },
+  "securityNewPassword": "New Password",
+  "@securityNewPassword": {
+    "description": "Label of the disabled new password field on the security screen."
+  },
+  "securityUpdatePassword": "Update Password",
+  "@securityUpdatePassword": {
+    "description": "Label of the disabled password update button on the security screen."
+  },
+  "securityBiometricAuthentication": "Biometric Authentication",
+  "@securityBiometricAuthentication": {
+    "description": "Heading of the biometric section on the security screen."
+  },
+  "securityBiometricUnlock": "Biometric Unlock",
+  "@securityBiometricUnlock": {
+    "description": "Title of the biometric unlock card on the security screen."
+  },
+  "securityBiometricSubtitleIos": "Require Face ID or Touch ID when opening the app",
+  "@securityBiometricSubtitleIos": {
+    "description": "Subtitle of the biometric unlock card on Apple platforms."
+  },
+  "securityBiometricSubtitleAndroid": "Require fingerprint, face or other biometrics when opening the app",
+  "@securityBiometricSubtitleAndroid": {
+    "description": "Subtitle of the biometric unlock card on Android and other platforms."
+  },
+  "securityBiometricUnsupported": "This device does not support biometric unlock.",
+  "@securityBiometricUnsupported": {
+    "description": "Guidance when the device has no biometric hardware."
+  },
+  "securityBiometricNotEnrolled": "Set up a biometric on this device to enable unlock.",
+  "@securityBiometricNotEnrolled": {
+    "description": "Guidance when the device has no enrolled biometric."
+  },
+  "securityBiometricQueryFailed": "Biometric availability could not be verified. Try again later.",
+  "@securityBiometricQueryFailed": {
+    "description": "Guidance when the biometric availability query fails."
+  },
+  "securityBiometricToggleReason": "Confirm your identity to change biometric unlock.",
+  "@securityBiometricToggleReason": {
+    "description": "Reason shown by the native biometric prompt when changing the unlock preference."
+  },
+  "securityBiometricUnlockReason": "Confirm your identity to open the app.",
+  "@securityBiometricUnlockReason": {
+    "description": "Reason shown by the native biometric prompt when unlocking the app after a cold start."
+  },
+  "securityBiometricCancelled": "Biometric confirmation was cancelled.",
+  "@securityBiometricCancelled": {
+    "description": "Feedback after a cancelled biometric confirmation."
+  },
+  "securityBiometricFailed": "Biometric confirmation failed. Try again.",
+  "@securityBiometricFailed": {
+    "description": "Feedback after a failed biometric confirmation."
+  },
+  "securityBiometricLockedOut": "Biometrics are temporarily locked. Try again later.",
+  "@securityBiometricLockedOut": {
+    "description": "Feedback after a temporary biometric lockout."
+  },
+  "securityBiometricPermanentlyLockedOut": "Biometrics are locked. Unlock your device in settings or sign out and sign in with your email and password.",
+  "@securityBiometricPermanentlyLockedOut": {
+    "description": "Feedback after a permanent biometric lockout requiring device unlock or email and password sign-in."
+  },
+  "securityBiometricReadFailed": "Could not verify your biometric unlock setting on this device.",
+  "@securityBiometricReadFailed": {
+    "description": "Feedback when the persisted biometric unlock preference cannot be read."
+  },
+  "securityComingSoon": "Coming soon",
+  "@securityComingSoon": {
+    "description": "Accessibility hint for planned, disabled controls on the security screen."
+  },
+  "securityBiometricNotAvailable": "Biometrics are no longer available on this device.",
+  "@securityBiometricNotAvailable": {
+    "description": "Feedback when biometrics were removed after being enabled."
+  },
+  "securityBiometricSaveFailed": "Biometric unlock could not be saved on this device.",
+  "@securityBiometricSaveFailed": {
+    "description": "Warning when the biometric unlock preference could not be persisted."
+  },
+  "securityActiveSessions": "Active Sessions",
+  "@securityActiveSessions": {
+    "description": "Heading of the planned active sessions section on the security screen."
+  },
+  "securityActiveSessionsDescription": "Manage devices connected to your account.",
+  "@securityActiveSessionsDescription": {
+    "description": "Description of the active sessions section on the security screen."
+  },
+  "securityLockTitle": "App locked",
+  "@securityLockTitle": {
+    "description": "Title of the biometric lock screen shown after a cold start."
+  },
+  "securityLockMessage": "Confirm with biometrics to open the app.",
+  "@securityLockMessage": {
+    "description": "Instruction on the biometric lock screen shown after a cold start."
+  },
+  "securityLockRetry": "Try again",
+  "@securityLockRetry": {
+    "description": "Action that repeats a failed biometric unlock attempt."
+  },
+  "securityLockSignOut": "Sign Out",
+  "@securityLockSignOut": {
+    "description": "Action on the biometric lock screen that ends the session and returns to sign-in."
   },
 
   "signOutRemoteUnconfirmed": "Signed out locally; server revocation was not confirmed.",

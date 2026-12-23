@@ -16,6 +16,7 @@ ProfileView staticProfileView({
   ValueChanged<ThemeMode>? onThemeChanged,
   VoidCallback? onSignOut,
   VoidCallback? onEditProfile,
+  VoidCallback? onSecurity,
 }) => ProfileView(
   profile: noProfile
       ? null
@@ -27,4 +28,5 @@ ProfileView staticProfileView({
   onThemeChanged: onThemeChanged ?? (_) {},
   onSignOut: onSignOut ?? () {},
   onEditProfile: onEditProfile ?? () {},
+  onSecurity: onSecurity ?? () {},
 );

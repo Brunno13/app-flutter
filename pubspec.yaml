@@ -54,6 +54,9 @@ dependencies:
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
   image_picker: ^1.2.4
+  # Local biometric authentication (AFT-29). The plugin is confined to the
+  # security feature Data adapter; the domain contract stays pure Dart.
+  local_auth: ^3.0.4
 
 dev_dependencies:
   flutter_test:

@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Biometric unlock (AFT-29): the local_auth plugin merges the same
+         declaration, stated here explicitly because the feature depends on
+         it. BiometricPrompt only; no fingerprint-only fallback permission. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
 
     <application
         android:allowBackup="true"

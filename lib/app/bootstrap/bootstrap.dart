@@ -8,6 +8,7 @@ import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/features/security/security.dart';
 import 'package:flutter/services.dart'
     show AssetManifest, appFlavor, rootBundle;
 import 'package:flutter/widgets.dart';
@@ -53,6 +54,7 @@ Future<App> prepareApp(GetIt container) async {
 
   // Without an endpoint only the unavailable sign-in form is reachable.
   SessionController? session;
+  BiometricGateController? biometricGate;
   if (container.isRegistered<AuthRepository>()) {
     final repository = container<AuthRepository>();
     final outcome = await repository.restore();
@@ -63,6 +65,22 @@ Future<App> prepareApp(GetIt container) async {
       );
     }
     session = SessionController(repository);
+    // Cold-start biometric gate: created only when the feature is fully
+    // configured and evaluated once with the restoration outcome, before
+    // the first frame. The sign-out callback ends the session through the
+    // controller, which also notifies the router.
+    if (container.isRegistered<BiometricAuthRepository>() &&
+        container.isRegistered<BiometricUnlockPreferences>()) {
+      biometricGate = BiometricGateController(
+        container<BiometricUnlockPreferences>(),
+        container<BiometricAuthRepository>(),
+        () => session!.signOut(),
+      );
+      biometricGate.start(
+        sessionRestored: outcome == RestoreOutcome.restored,
+        userId: repository.currentSession?.user.id,
+      );
+    }
   }
 
   return App(
@@ -75,5 +93,10 @@ Future<App> prepareApp(GetIt container) async {
     createProfileViewModel: session == null
         ? null
         : () => container<ProfileViewModel>(),
+    createSecurityViewModel:
+        session == null || !container.isRegistered<SecurityViewModel>()
+        ? null
+        : () => container<SecurityViewModel>(),
+    biometricGate: biometricGate,
   );
 }
