@@ -1,5 +1,7 @@
 package com.brunno.app
 
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -32,5 +34,55 @@ class MainActivity : FlutterFragmentActivity() {
             }.getOrDefault(false)
             result.success(completed)
         }
+        MethodChannel(
+            messenger,
+            "app_flutter/device_info",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "getDeviceInfo") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val deviceName = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                    Settings.Global.getString(
+                        context.contentResolver,
+                        Settings.Global.DEVICE_NAME,
+                    )
+                } else {
+                    null
+                }
+            }.getOrNull()
+            result.success(
+                mapOf(
+                    "platform" to "Android",
+                    "osVersion" to (Build.VERSION.RELEASE ?: ""),
+                    "deviceName" to deviceName,
+                    "manufacturer" to Build.MANUFACTURER,
+                    "model" to Build.MODEL,
+                    "isSimulator" to isAndroidEmulator(),
+                ),
+            )
+        }
+    }
+
+    private fun isAndroidEmulator(): Boolean {
+        val fingerprint = Build.FINGERPRINT ?: ""
+        val model = Build.MODEL ?: ""
+        val manufacturer = Build.MANUFACTURER ?: ""
+        val brand = Build.BRAND ?: ""
+        val device = Build.DEVICE ?: ""
+        val product = Build.PRODUCT ?: ""
+        val hardware = Build.HARDWARE ?: ""
+        return fingerprint.startsWith("generic") ||
+            fingerprint.startsWith("unknown") ||
+            model.contains("google_sdk") ||
+            model.contains("Emulator") ||
+            model.contains("Android SDK built for") ||
+            manufacturer.contains("Genymotion") ||
+            (brand.startsWith("generic") && device.startsWith("generic")) ||
+            product == "google_sdk" ||
+            product.contains("sdk_gphone") ||
+            hardware.contains("goldfish") ||
+            hardware.contains("ranchu")
     }
 }

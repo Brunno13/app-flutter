@@ -40,6 +40,25 @@ void main() {
     expect(recorded.headers.value('x-test'), 'loopback');
   });
 
+  test('sends sanitized default User-Agent header when configured', () async {
+    final server = await LoopbackServer.start();
+    addTearDown(server.stop);
+    final transport = DioHttpTransport(
+      baseUrl: Uri.parse(server.origin),
+      userAgent: 'iPhone de João 📱\r\n(iOS 27.2)',
+    );
+    addTearDown(transport.dispose);
+
+    await transport.send(
+      HttpRequest(method: HttpMethod.post, path: '/auth/login', body: '{}'),
+    );
+
+    expect(
+      server.requests.single.headers.value('user-agent'),
+      'iPhone de Joao (iOS 27.2)',
+    );
+  });
+
   test('posts the body as UTF-8 with the default JSON content type', () async {
     final server = await LoopbackServer.start();
     addTearDown(server.stop);

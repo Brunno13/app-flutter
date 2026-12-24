@@ -9,6 +9,7 @@ import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/shared/data/network/device_user_agent.dart';
 import 'package:flutter/services.dart'
     show AssetManifest, appFlavor, rootBundle;
 import 'package:flutter/widgets.dart';
@@ -21,11 +22,13 @@ Future<void> bootstrap() async {
 
   final environment = AppEnvironment.fromFlavor(appFlavor);
   final documentsDirectory = await getApplicationDocumentsDirectory();
+  final userAgent = await DeviceUserAgent.resolve();
 
   await configureDependencies(
     GetIt.instance,
     environment: environment,
     apiBaseUrl: await localProductionEndpoint(environment),
+    userAgent: userAgent,
     invalidationDirectory: Directory(
       p.join((await getApplicationSupportDirectory()).path, 'session-blocks'),
     ),
