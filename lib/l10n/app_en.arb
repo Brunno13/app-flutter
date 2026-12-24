@@ -349,6 +349,193 @@
   "@securityActiveSessionsDescription": {
     "description": "Description of the active sessions section on the security screen."
   },
+  "securityShowPassword": "Show password",
+  "@securityShowPassword": {
+    "description": "Tooltip for revealing a password field."
+  },
+  "securityHidePassword": "Hide password",
+  "@securityHidePassword": {
+    "description": "Tooltip for obscuring a password field."
+  },
+  "securityPasswordPolicyHint": "Use 15 or more characters (up to 72 UTF-8 bytes), different from your current password.",
+  "@securityPasswordPolicyHint": {
+    "description": "Helper text describing the password policy."
+  },
+  "securityPasswordEmpty": "Enter both your current and new passwords.",
+  "@securityPasswordEmpty": {
+    "description": "Validation error when either password field is empty."
+  },
+  "securityPasswordTooShort": "The new password must have at least 15 characters.",
+  "@securityPasswordTooShort": {
+    "description": "Validation error when the new password has fewer than 15 Unicode code points."
+  },
+  "securityPasswordTooLong": "The new password exceeds the 72-byte UTF-8 limit.",
+  "@securityPasswordTooLong": {
+    "description": "Validation error when the new password exceeds 72 UTF-8 bytes."
+  },
+  "securityPasswordSameAsCurrent": "Choose a new password different from your current one.",
+  "@securityPasswordSameAsCurrent": {
+    "description": "Validation error when the new password matches the current password."
+  },
+  "securityPasswordIncorrect": "Your current password is incorrect.",
+  "@securityPasswordIncorrect": {
+    "description": "Error when the server rejects the current password."
+  },
+  "securityPasswordRateLimited": "Too many attempts. Try again later.",
+  "@securityPasswordRateLimited": {
+    "description": "Error when password change is rate limited without a retry delay."
+  },
+  "securityPasswordRetryAfter": "{seconds, plural, =0{Too many attempts. Try again now.} one{Too many attempts. Try again in 1 second.} other{Too many attempts. Try again in {seconds} seconds.}}",
+  "@securityPasswordRetryAfter": {
+    "description": "Error when password change is rate limited with a retry delay in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "securityPasswordUpdating": "Updating…",
+  "@securityPasswordUpdating": {
+    "description": "Update Password button label while the request is in flight."
+  },
+  "securityPasswordConfirmTitle": "Update password?",
+  "@securityPasswordConfirmTitle": {
+    "description": "Confirmation dialog title before changing the password."
+  },
+  "securityPasswordConfirmMessage": "Changing your password will sign out all other active devices.",
+  "@securityPasswordConfirmMessage": {
+    "description": "Confirmation dialog message before changing the password."
+  },
+  "securityPasswordSuccessTitle": "Password updated",
+  "@securityPasswordSuccessTitle": {
+    "description": "Success dialog title after changing the password."
+  },
+  "securityPasswordSuccessMessage": "Your password has been changed. Other devices have been signed out.",
+  "@securityPasswordSuccessMessage": {
+    "description": "Success dialog message after changing the password."
+  },
+  "securitySessionsLoading": "Loading active sessions…",
+  "@securitySessionsLoading": {
+    "description": "Status text while active sessions are being loaded."
+  },
+  "securityNoOtherSessions": "No active sessions found",
+  "@securityNoOtherSessions": {
+    "description": "Empty state title when no active sessions are returned."
+  },
+  "securityNoOtherActiveSessions": "No other active sessions.",
+  "@securityNoOtherActiveSessions": {
+    "description": "Subtle info card shown below the current session when no other devices are signed in."
+  },
+  "securityUnknownDevice": "Unknown device",
+  "@securityUnknownDevice": {
+    "description": "Fallback label when a session has no user agent."
+  },
+  "securityCurrentSession": "Current session",
+  "@securityCurrentSession": {
+    "description": "Badge identifying the active device session."
+  },
+  "securitySessionIpLabel": "IP: {ip}",
+  "@securitySessionIpLabel": {
+    "description": "IP address label on an active session card.",
+    "placeholders": {
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "securityRevokeSession": "Revoke session",
+  "@securityRevokeSession": {
+    "description": "Tooltip for revoking a single active session."
+  },
+  "securityRevokeOtherSessions": "Revoke all other sessions",
+  "@securityRevokeOtherSessions": {
+    "description": "Action button that revokes all sessions except the current one."
+  },
+  "securityRevokeConfirmTitle": "Revoke session?",
+  "@securityRevokeConfirmTitle": {
+    "description": "Confirmation dialog title before revoking a single session."
+  },
+  "securityRevokeConfirmMessage": "This device will need to sign in again.",
+  "@securityRevokeConfirmMessage": {
+    "description": "Confirmation dialog message before revoking another session."
+  },
+  "securityRevokeCurrentConfirmMessage": "You will be signed out of this device immediately.",
+  "@securityRevokeCurrentConfirmMessage": {
+    "description": "Confirmation dialog message before revoking the current session."
+  },
+  "securityRevokeOthersConfirmTitle": "Revoke other sessions?",
+  "@securityRevokeOthersConfirmTitle": {
+    "description": "Confirmation dialog title before revoking all other sessions."
+  },
+  "securityRevokeOthersConfirmMessage": "All other devices will be signed out and will need to sign in again.",
+  "@securityRevokeOthersConfirmMessage": {
+    "description": "Confirmation dialog message before revoking all other sessions."
+  },
+  "securityRevokeSuccessTitle": "Session revoked",
+  "@securityRevokeSuccessTitle": {
+    "description": "Success dialog title after revoking a session."
+  },
+  "securityRevokeSuccessMessage": "The selected device session has been revoked.",
+  "@securityRevokeSuccessMessage": {
+    "description": "Success dialog message after revoking a session."
+  },
+  "securityRevokeOthersSuccessTitle": "Sessions revoked",
+  "@securityRevokeOthersSuccessTitle": {
+    "description": "Success dialog title after revoking all other sessions."
+  },
+  "securityRevokeOthersSuccessMessage": "All other device sessions have been revoked.",
+  "@securityRevokeOthersSuccessMessage": {
+    "description": "Success dialog message after revoking all other sessions."
+  },
+  "securitySessionRenewedRetry": "Your session was renewed. Please try again.",
+  "@securitySessionRenewedRetry": {
+    "description": "Error when a write received 401 and the session was renewed without repeating automatically."
+  },
+  "securitySessionRevoked": "Your session is no longer active. Sign in again.",
+  "@securitySessionRevoked": {
+    "description": "Error when the current session was revoked."
+  },
+  "securityInvalidRequest": "Check the details and try again.",
+  "@securityInvalidRequest": {
+    "description": "Error when the server rejects a malformed security request."
+  },
+  "securityConnectionFailed": "Could not reach the service. Check your connection.",
+  "@securityConnectionFailed": {
+    "description": "Error when the service cannot be reached."
+  },
+  "securityTimedOut": "The service did not respond in time.",
+  "@securityTimedOut": {
+    "description": "Error when a security request times out."
+  },
+  "securityCancelled": "The action was cancelled.",
+  "@securityCancelled": {
+    "description": "Error when a security action was cancelled."
+  },
+  "securityServiceUnavailable": "The service is temporarily unavailable. Try again later.",
+  "@securityServiceUnavailable": {
+    "description": "Error when the service returns a server error."
+  },
+  "securityUnexpected": "The security action failed. Try again later.",
+  "@securityUnexpected": {
+    "description": "Fallback error for unexpected security failures."
+  },
+  "securityRetry": "Try again",
+  "@securityRetry": {
+    "description": "Action to retry loading active sessions."
+  },
+  "dialogOk": "OK",
+  "@dialogOk": {
+    "description": "Primary acknowledgment label for modal notice dialogs."
+  },
+  "dialogConfirm": "Confirm",
+  "@dialogConfirm": {
+    "description": "Primary confirmation label for modal confirmation dialogs."
+  },
+  "dialogCancel": "Cancel",
+  "@dialogCancel": {
+    "description": "Secondary cancel label for modal confirmation dialogs."
+  },
   "securityLockTitle": "App locked",
   "@securityLockTitle": {
     "description": "Title of the biometric lock screen shown after a cold start."

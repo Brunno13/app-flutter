@@ -147,4 +147,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.logins, hasLength(1));
   });
+
+  testWidgets('toggles password visibility with the shared eye icon', (
+    tester,
+  ) async {
+    await pumpLogin(tester, FakeAuthRepository());
+
+    final passwordField = find.byType(TextField).at(1);
+    expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
+
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(passwordField).obscureText, isFalse);
+
+    await tester.tap(find.byTooltip('Hide password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
+  });
 }

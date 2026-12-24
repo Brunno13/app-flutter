@@ -349,6 +349,193 @@
   "@securityActiveSessionsDescription": {
     "description": "Descrição da seção de sessões ativas na tela de segurança."
   },
+  "securityShowPassword": "Mostrar senha",
+  "@securityShowPassword": {
+    "description": "Dica para exibir o conteúdo de um campo de senha."
+  },
+  "securityHidePassword": "Ocultar senha",
+  "@securityHidePassword": {
+    "description": "Dica para ocultar o conteúdo de um campo de senha."
+  },
+  "securityPasswordPolicyHint": "Use 15 ou mais caracteres (até 72 bytes UTF-8), diferente da senha atual.",
+  "@securityPasswordPolicyHint": {
+    "description": "Texto auxiliar descrevendo a política de senha."
+  },
+  "securityPasswordEmpty": "Informe a senha atual e a nova senha.",
+  "@securityPasswordEmpty": {
+    "description": "Erro de validação quando um dos campos de senha está vazio."
+  },
+  "securityPasswordTooShort": "A nova senha deve ter pelo menos 15 caracteres.",
+  "@securityPasswordTooShort": {
+    "description": "Erro de validação quando a nova senha tem menos de 15 pontos de código Unicode."
+  },
+  "securityPasswordTooLong": "A nova senha excede o limite de 72 bytes UTF-8.",
+  "@securityPasswordTooLong": {
+    "description": "Erro de validação quando a nova senha excede 72 bytes UTF-8."
+  },
+  "securityPasswordSameAsCurrent": "Escolha uma nova senha diferente da atual.",
+  "@securityPasswordSameAsCurrent": {
+    "description": "Erro de validação quando a nova senha é igual à senha atual."
+  },
+  "securityPasswordIncorrect": "A senha atual está incorreta.",
+  "@securityPasswordIncorrect": {
+    "description": "Erro quando o servidor rejeita a senha atual."
+  },
+  "securityPasswordRateLimited": "Muitas tentativas. Tente novamente mais tarde.",
+  "@securityPasswordRateLimited": {
+    "description": "Erro quando a alteração de senha sofre limitação de tentativas sem prazo."
+  },
+  "securityPasswordRetryAfter": "{seconds, plural, =0{Muitas tentativas. Tente novamente agora.} one{Muitas tentativas. Tente novamente em 1 segundo.} other{Muitas tentativas. Tente novamente em {seconds} segundos.}}",
+  "@securityPasswordRetryAfter": {
+    "description": "Erro quando a alteração de senha sofre limitação com prazo em segundos.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "securityPasswordUpdating": "Atualizando…",
+  "@securityPasswordUpdating": {
+    "description": "Rótulo do botão Atualizar senha durante o envio."
+  },
+  "securityPasswordConfirmTitle": "Atualizar senha?",
+  "@securityPasswordConfirmTitle": {
+    "description": "Título do diálogo de confirmação antes de alterar a senha."
+  },
+  "securityPasswordConfirmMessage": "Alterar sua senha desconectará todos os outros dispositivos ativos.",
+  "@securityPasswordConfirmMessage": {
+    "description": "Mensagem do diálogo de confirmação antes de alterar a senha."
+  },
+  "securityPasswordSuccessTitle": "Senha atualizada",
+  "@securityPasswordSuccessTitle": {
+    "description": "Título do diálogo de sucesso após alterar a senha."
+  },
+  "securityPasswordSuccessMessage": "Sua senha foi alterada. Os outros dispositivos foram desconectados.",
+  "@securityPasswordSuccessMessage": {
+    "description": "Mensagem do diálogo de sucesso após alterar a senha."
+  },
+  "securitySessionsLoading": "Carregando sessões ativas…",
+  "@securitySessionsLoading": {
+    "description": "Texto exibido enquanto as sessões ativas são carregadas."
+  },
+  "securityNoOtherSessions": "Nenhuma sessão ativa encontrada",
+  "@securityNoOtherSessions": {
+    "description": "Título de estado vazio quando não há sessões ativas."
+  },
+  "securityNoOtherActiveSessions": "Nenhuma outra sessão ativa.",
+  "@securityNoOtherActiveSessions": {
+    "description": "Card informativo exibido abaixo da sessão atual quando não há outros dispositivos conectados."
+  },
+  "securityUnknownDevice": "Dispositivo desconhecido",
+  "@securityUnknownDevice": {
+    "description": "Texto substituto quando a sessão não informa user agent."
+  },
+  "securityCurrentSession": "Sessão atual",
+  "@securityCurrentSession": {
+    "description": "Selo que identifica a sessão ativa deste dispositivo."
+  },
+  "securitySessionIpLabel": "IP: {ip}",
+  "@securitySessionIpLabel": {
+    "description": "Rótulo de endereço IP no cartão de sessão ativa.",
+    "placeholders": {
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "securityRevokeSession": "Revogar sessão",
+  "@securityRevokeSession": {
+    "description": "Dica do botão para revogar uma sessão individual."
+  },
+  "securityRevokeOtherSessions": "Revogar todas as outras sessões",
+  "@securityRevokeOtherSessions": {
+    "description": "Botão que revoga todas as sessões exceto a atual."
+  },
+  "securityRevokeConfirmTitle": "Revogar sessão?",
+  "@securityRevokeConfirmTitle": {
+    "description": "Título do diálogo de confirmação antes de revogar uma sessão."
+  },
+  "securityRevokeConfirmMessage": "Este dispositivo precisará entrar novamente.",
+  "@securityRevokeConfirmMessage": {
+    "description": "Mensagem do diálogo de confirmação antes de revogar outra sessão."
+  },
+  "securityRevokeCurrentConfirmMessage": "Você será desconectado deste dispositivo imediatamente.",
+  "@securityRevokeCurrentConfirmMessage": {
+    "description": "Mensagem do diálogo de confirmação antes de revogar a sessão atual."
+  },
+  "securityRevokeOthersConfirmTitle": "Revogar outras sessões?",
+  "@securityRevokeOthersConfirmTitle": {
+    "description": "Título do diálogo de confirmação antes de revogar todas as outras sessões."
+  },
+  "securityRevokeOthersConfirmMessage": "Todos os outros dispositivos serão desconectados e precisarão entrar novamente.",
+  "@securityRevokeOthersConfirmMessage": {
+    "description": "Mensagem do diálogo de confirmação antes de revogar todas as outras sessões."
+  },
+  "securityRevokeSuccessTitle": "Sessão revogada",
+  "@securityRevokeSuccessTitle": {
+    "description": "Título do diálogo de sucesso após revogar uma sessão."
+  },
+  "securityRevokeSuccessMessage": "A sessão do dispositivo selecionado foi revogada.",
+  "@securityRevokeSuccessMessage": {
+    "description": "Mensagem do diálogo de sucesso após revogar uma sessão."
+  },
+  "securityRevokeOthersSuccessTitle": "Sessões revogadas",
+  "@securityRevokeOthersSuccessTitle": {
+    "description": "Título do diálogo de sucesso após revogar todas as outras sessões."
+  },
+  "securityRevokeOthersSuccessMessage": "Todas as outras sessões de dispositivos foram revogadas.",
+  "@securityRevokeOthersSuccessMessage": {
+    "description": "Mensagem do diálogo de sucesso após revogar todas as outras sessões."
+  },
+  "securitySessionRenewedRetry": "Sua sessão foi renovada. Tente novamente.",
+  "@securitySessionRenewedRetry": {
+    "description": "Erro quando uma escrita recebeu 401 e a sessão foi renovada sem repetir automaticamente."
+  },
+  "securitySessionRevoked": "Sua sessão não está mais ativa. Entre novamente.",
+  "@securitySessionRevoked": {
+    "description": "Erro quando a sessão atual foi revogada."
+  },
+  "securityInvalidRequest": "Confira os dados informados e tente novamente.",
+  "@securityInvalidRequest": {
+    "description": "Erro quando o servidor rejeita uma requisição inválida de segurança."
+  },
+  "securityConnectionFailed": "Não foi possível conectar ao serviço. Verifique sua conexão.",
+  "@securityConnectionFailed": {
+    "description": "Erro quando não é possível acessar o serviço."
+  },
+  "securityTimedOut": "O serviço não respondeu a tempo.",
+  "@securityTimedOut": {
+    "description": "Erro quando uma requisição de segurança excede o tempo limite."
+  },
+  "securityCancelled": "A ação foi cancelada.",
+  "@securityCancelled": {
+    "description": "Erro quando uma ação de segurança foi cancelada."
+  },
+  "securityServiceUnavailable": "O serviço está temporariamente indisponível. Tente novamente mais tarde.",
+  "@securityServiceUnavailable": {
+    "description": "Erro quando o serviço retorna falha interna ou indisponibilidade."
+  },
+  "securityUnexpected": "A ação de segurança falhou. Tente novamente mais tarde.",
+  "@securityUnexpected": {
+    "description": "Erro genérico para falhas inesperadas de segurança."
+  },
+  "securityRetry": "Tentar novamente",
+  "@securityRetry": {
+    "description": "Ação para tentar carregar novamente as sessões ativas."
+  },
+  "dialogOk": "OK",
+  "@dialogOk": {
+    "description": "Rótulo do botão principal de confirmação em diálogos informativos."
+  },
+  "dialogConfirm": "Confirmar",
+  "@dialogConfirm": {
+    "description": "Rótulo do botão principal em diálogos de confirmação."
+  },
+  "dialogCancel": "Cancelar",
+  "@dialogCancel": {
+    "description": "Rótulo do botão secundário em diálogos de confirmação."
+  },
   "securityLockTitle": "App bloqueado",
   "@securityLockTitle": {
     "description": "Título da tela de bloqueio biométrico exibida após abertura fria."

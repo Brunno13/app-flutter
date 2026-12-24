@@ -596,6 +596,270 @@ abstract class AppLocalizations {
   /// **'Manage devices connected to your account.'**
   String get securityActiveSessionsDescription;
 
+  /// Tooltip for revealing a password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get securityShowPassword;
+
+  /// Tooltip for obscuring a password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get securityHidePassword;
+
+  /// Helper text describing the password policy.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 15 or more characters (up to 72 UTF-8 bytes), different from your current password.'**
+  String get securityPasswordPolicyHint;
+
+  /// Validation error when either password field is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter both your current and new passwords.'**
+  String get securityPasswordEmpty;
+
+  /// Validation error when the new password has fewer than 15 Unicode code points.
+  ///
+  /// In en, this message translates to:
+  /// **'The new password must have at least 15 characters.'**
+  String get securityPasswordTooShort;
+
+  /// Validation error when the new password exceeds 72 UTF-8 bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'The new password exceeds the 72-byte UTF-8 limit.'**
+  String get securityPasswordTooLong;
+
+  /// Validation error when the new password matches the current password.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password different from your current one.'**
+  String get securityPasswordSameAsCurrent;
+
+  /// Error when the server rejects the current password.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is incorrect.'**
+  String get securityPasswordIncorrect;
+
+  /// Error when password change is rate limited without a retry delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get securityPasswordRateLimited;
+
+  /// Error when password change is rate limited with a retry delay in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =0{Too many attempts. Try again now.} one{Too many attempts. Try again in 1 second.} other{Too many attempts. Try again in {seconds} seconds.}}'**
+  String securityPasswordRetryAfter(int seconds);
+
+  /// Update Password button label while the request is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get securityPasswordUpdating;
+
+  /// Confirmation dialog title before changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Update password?'**
+  String get securityPasswordConfirmTitle;
+
+  /// Confirmation dialog message before changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing your password will sign out all other active devices.'**
+  String get securityPasswordConfirmMessage;
+
+  /// Success dialog title after changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated'**
+  String get securityPasswordSuccessTitle;
+
+  /// Success dialog message after changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password has been changed. Other devices have been signed out.'**
+  String get securityPasswordSuccessMessage;
+
+  /// Status text while active sessions are being loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading active sessions…'**
+  String get securitySessionsLoading;
+
+  /// Empty state title when no active sessions are returned.
+  ///
+  /// In en, this message translates to:
+  /// **'No active sessions found'**
+  String get securityNoOtherSessions;
+
+  /// Subtle info card shown below the current session when no other devices are signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'No other active sessions.'**
+  String get securityNoOtherActiveSessions;
+
+  /// Fallback label when a session has no user agent.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get securityUnknownDevice;
+
+  /// Badge identifying the active device session.
+  ///
+  /// In en, this message translates to:
+  /// **'Current session'**
+  String get securityCurrentSession;
+
+  /// IP address label on an active session card.
+  ///
+  /// In en, this message translates to:
+  /// **'IP: {ip}'**
+  String securitySessionIpLabel(String ip);
+
+  /// Tooltip for revoking a single active session.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke session'**
+  String get securityRevokeSession;
+
+  /// Action button that revokes all sessions except the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke all other sessions'**
+  String get securityRevokeOtherSessions;
+
+  /// Confirmation dialog title before revoking a single session.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke session?'**
+  String get securityRevokeConfirmTitle;
+
+  /// Confirmation dialog message before revoking another session.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will need to sign in again.'**
+  String get securityRevokeConfirmMessage;
+
+  /// Confirmation dialog message before revoking the current session.
+  ///
+  /// In en, this message translates to:
+  /// **'You will be signed out of this device immediately.'**
+  String get securityRevokeCurrentConfirmMessage;
+
+  /// Confirmation dialog title before revoking all other sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke other sessions?'**
+  String get securityRevokeOthersConfirmTitle;
+
+  /// Confirmation dialog message before revoking all other sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'All other devices will be signed out and will need to sign in again.'**
+  String get securityRevokeOthersConfirmMessage;
+
+  /// Success dialog title after revoking a session.
+  ///
+  /// In en, this message translates to:
+  /// **'Session revoked'**
+  String get securityRevokeSuccessTitle;
+
+  /// Success dialog message after revoking a session.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected device session has been revoked.'**
+  String get securityRevokeSuccessMessage;
+
+  /// Success dialog title after revoking all other sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions revoked'**
+  String get securityRevokeOthersSuccessTitle;
+
+  /// Success dialog message after revoking all other sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'All other device sessions have been revoked.'**
+  String get securityRevokeOthersSuccessMessage;
+
+  /// Error when a write received 401 and the session was renewed without repeating automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session was renewed. Please try again.'**
+  String get securitySessionRenewedRetry;
+
+  /// Error when the current session was revoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session is no longer active. Sign in again.'**
+  String get securitySessionRevoked;
+
+  /// Error when the server rejects a malformed security request.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details and try again.'**
+  String get securityInvalidRequest;
+
+  /// Error when the service cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the service. Check your connection.'**
+  String get securityConnectionFailed;
+
+  /// Error when a security request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The service did not respond in time.'**
+  String get securityTimedOut;
+
+  /// Error when a security action was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The action was cancelled.'**
+  String get securityCancelled;
+
+  /// Error when the service returns a server error.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is temporarily unavailable. Try again later.'**
+  String get securityServiceUnavailable;
+
+  /// Fallback error for unexpected security failures.
+  ///
+  /// In en, this message translates to:
+  /// **'The security action failed. Try again later.'**
+  String get securityUnexpected;
+
+  /// Action to retry loading active sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get securityRetry;
+
+  /// Primary acknowledgment label for modal notice dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
+
+  /// Primary confirmation label for modal confirmation dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get dialogConfirm;
+
+  /// Secondary cancel label for modal confirmation dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get dialogCancel;
+
   /// Title of the biometric lock screen shown after a cold start.
   ///
   /// In en, this message translates to:

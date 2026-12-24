@@ -1,6 +1,7 @@
 import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
+import 'package:app_flutter/shared/presentation/app_password_field.dart';
 import 'package:flutter/material.dart';
 
 /// User-facing guidance for every predicted authentication failure,
@@ -89,13 +90,12 @@ class LoginView extends StatelessWidget {
               onChanged: onEmailChanged,
             ),
             SizedBox(height: metrics.gap),
-            TextField(
+            AppPasswordField(
               enabled: configured && !isSubmitting,
-              decoration: InputDecoration(labelText: l10n.loginPasswordLabel),
+              labelText: l10n.loginPasswordLabel,
+              showPasswordTooltip: l10n.securityShowPassword,
+              hidePasswordTooltip: l10n.securityHidePassword,
               controller: passwordController,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
               autofillHints: const [AutofillHints.password],
               textInputAction: TextInputAction.done,
               onSubmitted: canSubmit ? (_) => onSubmit?.call() : null,
