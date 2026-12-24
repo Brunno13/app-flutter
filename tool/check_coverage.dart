@@ -45,6 +45,7 @@ const behavior = {
   'lib/features/security/domain/repositories/security_account_repository.dart',
   'lib/features/security/presentation/biometric_gate_controller.dart',
   'lib/features/security/presentation/viewmodels/security_view_model.dart',
+  'lib/shared/data/network/device_user_agent.dart',
   'lib/shared/data/network/dio_failure_mapper.dart',
   'lib/shared/data/network/dio_http_transport.dart',
   'lib/shared/data/network/retry_after.dart',

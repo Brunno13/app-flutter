@@ -67,6 +67,7 @@ Future<void> configureDependencies(
   required AppEnvironment environment,
   String? objectBoxDirectory,
   String? apiBaseUrl,
+  String? userAgent,
   SecureStorage? secureStorage,
   Directory? invalidationDirectory,
 }) async {
@@ -137,7 +138,7 @@ Future<void> configureDependencies(
   );
   if (endpoint != null) {
     container.registerLazySingleton<HttpTransport>(
-      () => DioHttpTransport(baseUrl: endpoint),
+      () => DioHttpTransport(baseUrl: endpoint, userAgent: userAgent),
       dispose: (transport) => transport.dispose(),
     );
     // Resolve the store on each cache operation so an initial open failure

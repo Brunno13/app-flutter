@@ -139,6 +139,47 @@ void main() {
       expect(list.last.userAgent, isNull);
     });
 
+    test('keeps current session first even when another session is newer', () {
+      final list = ActiveSessionsMapper.parseList(
+        jsonEncode({
+          'sessions': [
+            {
+              'id': '33333333-3333-4333-8333-333333333333',
+              'current': false,
+              'userAgent': 'bruno-runtime/4.4.0',
+              'ipAddress': '192.168.31.169',
+              'createdAt': '2026-12-20T10:00:00.000Z',
+              'lastUsedAt': '2026-12-24T12:00:00.000Z',
+              'expiresAt': '2027-01-20T10:00:00.000Z',
+            },
+            {
+              'id': '11111111-1111-4111-8111-111111111111',
+              'current': true,
+              'userAgent': 'iPhone de Brunno (iOS 27.2)',
+              'ipAddress': '192.168.31.169',
+              'createdAt': '2026-12-20T10:00:00.000Z',
+              'lastUsedAt': '2026-12-24T11:54:00.000Z',
+              'expiresAt': '2027-01-20T10:00:00.000Z',
+            },
+            {
+              'id': '22222222-2222-4222-8222-222222222222',
+              'current': false,
+              'userAgent': 'bruno-runtime/4.4.0',
+              'ipAddress': '192.168.31.169',
+              'createdAt': '2026-12-20T10:00:00.000Z',
+              'lastUsedAt': '2026-12-23T09:00:00.000Z',
+              'expiresAt': '2027-01-20T10:00:00.000Z',
+            },
+          ],
+        }),
+      );
+      expect(list.map((s) => s.id).toList(), [
+        '11111111-1111-4111-8111-111111111111',
+        '33333333-3333-4333-8333-333333333333',
+        '22222222-2222-4222-8222-222222222222',
+      ]);
+    });
+
     test('rejects invalid UUID and calendar rollover dates', () {
       expect(
         () => ActiveSessionsMapper.parseList(

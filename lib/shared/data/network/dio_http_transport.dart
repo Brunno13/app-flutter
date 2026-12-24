@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:app_flutter/shared/data/network/device_user_agent.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
@@ -22,6 +23,7 @@ class DioHttpTransport implements HttpTransport {
   factory DioHttpTransport({
     required Uri baseUrl,
     Duration timeout = const Duration(seconds: 30),
+    String? userAgent,
   }) {
     _validateBaseUrl(baseUrl);
     if (timeout <= Duration.zero) {
@@ -31,10 +33,15 @@ class DioHttpTransport implements HttpTransport {
     final withoutTrailingSlash = normalized.endsWith('/')
         ? normalized.substring(0, normalized.length - 1)
         : normalized;
+    final defaultHeaders = <String, dynamic>{};
+    if (userAgent != null && userAgent.trim().isNotEmpty) {
+      defaultHeaders['User-Agent'] = DeviceUserAgent.sanitize(userAgent);
+    }
     return DioHttpTransport._(
       Dio(
         BaseOptions(
           baseUrl: withoutTrailingSlash,
+          headers: defaultHeaders,
           // Surface 3xx as HttpFailure before another destination is contacted.
           followRedirects: false,
           responseType: ResponseType.bytes,

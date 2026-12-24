@@ -65,7 +65,14 @@ abstract final class ActiveSessionsMapper {
         ),
       );
     }
-    sessions.sort((a, b) => b.lastUsedAt.compareTo(a.lastUsedAt));
+    sessions.sort((a, b) {
+      if (a.current != b.current) {
+        return a.current ? -1 : 1;
+      }
+      final byLastUsed = b.lastUsedAt.compareTo(a.lastUsedAt);
+      if (byLastUsed != 0) return byLastUsed;
+      return a.id.compareTo(b.id);
+    });
     return List.unmodifiable(sessions);
   }
 

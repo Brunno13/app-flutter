@@ -307,4 +307,61 @@ void main() {
       expect(find.text('Session revoked'), findsNothing);
     },
   );
+
+  testWidgets('renders smartphone icon for friendly mobile User-Agent values', (
+    tester,
+  ) async {
+    final sessions = [
+      ActiveSession(
+        id: '11111111-1111-4111-8111-111111111111',
+        current: true,
+        userAgent: 'iPhone de Brunno (iOS 27.2)',
+        ipAddress: '192.168.31.169',
+        createdAt: DateTime.utc(2026, 12, 20),
+        lastUsedAt: DateTime.utc(2026, 12, 24),
+        expiresAt: DateTime.utc(2027, 1, 20),
+      ),
+      ActiveSession(
+        id: '22222222-2222-4222-8222-222222222222',
+        current: false,
+        userAgent: 'Pixel 9 (Android 15)',
+        ipAddress: '192.168.31.58',
+        createdAt: DateTime.utc(2026, 12, 20),
+        lastUsedAt: DateTime.utc(2026, 12, 23),
+        expiresAt: DateTime.utc(2027, 1, 20),
+      ),
+      ActiveSession(
+        id: '33333333-3333-4333-8333-333333333333',
+        current: false,
+        userAgent: 'bruno-runtime/4.4.0',
+        ipAddress: '192.168.31.169',
+        createdAt: DateTime.utc(2026, 12, 20),
+        lastUsedAt: DateTime.utc(2026, 12, 22),
+        expiresAt: DateTime.utc(2027, 1, 20),
+      ),
+    ];
+
+    await tester.pumpWidget(
+      localizedApp(
+        home: SecurityView(
+          isLoading: false,
+          availability: null,
+          switchIsOn: false,
+          canToggle: false,
+          feedback: null,
+          onToggle: (_) {},
+          hasAccountActions: true,
+          currentPasswordController: TextEditingController(),
+          newPasswordController: TextEditingController(),
+          sessions: sessions,
+          onRevokeSession: (_) {},
+          onRevokeOtherSessions: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.smartphone), findsNWidgets(2));
+    expect(find.byIcon(Icons.computer), findsOneWidget);
+  });
 }
