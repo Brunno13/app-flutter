@@ -1,7 +1,10 @@
+export 'domain/errors/security_failure.dart';
+export 'domain/models/active_session.dart';
 export 'domain/models/biometric_auth_outcome.dart';
 export 'domain/models/biometric_availability.dart';
 export 'domain/repositories/biometric_auth_repository.dart';
 export 'domain/repositories/biometric_unlock_preferences.dart';
+export 'domain/repositories/security_account_repository.dart';
 export 'presentation/biometric_gate_controller.dart';
 export 'presentation/routes/security_route.dart';
 export 'presentation/viewmodels/security_view_model.dart';

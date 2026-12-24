@@ -228,7 +228,12 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         final factory = widget.createSecurityViewModel;
         return factory == null
             ? const SizedBox.shrink()
-            : _withUser((_) => SecurityPage(createViewModel: factory));
+            : _withUser(
+                (_) => SecurityPage(
+                  createViewModel: factory,
+                  onSessionRevoked: () => _handleSignOut(context),
+                ),
+              );
       },
       loginBuilder: (_) {
         final factory = widget.createAuthViewModel;

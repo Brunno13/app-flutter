@@ -305,6 +305,171 @@ class AppLocalizationsPt extends AppLocalizations {
       'Gerencie os dispositivos conectados à sua conta.';
 
   @override
+  String get securityShowPassword => 'Mostrar senha';
+
+  @override
+  String get securityHidePassword => 'Ocultar senha';
+
+  @override
+  String get securityPasswordPolicyHint =>
+      'Use 15 ou mais caracteres (até 72 bytes UTF-8), diferente da senha atual.';
+
+  @override
+  String get securityPasswordEmpty => 'Informe a senha atual e a nova senha.';
+
+  @override
+  String get securityPasswordTooShort =>
+      'A nova senha deve ter pelo menos 15 caracteres.';
+
+  @override
+  String get securityPasswordTooLong =>
+      'A nova senha excede o limite de 72 bytes UTF-8.';
+
+  @override
+  String get securityPasswordSameAsCurrent =>
+      'Escolha uma nova senha diferente da atual.';
+
+  @override
+  String get securityPasswordIncorrect => 'A senha atual está incorreta.';
+
+  @override
+  String get securityPasswordRateLimited =>
+      'Muitas tentativas. Tente novamente mais tarde.';
+
+  @override
+  String securityPasswordRetryAfter(int seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Muitas tentativas. Tente novamente em $secondsString segundos.',
+      one: 'Muitas tentativas. Tente novamente em 1 segundo.',
+      zero: 'Muitas tentativas. Tente novamente agora.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityPasswordUpdating => 'Atualizando…';
+
+  @override
+  String get securityPasswordConfirmTitle => 'Atualizar senha?';
+
+  @override
+  String get securityPasswordConfirmMessage =>
+      'Alterar sua senha desconectará todos os outros dispositivos ativos.';
+
+  @override
+  String get securityPasswordSuccessTitle => 'Senha atualizada';
+
+  @override
+  String get securityPasswordSuccessMessage =>
+      'Sua senha foi alterada. Os outros dispositivos foram desconectados.';
+
+  @override
+  String get securitySessionsLoading => 'Carregando sessões ativas…';
+
+  @override
+  String get securityNoOtherSessions => 'Nenhuma sessão ativa encontrada';
+
+  @override
+  String get securityNoOtherActiveSessions => 'Nenhuma outra sessão ativa.';
+
+  @override
+  String get securityUnknownDevice => 'Dispositivo desconhecido';
+
+  @override
+  String get securityCurrentSession => 'Sessão atual';
+
+  @override
+  String securitySessionIpLabel(String ip) {
+    return 'IP: $ip';
+  }
+
+  @override
+  String get securityRevokeSession => 'Revogar sessão';
+
+  @override
+  String get securityRevokeOtherSessions => 'Revogar todas as outras sessões';
+
+  @override
+  String get securityRevokeConfirmTitle => 'Revogar sessão?';
+
+  @override
+  String get securityRevokeConfirmMessage =>
+      'Este dispositivo precisará entrar novamente.';
+
+  @override
+  String get securityRevokeCurrentConfirmMessage =>
+      'Você será desconectado deste dispositivo imediatamente.';
+
+  @override
+  String get securityRevokeOthersConfirmTitle => 'Revogar outras sessões?';
+
+  @override
+  String get securityRevokeOthersConfirmMessage =>
+      'Todos os outros dispositivos serão desconectados e precisarão entrar novamente.';
+
+  @override
+  String get securityRevokeSuccessTitle => 'Sessão revogada';
+
+  @override
+  String get securityRevokeSuccessMessage =>
+      'A sessão do dispositivo selecionado foi revogada.';
+
+  @override
+  String get securityRevokeOthersSuccessTitle => 'Sessões revogadas';
+
+  @override
+  String get securityRevokeOthersSuccessMessage =>
+      'Todas as outras sessões de dispositivos foram revogadas.';
+
+  @override
+  String get securitySessionRenewedRetry =>
+      'Sua sessão foi renovada. Tente novamente.';
+
+  @override
+  String get securitySessionRevoked =>
+      'Sua sessão não está mais ativa. Entre novamente.';
+
+  @override
+  String get securityInvalidRequest =>
+      'Confira os dados informados e tente novamente.';
+
+  @override
+  String get securityConnectionFailed =>
+      'Não foi possível conectar ao serviço. Verifique sua conexão.';
+
+  @override
+  String get securityTimedOut => 'O serviço não respondeu a tempo.';
+
+  @override
+  String get securityCancelled => 'A ação foi cancelada.';
+
+  @override
+  String get securityServiceUnavailable =>
+      'O serviço está temporariamente indisponível. Tente novamente mais tarde.';
+
+  @override
+  String get securityUnexpected =>
+      'A ação de segurança falhou. Tente novamente mais tarde.';
+
+  @override
+  String get securityRetry => 'Tentar novamente';
+
+  @override
+  String get dialogOk => 'OK';
+
+  @override
+  String get dialogConfirm => 'Confirmar';
+
+  @override
+  String get dialogCancel => 'Cancelar';
+
+  @override
   String get securityLockTitle => 'App bloqueado';
 
   @override

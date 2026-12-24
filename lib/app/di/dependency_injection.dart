@@ -22,8 +22,11 @@ import 'package:app_flutter/features/profile/domain/services/profile_display_nam
 import 'package:app_flutter/features/profile/presentation/images/plugin_avatar_image_picker.dart';
 import 'package:app_flutter/features/security/data/persistence/objectbox_biometric_unlock_preferences.dart';
 import 'package:app_flutter/features/security/data/repositories/local_auth_biometric_repository.dart';
+import 'package:app_flutter/features/security/data/repositories/quarkus_security_account_repository.dart';
+import 'package:app_flutter/features/security/data/repositories/security_call_credentials.dart';
 import 'package:app_flutter/features/security/domain/repositories/biometric_auth_repository.dart';
 import 'package:app_flutter/features/security/domain/repositories/biometric_unlock_preferences.dart';
+import 'package:app_flutter/features/security/domain/repositories/security_account_repository.dart';
 import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
@@ -182,6 +185,17 @@ Future<void> configureDependencies(
     container.registerLazySingleton<BiometricAuthRepository>(
       () => const LocalAuthBiometricRepository(),
     );
+    container.registerLazySingleton<SecurityAccountRepository>(() {
+      final auth = container<AuthRepository>();
+      if (auth case final QuarkusAuthRepository concrete) {
+        return QuarkusSecurityAccountRepository(
+          container<HttpTransport>(),
+          concrete,
+          _SecuritySessionBridge(concrete),
+        );
+      }
+      throw StateError('Auth adapter is not the Quarkus implementation.');
+    });
     if (biometricPreferences != null) {
       container.registerLazySingleton<BiometricUnlockPreferences>(
         () => biometricPreferences,
@@ -189,7 +203,8 @@ Future<void> configureDependencies(
       // Route-scoped screen view-model: the account identity is captured
       // from the active session, which guards the private route.
       container.registerFactory<SecurityViewModel>(() {
-        final session = container<AuthRepository>().currentSession;
+        final auth = container<AuthRepository>();
+        final session = auth.currentSession;
         if (session == null) {
           throw StateError('The security screen requires an active session.');
         }
@@ -197,6 +212,8 @@ Future<void> configureDependencies(
           container<BiometricUnlockPreferences>(),
           container<BiometricAuthRepository>(),
           session.user.id,
+          accountRepository: container<SecurityAccountRepository>(),
+          onSessionRevoked: () => auth.logout(),
         );
       });
     }
@@ -307,6 +324,18 @@ Future<void> configureDependencies(
 /// and never reachable through a resolved session.
 class _ProfileSessionBridge implements ProfileCallCredentials {
   const _ProfileSessionBridge(this._auth);
+
+  final QuarkusAuthRepository _auth;
+
+  @override
+  String? get accessToken => _auth.sameApiAccessToken;
+
+  @override
+  String? get userId => _auth.sameApiUserId;
+}
+
+class _SecuritySessionBridge implements SecurityCallCredentials {
+  const _SecuritySessionBridge(this._auth);
 
   final QuarkusAuthRepository _auth;
 

@@ -23,6 +23,13 @@ mixin _$SecurityViewModel on SecurityViewModelBase, Store {
     () => super.isBusy,
     name: 'SecurityViewModelBase.isBusy',
   )).value;
+  Computed<bool>? _$hasOtherSessionsComputed;
+
+  @override
+  bool get hasOtherSessions => (_$hasOtherSessionsComputed ??= Computed<bool>(
+    () => super.hasOtherSessions,
+    name: 'SecurityViewModelBase.hasOtherSessions',
+  )).value;
   Computed<bool>? _$switchIsOnComputed;
 
   @override
@@ -139,6 +146,154 @@ mixin _$SecurityViewModel on SecurityViewModelBase, Store {
     });
   }
 
+  late final _$sessionsAtom = Atom(
+    name: 'SecurityViewModelBase.sessions',
+    context: context,
+  );
+
+  @override
+  ObservableList<ActiveSession> get sessions {
+    _$sessionsAtom.reportRead();
+    return super.sessions;
+  }
+
+  @override
+  set sessions(ObservableList<ActiveSession> value) {
+    _$sessionsAtom.reportWrite(value, super.sessions, () {
+      super.sessions = value;
+    });
+  }
+
+  late final _$isLoadingSessionsAtom = Atom(
+    name: 'SecurityViewModelBase.isLoadingSessions',
+    context: context,
+  );
+
+  @override
+  bool get isLoadingSessions {
+    _$isLoadingSessionsAtom.reportRead();
+    return super.isLoadingSessions;
+  }
+
+  @override
+  set isLoadingSessions(bool value) {
+    _$isLoadingSessionsAtom.reportWrite(value, super.isLoadingSessions, () {
+      super.isLoadingSessions = value;
+    });
+  }
+
+  late final _$isChangingPasswordAtom = Atom(
+    name: 'SecurityViewModelBase.isChangingPassword',
+    context: context,
+  );
+
+  @override
+  bool get isChangingPassword {
+    _$isChangingPasswordAtom.reportRead();
+    return super.isChangingPassword;
+  }
+
+  @override
+  set isChangingPassword(bool value) {
+    _$isChangingPasswordAtom.reportWrite(value, super.isChangingPassword, () {
+      super.isChangingPassword = value;
+    });
+  }
+
+  late final _$isPasswordRateLimitedAtom = Atom(
+    name: 'SecurityViewModelBase.isPasswordRateLimited',
+    context: context,
+  );
+
+  @override
+  bool get isPasswordRateLimited {
+    _$isPasswordRateLimitedAtom.reportRead();
+    return super.isPasswordRateLimited;
+  }
+
+  @override
+  set isPasswordRateLimited(bool value) {
+    _$isPasswordRateLimitedAtom.reportWrite(
+      value,
+      super.isPasswordRateLimited,
+      () {
+        super.isPasswordRateLimited = value;
+      },
+    );
+  }
+
+  late final _$revokingSessionIdAtom = Atom(
+    name: 'SecurityViewModelBase.revokingSessionId',
+    context: context,
+  );
+
+  @override
+  String? get revokingSessionId {
+    _$revokingSessionIdAtom.reportRead();
+    return super.revokingSessionId;
+  }
+
+  @override
+  set revokingSessionId(String? value) {
+    _$revokingSessionIdAtom.reportWrite(value, super.revokingSessionId, () {
+      super.revokingSessionId = value;
+    });
+  }
+
+  late final _$isRevokingOthersAtom = Atom(
+    name: 'SecurityViewModelBase.isRevokingOthers',
+    context: context,
+  );
+
+  @override
+  bool get isRevokingOthers {
+    _$isRevokingOthersAtom.reportRead();
+    return super.isRevokingOthers;
+  }
+
+  @override
+  set isRevokingOthers(bool value) {
+    _$isRevokingOthersAtom.reportWrite(value, super.isRevokingOthers, () {
+      super.isRevokingOthers = value;
+    });
+  }
+
+  late final _$sessionsFailureAtom = Atom(
+    name: 'SecurityViewModelBase.sessionsFailure',
+    context: context,
+  );
+
+  @override
+  SecurityFailure? get sessionsFailure {
+    _$sessionsFailureAtom.reportRead();
+    return super.sessionsFailure;
+  }
+
+  @override
+  set sessionsFailure(SecurityFailure? value) {
+    _$sessionsFailureAtom.reportWrite(value, super.sessionsFailure, () {
+      super.sessionsFailure = value;
+    });
+  }
+
+  late final _$passwordFailureAtom = Atom(
+    name: 'SecurityViewModelBase.passwordFailure',
+    context: context,
+  );
+
+  @override
+  SecurityFailure? get passwordFailure {
+    _$passwordFailureAtom.reportRead();
+    return super.passwordFailure;
+  }
+
+  @override
+  set passwordFailure(SecurityFailure? value) {
+    _$passwordFailureAtom.reportWrite(value, super.passwordFailure, () {
+      super.passwordFailure = value;
+    });
+  }
+
   late final _$loadAsyncAction = AsyncAction(
     'SecurityViewModelBase.load',
     context: context,
@@ -177,6 +332,93 @@ mixin _$SecurityViewModel on SecurityViewModelBase, Store {
     );
   }
 
+  late final _$loadSessionsAsyncAction = AsyncAction(
+    'SecurityViewModelBase.loadSessions',
+    context: context,
+  );
+
+  @override
+  Future<void> loadSessions({bool force = false}) {
+    return _$loadSessionsAsyncAction.run(
+      () => super.loadSessions(force: force),
+    );
+  }
+
+  late final _$changePasswordAsyncAction = AsyncAction(
+    'SecurityViewModelBase.changePassword',
+    context: context,
+  );
+
+  @override
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return _$changePasswordAsyncAction.run(
+      () => super.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      ),
+    );
+  }
+
+  late final _$revokeSessionAsyncAction = AsyncAction(
+    'SecurityViewModelBase.revokeSession',
+    context: context,
+  );
+
+  @override
+  Future<bool> revokeSession(ActiveSession target) {
+    return _$revokeSessionAsyncAction.run(() => super.revokeSession(target));
+  }
+
+  late final _$revokeOtherSessionsAsyncAction = AsyncAction(
+    'SecurityViewModelBase.revokeOtherSessions',
+    context: context,
+  );
+
+  @override
+  Future<bool> revokeOtherSessions() {
+    return _$revokeOtherSessionsAsyncAction.run(
+      () => super.revokeOtherSessions(),
+    );
+  }
+
+  late final _$SecurityViewModelBaseActionController = ActionController(
+    name: 'SecurityViewModelBase',
+    context: context,
+  );
+
+  @override
+  void clearPasswordFailure() {
+    final _$actionInfo = _$SecurityViewModelBaseActionController.startAction(
+      name: 'SecurityViewModelBase.clearPasswordFailure',
+    );
+    try {
+      return super.clearPasswordFailure();
+    } finally {
+      _$SecurityViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  bool validatePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    final _$actionInfo = _$SecurityViewModelBaseActionController.startAction(
+      name: 'SecurityViewModelBase.validatePassword',
+    );
+    try {
+      return super.validatePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+    } finally {
+      _$SecurityViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
   @override
   String toString() {
     return '''
@@ -186,8 +428,17 @@ readFailed: ${readFailed},
 availability: ${availability},
 biometricEnabled: ${biometricEnabled},
 feedback: ${feedback},
+sessions: ${sessions},
+isLoadingSessions: ${isLoadingSessions},
+isChangingPassword: ${isChangingPassword},
+isPasswordRateLimited: ${isPasswordRateLimited},
+revokingSessionId: ${revokingSessionId},
+isRevokingOthers: ${isRevokingOthers},
+sessionsFailure: ${sessionsFailure},
+passwordFailure: ${passwordFailure},
 canToggle: ${canToggle},
 isBusy: ${isBusy},
+hasOtherSessions: ${hasOtherSessions},
 switchIsOn: ${switchIsOn}
     ''';
   }

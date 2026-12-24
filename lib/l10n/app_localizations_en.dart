@@ -302,6 +302,171 @@ class AppLocalizationsEn extends AppLocalizations {
       'Manage devices connected to your account.';
 
   @override
+  String get securityShowPassword => 'Show password';
+
+  @override
+  String get securityHidePassword => 'Hide password';
+
+  @override
+  String get securityPasswordPolicyHint =>
+      'Use 15 or more characters (up to 72 UTF-8 bytes), different from your current password.';
+
+  @override
+  String get securityPasswordEmpty =>
+      'Enter both your current and new passwords.';
+
+  @override
+  String get securityPasswordTooShort =>
+      'The new password must have at least 15 characters.';
+
+  @override
+  String get securityPasswordTooLong =>
+      'The new password exceeds the 72-byte UTF-8 limit.';
+
+  @override
+  String get securityPasswordSameAsCurrent =>
+      'Choose a new password different from your current one.';
+
+  @override
+  String get securityPasswordIncorrect => 'Your current password is incorrect.';
+
+  @override
+  String get securityPasswordRateLimited =>
+      'Too many attempts. Try again later.';
+
+  @override
+  String securityPasswordRetryAfter(int seconds) {
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Too many attempts. Try again in $secondsString seconds.',
+      one: 'Too many attempts. Try again in 1 second.',
+      zero: 'Too many attempts. Try again now.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityPasswordUpdating => 'Updating…';
+
+  @override
+  String get securityPasswordConfirmTitle => 'Update password?';
+
+  @override
+  String get securityPasswordConfirmMessage =>
+      'Changing your password will sign out all other active devices.';
+
+  @override
+  String get securityPasswordSuccessTitle => 'Password updated';
+
+  @override
+  String get securityPasswordSuccessMessage =>
+      'Your password has been changed. Other devices have been signed out.';
+
+  @override
+  String get securitySessionsLoading => 'Loading active sessions…';
+
+  @override
+  String get securityNoOtherSessions => 'No active sessions found';
+
+  @override
+  String get securityNoOtherActiveSessions => 'No other active sessions.';
+
+  @override
+  String get securityUnknownDevice => 'Unknown device';
+
+  @override
+  String get securityCurrentSession => 'Current session';
+
+  @override
+  String securitySessionIpLabel(String ip) {
+    return 'IP: $ip';
+  }
+
+  @override
+  String get securityRevokeSession => 'Revoke session';
+
+  @override
+  String get securityRevokeOtherSessions => 'Revoke all other sessions';
+
+  @override
+  String get securityRevokeConfirmTitle => 'Revoke session?';
+
+  @override
+  String get securityRevokeConfirmMessage =>
+      'This device will need to sign in again.';
+
+  @override
+  String get securityRevokeCurrentConfirmMessage =>
+      'You will be signed out of this device immediately.';
+
+  @override
+  String get securityRevokeOthersConfirmTitle => 'Revoke other sessions?';
+
+  @override
+  String get securityRevokeOthersConfirmMessage =>
+      'All other devices will be signed out and will need to sign in again.';
+
+  @override
+  String get securityRevokeSuccessTitle => 'Session revoked';
+
+  @override
+  String get securityRevokeSuccessMessage =>
+      'The selected device session has been revoked.';
+
+  @override
+  String get securityRevokeOthersSuccessTitle => 'Sessions revoked';
+
+  @override
+  String get securityRevokeOthersSuccessMessage =>
+      'All other device sessions have been revoked.';
+
+  @override
+  String get securitySessionRenewedRetry =>
+      'Your session was renewed. Please try again.';
+
+  @override
+  String get securitySessionRevoked =>
+      'Your session is no longer active. Sign in again.';
+
+  @override
+  String get securityInvalidRequest => 'Check the details and try again.';
+
+  @override
+  String get securityConnectionFailed =>
+      'Could not reach the service. Check your connection.';
+
+  @override
+  String get securityTimedOut => 'The service did not respond in time.';
+
+  @override
+  String get securityCancelled => 'The action was cancelled.';
+
+  @override
+  String get securityServiceUnavailable =>
+      'The service is temporarily unavailable. Try again later.';
+
+  @override
+  String get securityUnexpected =>
+      'The security action failed. Try again later.';
+
+  @override
+  String get securityRetry => 'Try again';
+
+  @override
+  String get dialogOk => 'OK';
+
+  @override
+  String get dialogConfirm => 'Confirm';
+
+  @override
+  String get dialogCancel => 'Cancel';
+
+  @override
   String get securityLockTitle => 'App locked';
 
   @override
