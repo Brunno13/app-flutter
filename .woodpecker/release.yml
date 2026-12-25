@@ -47,14 +47,21 @@ steps:
       APP_ENV: "production"
       ANDROID_HOME: /opt/android-sdk-linux
       ANDROID_SDK_ROOT: /opt/android-sdk-linux
+      API_BASE_URL_PRODUCTION:
+        from_secret: api_base_url_production
     commands:
       - |
         set -eu
         echo "===== RELEASE QUALITY & ANDROID BUILD ====="
+        if [ -z "$${API_BASE_URL_PRODUCTION:-}" ]; then
+          echo "API_BASE_URL=MISSING (env=production)" >&2
+          exit 1
+        fi
+        echo "API_BASE_URL=CONFIGURED (env=production)"
         bash ./scripts/fetch_objectbox_library.sh
         LD_LIBRARY_PATH="$$(pwd)/.objectbox-bin" bash ./scripts/quality_flutter.sh
         chmod +x ./scripts/build_android.sh
-        APP_ENV="production" bash ./scripts/build_android.sh
+        API_BASE_URL="$$API_BASE_URL_PRODUCTION" APP_ENV="production" bash ./scripts/build_android.sh
         set -a
         . ./ci/artifacts.env
         set +a
