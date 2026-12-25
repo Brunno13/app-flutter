@@ -36,7 +36,11 @@ final class UnavailableFailure extends NetworkFailure {
 
 /// The server answered with a non-2xx status.
 final class HttpFailure extends NetworkFailure {
-  const HttpFailure(this.statusCode, {this.retryAfter});
+  const HttpFailure(this.statusCode, {this.retryAfter, this.errorCode});
+
+  /// Standard machine-readable error code returned by API Quarkus `v1.6.0`
+  /// when the session bound to an access JWT is no longer active.
+  static const String sessionRevokedCode = 'SESSION_REVOKED';
 
   /// Status code reported by the server.
   final int statusCode;
@@ -45,14 +49,30 @@ final class HttpFailure extends NetworkFailure {
   /// seconds, otherwise `null`. Raw headers never travel through this type.
   final Duration? retryAfter;
 
+  /// Validated machine-readable error code (uppercase ASCII token only),
+  /// never raw server messages or diagnostic details.
+  final String? errorCode;
+
+  /// True when the server explicitly reported that the active session was
+  /// revoked or is no longer active (`401` + `code: "SESSION_REVOKED"`).
+  bool get isSessionRevoked =>
+      statusCode == 401 && errorCode == sessionRevokedCode;
+
   bool get isClientError => statusCode >= 400 && statusCode < 500;
 
   bool get isServerError => statusCode >= 500;
 
   @override
-  String toString() => retryAfter == null
-      ? 'HttpFailure(statusCode: $statusCode)'
-      : 'HttpFailure(statusCode: $statusCode, retryAfter: $retryAfter)';
+  String toString() {
+    final parts = <String>['statusCode: $statusCode'];
+    if (isSessionRevoked) {
+      parts.add('errorCode: $sessionRevokedCode');
+    }
+    if (retryAfter != null) {
+      parts.add('retryAfter: $retryAfter');
+    }
+    return 'HttpFailure(${parts.join(', ')})';
+  }
 }
 
 /// Any other transport failure. Carries no underlying error details so no

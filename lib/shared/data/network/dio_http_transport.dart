@@ -24,6 +24,7 @@ class DioHttpTransport implements HttpTransport {
     required Uri baseUrl,
     Duration timeout = const Duration(seconds: 30),
     String? userAgent,
+    Future<void> Function(String? bearerToken)? onSessionRevoked,
   }) {
     _validateBaseUrl(baseUrl);
     if (timeout <= Duration.zero) {
@@ -50,15 +51,28 @@ class DioHttpTransport implements HttpTransport {
           receiveTimeout: timeout,
         ),
       ),
+      onSessionRevoked: onSessionRevoked,
     );
   }
 
-  DioHttpTransport._(this._dio);
+  DioHttpTransport._(this._dio, {this._onSessionRevoked});
 
   final Dio _dio;
+  final Future<void> Function(String? bearerToken)? _onSessionRevoked;
+  Future<void>? _revocationInFlight;
+  String? _revocationInFlightToken;
   bool _disposed = false;
 
   static const Set<String> _loopbackHosts = {'localhost', '127.0.0.1', '::1'};
+
+  /// Routes that must never trigger the global revocation hook (public
+  /// endpoints and logout itself to prevent loops).
+  static const Set<String> _revocationExcludedPaths = {
+    '/auth/login',
+    '/auth/refresh',
+    '/auth/logout',
+    '/status',
+  };
 
   static void _validateBaseUrl(Uri baseUrl) {
     final scheme = baseUrl.scheme;
@@ -127,9 +141,80 @@ class DioHttpTransport implements HttpTransport {
         bodyBytes: response.data ?? const <int>[],
       );
     } on DioException catch (error) {
-      throw mapDioFailure(error);
+      final failure = mapDioFailure(error);
+      if (failure is HttpFailure &&
+          failure.isSessionRevoked &&
+          !_isExcludedFromRevocationHook(request.path)) {
+        final bearerToken = _extractBearerToken(request.headers);
+        if (bearerToken != null) {
+          await _notifySessionRevoked(bearerToken);
+        }
+      }
+      throw failure;
     } finally {
       await subscription?.cancel();
+    }
+  }
+
+  static bool _isExcludedFromRevocationHook(String rawPath) {
+    var path = rawPath.split('?').first.split('#').first.toLowerCase();
+    if (path.length > 1 && path.endsWith('/')) {
+      path = path.substring(0, path.length - 1);
+    }
+    if (_revocationExcludedPaths.contains(path)) return true;
+    return path == '/q/health' ||
+        path.startsWith('/q/health/') ||
+        path == '/q/openapi' ||
+        path.startsWith('/q/openapi/');
+  }
+
+  static String? _extractBearerToken(Map<String, String> headers) {
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'authorization') {
+        final value = entry.value.trim();
+        if (value.length > 7 &&
+            value.substring(0, 7).toLowerCase() == 'bearer ') {
+          final token = value.substring(7).trim();
+          return token.isEmpty ? null : token;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Deduplicates concurrent `401 SESSION_REVOKED` notifications for the same
+  /// bearer token so parallel requests share one cleanup without suppressing
+  /// a notification belonging to a newer session's token.
+  Future<void> _notifySessionRevoked(String bearerToken) async {
+    final handler = _onSessionRevoked;
+    if (handler == null) return;
+    while (true) {
+      final pending = _revocationInFlight;
+      if (pending == null) break;
+      final sameToken = _revocationInFlightToken == bearerToken;
+      try {
+        await pending;
+      } on Object {
+        // Keep surfacing the original HttpFailure to the caller.
+      }
+      if (sameToken) return;
+    }
+    final task = () async {
+      try {
+        await handler(bearerToken);
+      } on Object {
+        // Keep surfacing the original HttpFailure to the caller.
+      }
+    }();
+    _revocationInFlight = task;
+    _revocationInFlightToken = bearerToken;
+    try {
+      await task;
+    } finally {
+      if (identical(_revocationInFlight, task)) {
+        _revocationInFlight = null;
+        _revocationInFlightToken = null;
+      }
     }
   }
 

@@ -980,6 +980,55 @@ void main() {
       }
     });
   });
+
+  group('handleSessionRevoked (v1.6.0 SESSION_REVOKED)', () {
+    test('clears active session without calling logout and ignores stale bearer token', () async {
+      final emitted = <AuthSession?>[];
+      final sub = repository.watchSession().listen(emitted.add);
+      addTearDown(sub.cancel);
+
+      await establish();
+      expect(repository.currentSession, isNotNull);
+      final activeToken = repository.sameApiAccessToken;
+      final logoutCallsBefore = api.logoutCalls;
+
+      // A late response from a previous session must not kill the new one.
+      await repository.handleSessionRevoked(bearerToken: 'stale-other-token');
+      expect(repository.currentSession, isNotNull);
+
+      // Matching token immediately clears session, storage and emits null.
+      await repository.handleSessionRevoked(bearerToken: activeToken);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.currentSession, isNull);
+      expect(storage.values, isEmpty);
+      expect(api.logoutCalls, logoutCallsBefore);
+      expect(emitted.last, isNull);
+    });
+
+    test('restore breaks immediately on 401 SESSION_REVOKED without calling refresh', () async {
+      final now = DateTime.now().toUtc();
+      await seed(
+        seededRecord(
+          accessIssuedAt: now.subtract(const Duration(minutes: 1)),
+          accessExpiresAt: now.add(const Duration(minutes: 14)),
+          refreshExpiresAt: now.add(const Duration(days: 7)),
+          sessionExpiresAt: now.add(const Duration(days: 30)),
+        ),
+      );
+      api.queueSession(
+        const ScriptedResponse(
+          401,
+          body: '{"title":"Unauthorized","status":401,"code":"SESSION_REVOKED","detail":"Session is no longer active"}',
+        ),
+      );
+
+      expect(await repository.restore(), RestoreOutcome.needsLogin);
+      expect(api.refreshCalls, 0);
+      expect(repository.currentSession, isNull);
+      expect(storage.values, isEmpty);
+    });
+  });
 }
 
 Future<AuthFailure> _loginFailure() async {

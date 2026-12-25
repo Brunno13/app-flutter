@@ -586,4 +586,219 @@ void main() {
     expect(recorded.uri.path, '/a%20b%0Ac%09d');
     expect(recorded.uri.toString(), isNot(contains(' ')));
   });
+
+  group('centralized 401 SESSION_REVOKED hook', () {
+    test('fires once with bearer token on any protected route and deduplicates concurrent replies', () async {
+      final gate = Completer<void>();
+      final revokedTokens = <String?>[];
+      final server = await LoopbackServer.start(
+        handler: (request) async {
+          request.response.statusCode = 401;
+          request.response.headers.contentType = io.ContentType.json;
+          request.response.write(
+            '{"title":"Unauthorized","status":401,"code":"SESSION_REVOKED","detail":"Session is no longer active"}',
+          );
+          await request.response.close();
+        },
+      );
+      addTearDown(server.stop);
+      final transport = DioHttpTransport(
+        baseUrl: Uri.parse(server.origin),
+        onSessionRevoked: (token) async {
+          revokedTokens.add(token);
+          await gate.future;
+        },
+      );
+      addTearDown(transport.dispose);
+
+      final first = transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/future-feature/items',
+          headers: const {'Authorization': 'Bearer revoked-token-1'},
+        ),
+      );
+      final second = transport.send(
+        HttpRequest(
+          method: HttpMethod.put,
+          path: '/profile/me',
+          headers: const {'Authorization': 'Bearer revoked-token-1'},
+          body: '{"name":"Test"}',
+        ),
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      expect(revokedTokens, ['revoked-token-1']);
+      gate.complete();
+
+      await expectLater(
+        first,
+        throwsA(
+          isA<HttpFailure>().having(
+            (e) => e.isSessionRevoked,
+            'isSessionRevoked',
+            isTrue,
+          ),
+        ),
+      );
+      await expectLater(
+        second,
+        throwsA(
+          isA<HttpFailure>().having(
+            (e) => e.isSessionRevoked,
+            'isSessionRevoked',
+            isTrue,
+          ),
+        ),
+      );
+      expect(revokedTokens, hasLength(1));
+    });
+
+    test('skips public and logout routes and plain 401 responses', () async {
+      var sendRevokedCode = true;
+      final calls = <String?>[];
+      final server = await LoopbackServer.start(
+        handler: (request) async {
+          request.response.statusCode = 401;
+          request.response.headers.contentType = io.ContentType.json;
+          request.response.write(
+            sendRevokedCode
+                ? '{"code":"SESSION_REVOKED"}'
+                : '{"title":"Unauthorized","status":401}',
+          );
+          await request.response.close();
+        },
+      );
+      addTearDown(server.stop);
+      final transport = DioHttpTransport(
+        baseUrl: Uri.parse(server.origin),
+        onSessionRevoked: (token) async => calls.add(token),
+      );
+      addTearDown(transport.dispose);
+
+      for (final path in [
+        '/auth/login',
+        '/auth/refresh',
+        '/auth/logout',
+        '/status',
+        '/q/health',
+        '/q/health/ready',
+        '/q/openapi',
+      ]) {
+        await expectLater(
+          transport.send(
+            HttpRequest(
+              method: HttpMethod.post,
+              path: path,
+              headers: const {'Authorization': 'Bearer revoked-token'},
+            ),
+          ),
+          throwsA(isA<HttpFailure>()),
+        );
+      }
+      expect(calls, isEmpty);
+
+      sendRevokedCode = false;
+      await expectLater(
+        transport.send(
+          HttpRequest(
+            method: HttpMethod.get,
+            path: '/profile/me',
+            headers: const {'Authorization': 'Bearer expired-token'},
+          ),
+        ),
+        throwsA(
+          isA<HttpFailure>().having(
+            (e) => e.isSessionRevoked,
+            'isSessionRevoked',
+            isFalse,
+          ),
+        ),
+      );
+      expect(calls, isEmpty);
+    });
+
+    test(
+      'ignores 401 SESSION_REVOKED when request carried no Bearer token',
+      () async {
+        final calls = <String?>[];
+        final server = await LoopbackServer.start(
+          handler: (request) async {
+            request.response.statusCode = 401;
+            request.response.headers.contentType = io.ContentType.json;
+            request.response.write('{"code":"SESSION_REVOKED"}');
+            await request.response.close();
+          },
+        );
+        addTearDown(server.stop);
+        final transport = DioHttpTransport(
+          baseUrl: Uri.parse(server.origin),
+          onSessionRevoked: (token) async => calls.add(token),
+        );
+        addTearDown(transport.dispose);
+
+        await expectLater(
+          transport.send(
+            HttpRequest(method: HttpMethod.get, path: '/future-public-route'),
+          ),
+          throwsA(
+            isA<HttpFailure>().having(
+              (e) => e.isSessionRevoked,
+              'isSessionRevoked',
+              isTrue,
+            ),
+          ),
+        );
+        expect(calls, isEmpty);
+      },
+    );
+
+    test('does not suppress a newer session token while an older token revocation is in flight', () async {
+      final firstGate = Completer<void>();
+      final calls = <String?>[];
+      final server = await LoopbackServer.start(
+        handler: (request) async {
+          request.response.statusCode = 401;
+          request.response.headers.contentType = io.ContentType.json;
+          request.response.write('{"code":"SESSION_REVOKED"}');
+          await request.response.close();
+        },
+      );
+      addTearDown(server.stop);
+      final transport = DioHttpTransport(
+        baseUrl: Uri.parse(server.origin),
+        onSessionRevoked: (token) async {
+          calls.add(token);
+          if (token == 'stale-token-1') {
+            await firstGate.future;
+          }
+        },
+      );
+      addTearDown(transport.dispose);
+
+      final first = transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/profile/me',
+          headers: const {'Authorization': 'Bearer stale-token-1'},
+        ),
+      );
+      final second = transport.send(
+        HttpRequest(
+          method: HttpMethod.put,
+          path: '/profile/me',
+          headers: const {'Authorization': 'Bearer current-token-2'},
+          body: '{"name":"Test"}',
+        ),
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      expect(calls, ['stale-token-1']);
+      firstGate.complete();
+
+      await expectLater(first, throwsA(isA<HttpFailure>()));
+      await expectLater(second, throwsA(isA<HttpFailure>()));
+      expect(calls, ['stale-token-1', 'current-token-2']);
+    });
+  });
 }

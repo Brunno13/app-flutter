@@ -117,4 +117,108 @@ void main() {
     final failure = mapDioFailure(dioError(DioExceptionType.unknown));
     expect(failure, isA<UnknownFailure>());
   });
+
+  test('extracts validated SESSION_REVOKED code without leaking detail', () {
+    final jsonBytes = '{"title":"Unauthorized","status":401,"code":"SESSION_REVOKED","detail":"Session is no longer active"}'
+        .codeUnits;
+    final fromBytes = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/profile/me'),
+          statusCode: 401,
+          data: jsonBytes,
+        ),
+      ),
+    ) as HttpFailure;
+    expect(fromBytes.statusCode, 401);
+    expect(fromBytes.errorCode, HttpFailure.sessionRevokedCode);
+    expect(fromBytes.isSessionRevoked, isTrue);
+    expect(
+      fromBytes.toString(),
+      'HttpFailure(statusCode: 401, errorCode: SESSION_REVOKED)',
+    );
+    expect(fromBytes.toString(), isNot(contains('no longer active')));
+
+    // Also works for Map and String payloads.
+    final fromMap = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/profile/me'),
+          statusCode: 401,
+          data: {'code': 'SESSION_REVOKED', 'detail': 'secret'},
+        ),
+      ),
+    ) as HttpFailure;
+    expect(fromMap.isSessionRevoked, isTrue);
+
+    final fromString = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/profile/me'),
+          statusCode: 401,
+          data: '{"code":"SESSION_REVOKED"}',
+        ),
+      ),
+    ) as HttpFailure;
+    expect(fromString.isSessionRevoked, isTrue);
+  });
+
+  test('tolerates empty, malformed or untrusted error codes on 401', () {
+    for (final data in <Object?>[
+      null,
+      '',
+      'plain text error',
+      <int>[0xff, 0xfe],
+      '{"code":"lowercase-or-detail"}',
+      '{"code":"${'A' * 65}"}',
+      '[1,2,3]',
+    ]) {
+      final failure = mapDioFailure(
+        dioError(
+          DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(path: '/profile/me'),
+            statusCode: 401,
+            data: data,
+          ),
+        ),
+      ) as HttpFailure;
+      expect(failure.statusCode, 401);
+      expect(failure.errorCode, isNull, reason: '$data');
+      expect(failure.isSessionRevoked, isFalse);
+    }
+
+    // Valid non-revocation code does not flip isSessionRevoked or leak in toString().
+    final other = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/profile/me'),
+          statusCode: 401,
+          data: '{"code":"TOKEN_EXPIRED"}',
+        ),
+      ),
+    ) as HttpFailure;
+    expect(other.errorCode, 'TOKEN_EXPIRED');
+    expect(other.isSessionRevoked, isFalse);
+    expect(other.toString(), 'HttpFailure(statusCode: 401)');
+
+    // Oversized 401 payloads (> 8 KiB) are skipped defensively.
+    final padding = 'x' * 9000;
+    final oversized = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/profile/me'),
+          statusCode: 401,
+          data: '{"code":"SESSION_REVOKED","detail":"$padding"}'.codeUnits,
+        ),
+      ),
+    ) as HttpFailure;
+    expect(oversized.errorCode, isNull);
+    expect(oversized.isSessionRevoked, isFalse);
+  });
 }

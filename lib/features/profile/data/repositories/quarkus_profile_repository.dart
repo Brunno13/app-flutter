@@ -146,6 +146,9 @@ class QuarkusProfileRepository implements ProfileRepository {
         ),
       );
     } on net.NetworkFailure catch (failure) {
+      if (failure is net.HttpFailure && failure.isSessionRevoked) {
+        throw const UnauthorizedFailure();
+      }
       response = _asFailureResponse(failure);
     }
     if (response.statusCode != 401) return response;
@@ -178,6 +181,9 @@ class QuarkusProfileRepository implements ProfileRepository {
         ),
       );
     } on net.NetworkFailure catch (failure) {
+      if (failure is net.HttpFailure && failure.isSessionRevoked) {
+        throw const UnauthorizedFailure();
+      }
       response = _asFailureResponse(failure);
     }
     return response;
