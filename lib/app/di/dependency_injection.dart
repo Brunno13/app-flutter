@@ -138,7 +138,20 @@ Future<void> configureDependencies(
   );
   if (endpoint != null) {
     container.registerLazySingleton<HttpTransport>(
-      () => DioHttpTransport(baseUrl: endpoint, userAgent: userAgent),
+      () => DioHttpTransport(
+        baseUrl: endpoint,
+        userAgent: userAgent,
+        // Resolved lazily at failure time to avoid a circular dependency
+        // between HttpTransport and AuthRepository while keeping shared/
+        // independent of app/ and features/ (ARCH002).
+        onSessionRevoked: (bearerToken) async {
+          if (!container.isRegistered<AuthRepository>()) return;
+          final auth = container<AuthRepository>();
+          if (auth case final QuarkusAuthRepository concrete) {
+            await concrete.handleSessionRevoked(bearerToken: bearerToken);
+          }
+        },
+      ),
       dispose: (transport) => transport.dispose(),
     );
     // Resolve the store on each cache operation so an initial open failure

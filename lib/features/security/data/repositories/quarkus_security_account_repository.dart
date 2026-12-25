@@ -131,6 +131,7 @@ class QuarkusSecurityAccountRepository implements SecurityAccountRepository {
         body: body,
       );
     } on net.HttpFailure catch (failure) {
+      if (failure.isSessionRevoked) throw const SessionRevokedFailure();
       if (failure.statusCode != 401) throw _mapNetworkFailure(failure);
       final renewed = await _tryRenew(generation);
       if (!renewed) throw const SessionRevokedFailure();
@@ -144,7 +145,9 @@ class QuarkusSecurityAccountRepository implements SecurityAccountRepository {
           body: body,
         );
       } on net.HttpFailure catch (retryFailure) {
-        if (retryFailure.statusCode == 401 || retryFailure.statusCode == 404) {
+        if (retryFailure.isSessionRevoked ||
+            retryFailure.statusCode == 401 ||
+            retryFailure.statusCode == 404) {
           throw const SessionRevokedFailure();
         }
         throw _mapNetworkFailure(retryFailure);
@@ -242,6 +245,9 @@ class QuarkusSecurityAccountRepository implements SecurityAccountRepository {
       if (!_ownsGeneration(generation)) throw const CancelledFailure();
       if (response.statusCode != 204) throw const UnexpectedResponseFailure();
     } on net.HttpFailure catch (failure) {
+      if (failure.isSessionRevoked) {
+        throw const SessionRevokedFailure();
+      }
       if (failure.statusCode == 401) {
         await _handlePasswordUnauthorized(generation);
       }
@@ -267,13 +273,13 @@ class QuarkusSecurityAccountRepository implements SecurityAccountRepository {
       }
       throw const UnexpectedResponseFailure();
     } on net.HttpFailure catch (probeFailure) {
+      if (probeFailure.isSessionRevoked || probeFailure.statusCode == 404) {
+        throw const SessionRevokedFailure();
+      }
       if (probeFailure.statusCode == 401) {
         final renewed = await _tryRenew(generation);
         if (!renewed) throw const SessionRevokedFailure();
         throw const SessionRenewedRetryFailure();
-      }
-      if (probeFailure.statusCode == 404) {
-        throw const SessionRevokedFailure();
       }
       throw _mapNetworkFailure(probeFailure);
     } on net.NetworkFailure catch (probeFailure) {

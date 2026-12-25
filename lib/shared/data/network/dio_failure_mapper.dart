@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show HandshakeException;
 
 import 'package:app_flutter/shared/domain/network/network_failure.dart';
@@ -5,13 +6,17 @@ import 'package:dio/dio.dart';
 
 import 'retry_after.dart';
 
+final RegExp _errorCodePattern = RegExp(r'^[A-Z0-9_]{1,64}$');
+const int _maxErrorBodyBytes = 8192;
+
 /// Maps a Dio failure onto the domain [NetworkFailure] contract.
 ///
 /// The mapping is total and carries no URLs, headers or bodies; the only
-/// server-derived value is the validated Retry-After duration of a failed
-/// response, surfaced as a typed option. TLS verification failures become
-/// [UnavailableFailure] so callers fail closed instead of downgrading
-/// transport security.
+/// server-derived values are the validated `Retry-After` duration and a
+/// strict uppercase machine-readable `code` (e.g. `SESSION_REVOKED`) on
+/// failed JSON responses, surfaced as typed options. TLS verification
+/// failures become [UnavailableFailure] so callers fail closed instead of
+/// downgrading transport security.
 NetworkFailure mapDioFailure(DioException error) {
   switch (error.type) {
     case DioExceptionType.connectionTimeout:
@@ -30,10 +35,38 @@ NetworkFailure mapDioFailure(DioException error) {
       return HttpFailure(
         statusCode,
         retryAfter: parseRetryAfter(error.response?.headers['retry-after']),
+        errorCode: statusCode == 401 ? _extractErrorCode(error.response) : null,
       );
     case DioExceptionType.unknown:
       // The native adapter wraps TLS negotiation failures as unknown.
       if (error.error is HandshakeException) return const UnavailableFailure();
       return const UnknownFailure();
+  }
+}
+
+/// Defensively extracts the machine-readable `code` field from a JSON error
+/// payload, tolerating empty, binary, plain-text or malformed bodies.
+String? _extractErrorCode(Response<dynamic>? response) {
+  final raw = response?.data;
+  if (raw == null) return null;
+  try {
+    final Object? decoded;
+    if (raw is Map<Object?, Object?>) {
+      decoded = raw;
+    } else if (raw is String) {
+      if (raw.isEmpty || raw.length > _maxErrorBodyBytes) return null;
+      decoded = jsonDecode(raw);
+    } else if (raw is List<int>) {
+      if (raw.isEmpty || raw.length > _maxErrorBodyBytes) return null;
+      decoded = jsonDecode(utf8.decode(raw, allowMalformed: false));
+    } else {
+      return null;
+    }
+    if (decoded is! Map<Object?, Object?>) return null;
+    final code = decoded['code'];
+    if (code is! String || !_errorCodePattern.hasMatch(code)) return null;
+    return code;
+  } on Object {
+    return null;
   }
 }

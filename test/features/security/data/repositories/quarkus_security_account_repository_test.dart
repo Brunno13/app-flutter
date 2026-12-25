@@ -381,5 +381,40 @@ void main() {
         throwsA(isA<SessionRevokedFailure>()),
       );
     });
+
+    test(
+      '401 SESSION_REVOKED fails immediately without renewal or session probe',
+      () async {
+        transport.replies.add(
+          const net.HttpFailure(
+            401,
+            errorCode: net.HttpFailure.sessionRevokedCode,
+          ),
+        );
+        await expectLater(
+          () => repo.listSessions(),
+          throwsA(isA<SessionRevokedFailure>()),
+        );
+        expect(authRepo.renewals, 0);
+        expect(transport.requests.length, 1);
+
+        transport.replies.add(
+          const net.HttpFailure(
+            401,
+            errorCode: net.HttpFailure.sessionRevokedCode,
+          ),
+        );
+        await expectLater(
+          () => repo.changePassword(
+            currentPassword: 'old-password-1234',
+            newPassword: 'brand-new-strong-password',
+          ),
+          throwsA(isA<SessionRevokedFailure>()),
+        );
+        expect(authRepo.renewals, 0);
+        expect(transport.requests.length, 2);
+        expect(transport.requests.last.path, '/auth/password');
+      },
+    );
   });
 }

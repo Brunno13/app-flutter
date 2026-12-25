@@ -382,6 +382,18 @@ void main() {
       expect(server.requests.length, 1);
     });
 
+    test('fails immediately without renewal when server returns 401 SESSION_REVOKED', () async {
+      status = 401;
+      responseBody = '{"title":"Unauthorized","status":401,"code":"SESSION_REVOKED","detail":"Session is no longer active"}';
+
+      await expectLater(
+        repository.fetchProfile(),
+        throwsA(isA<UnauthorizedFailure>()),
+      );
+      expect(auth.renewals, 0);
+      expect(server.requests.length, 1);
+    });
+
     test('discards a late response after the session changed', () async {
       final gate = Completer<void>();
       responseGate = gate;

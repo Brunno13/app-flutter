@@ -285,7 +285,11 @@ class QuarkusAuthRepository implements AuthRepository {
           return RestoreOutcome.restored;
         } on net.HttpFailure catch (failure) {
           final code = failure.statusCode;
-          if (code == 404 || (code == 401 && exchanged)) break;
+          if (failure.isSessionRevoked ||
+              code == 404 ||
+              (code == 401 && exchanged)) {
+            break;
+          }
           if (code != 401) return RestoreOutcome.unconfirmed;
         } on net.NetworkFailure {
           return RestoreOutcome.unconfirmed;
@@ -457,6 +461,18 @@ class QuarkusAuthRepository implements AuthRepository {
     } on Object {
       return false;
     }
+  }
+
+  /// Immediately closes the local session after the transport layer receives
+  /// `401` with `code: "SESSION_REVOKED"`.
+  ///
+  /// When [bearerToken] is provided, late responses belonging to a previous
+  /// session are ignored so a new sign-in is never discarded. Does not call
+  /// `POST /auth/logout` because the server already invalidated the session.
+  Future<void> handleSessionRevoked({String? bearerToken}) async {
+    if (_disposed || _currentSession == null) return;
+    if (bearerToken != null && _record?.accessToken != bearerToken) return;
+    await _discard(_epoch);
   }
 
   @override
