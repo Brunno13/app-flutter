@@ -1,0 +1,154 @@
+# App-Flutter: manual iOS release build (unsigned) & Garage S3 upload (darwin/arm64).
+# Triggered manually with BUILD_IOS=staging or BUILD_IOS=production.
+# Credentials are passed to curl via stdin (--config -), never CLI arguments.
+# Never runs on pull_request or exposes secrets to PRs.
+when:
+  - event: manual
+    evaluate: 'BUILD_IOS == "staging" || BUILD_IOS == "production"'
+
+labels:
+  platform: darwin/arm64
+
+steps:
+  - name: ios-preflight
+    image: bash
+    environment:
+      GARAGE_ENDPOINT:
+        from_secret: garage_app_flutter_endpoint
+      GARAGE_ACCESS_KEY:
+        from_secret: garage_app_flutter_access_key
+      GARAGE_SECRET_KEY:
+        from_secret: garage_app_flutter_secret_key
+    commands:
+      - |
+        set -eu
+        echo "===== IOS MANUAL BUILD PREFLIGHT ====="
+        BUILD_ENV="$$BUILD_IOS"
+        case "$$BUILD_ENV" in
+          staging|production) ;;
+          *)
+            echo "IOS_BUILD_ENV=INVALID"
+            exit 1
+            ;;
+        esac
+        ANDROID_REQUEST="$$(printenv BUILD_ANDROID 2>/dev/null || true)"
+        case "$$ANDROID_REQUEST" in
+          staging|production)
+            echo "BUILD_REQUEST_CONFLICT=FAIL"
+            echo "Use BUILD_ANDROID or BUILD_IOS, not both."
+            exit 1
+            ;;
+        esac
+        test -r ./ci/artifacts.env
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        test -n "$$GARAGE_ENDPOINT"
+        test -n "$$GARAGE_ACCESS_KEY"
+        test -n "$$GARAGE_SECRET_KEY"
+        test -n "$$GARAGE_REGION"
+        test -n "$$GARAGE_BUCKET"
+        test -n "$$GARAGE_IOS_PREFIX"
+        test -n "$$ARTIFACT_BASENAME"
+        curl --help all | grep -q -- '--aws-sigv4'
+        echo "CURL_AWS_SIGV4=PASS"
+        ENDPOINT="$$(printf '%s' "$$GARAGE_ENDPOINT" | sed 's:/*$$::')"
+        HTTP_CODE="$$(
+          printf 'user = "%s:%s"\n' "$$GARAGE_ACCESS_KEY" "$$GARAGE_SECRET_KEY" \
+            | curl --silent --show-error --max-redirs 0 \
+                --output /dev/null --write-out '%{http_code}' \
+                --head \
+                --aws-sigv4 "aws:amz:$${GARAGE_REGION}:s3" \
+                --config - \
+                "$${ENDPOINT}/$${GARAGE_BUCKET}"
+        )"
+        if [ "$$HTTP_CODE" != "200" ]; then
+          echo "GARAGE_BUCKET_ACCESS=FAIL"
+          echo "HTTP_STATUS=$$HTTP_CODE"
+          exit 1
+        fi
+        echo "GARAGE_BUCKET_ACCESS=PASS"
+        echo "IOS_PREFLIGHT=PASS"
+
+  - name: ios-quality
+    image: bash
+    commands:
+      - |
+        set -eu
+        echo "===== IOS QUALITY GATE ====="
+        bash ./scripts/quality_flutter.sh
+        echo "IOS_QUALITY=PASS"
+
+  - name: ios-build
+    image: bash
+    commands:
+      - |
+        set -eu
+        chmod +x ./scripts/build_ios.sh
+        APP_ENV="$$BUILD_IOS" bash ./scripts/build_ios.sh
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        EXPECTED_ZIP="./$${ARTIFACT_BASENAME}-ios-$${BUILD_IOS}.zip"
+        EXPECTED_SHA="./$${ARTIFACT_BASENAME}-ios-$${BUILD_IOS}.zip.sha256"
+        test -s "$$EXPECTED_ZIP"
+        test -s "$$EXPECTED_SHA"
+        echo "IOS_RELEASE_ARTIFACT=PASS"
+
+  - name: ios-garage-upload
+    image: bash
+    environment:
+      GARAGE_ENDPOINT:
+        from_secret: garage_app_flutter_endpoint
+      GARAGE_ACCESS_KEY:
+        from_secret: garage_app_flutter_access_key
+      GARAGE_SECRET_KEY:
+        from_secret: garage_app_flutter_secret_key
+    commands:
+      - |
+        set -eu
+        echo "===== GARAGE S3 IOS UPLOAD ====="
+        BUILD_ENV="$$BUILD_IOS"
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        SOURCE_ZIP="./$${ARTIFACT_BASENAME}-ios-$${BUILD_ENV}.zip"
+        SOURCE_SHA="./$${ARTIFACT_BASENAME}-ios-$${BUILD_ENV}.zip.sha256"
+        test -s "$$SOURCE_ZIP"
+        test -s "$$SOURCE_SHA"
+        OBJECT_KEY="$${GARAGE_IOS_PREFIX}/$${BUILD_ENV}/$${ARTIFACT_BASENAME}-ios-$${BUILD_ENV}.zip"
+        OBJECT_SHA_KEY="$${OBJECT_KEY}.sha256"
+        ENDPOINT="$$(printf '%s' "$$GARAGE_ENDPOINT" | sed 's:/*$$::')"
+        OBJECT_URL="$${ENDPOINT}/$${GARAGE_BUCKET}/$${OBJECT_KEY}"
+        OBJECT_SHA_URL="$${ENDPOINT}/$${GARAGE_BUCKET}/$${OBJECT_SHA_KEY}"
+        printf 'user = "%s:%s"\n' "$$GARAGE_ACCESS_KEY" "$$GARAGE_SECRET_KEY" \
+          | curl --fail --silent --show-error --max-redirs 0 \
+              --aws-sigv4 "aws:amz:$${GARAGE_REGION}:s3" \
+              --header "Content-Type: application/zip" \
+              --upload-file "$$SOURCE_ZIP" \
+              --config - \
+              "$$OBJECT_URL"
+        printf 'user = "%s:%s"\n' "$$GARAGE_ACCESS_KEY" "$$GARAGE_SECRET_KEY" \
+          | curl --fail --silent --show-error --max-redirs 0 \
+              --aws-sigv4 "aws:amz:$${GARAGE_REGION}:s3" \
+              --header "Content-Type: text/plain; charset=utf-8" \
+              --upload-file "$$SOURCE_SHA" \
+              --config - \
+              "$$OBJECT_SHA_URL"
+        HTTP_CODE="$$(
+          printf 'user = "%s:%s"\n' "$$GARAGE_ACCESS_KEY" "$$GARAGE_SECRET_KEY" \
+            | curl --silent --show-error --max-redirs 0 \
+                --output /dev/null --write-out '%{http_code}' \
+                --head \
+                --aws-sigv4 "aws:amz:$${GARAGE_REGION}:s3" \
+                --config - \
+                "$$OBJECT_URL"
+        )"
+        if [ "$$HTTP_CODE" != "200" ]; then
+          echo "GARAGE_HEAD_OBJECT=FAIL"
+          echo "HTTP_STATUS=$$HTTP_CODE"
+          exit 1
+        fi
+        echo "GARAGE_UPLOAD=PASS"
+        echo "GARAGE_HEAD_OBJECT=PASS"
+        echo "IOS_MANUAL_BUILD=PASS"
