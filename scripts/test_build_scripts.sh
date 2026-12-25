@@ -51,5 +51,14 @@ for wf in .woodpecker/quality-android.yml .woodpecker/build-ios.yml .woodpecker/
     exit 1
   fi
 done
+for wf in .woodpecker/quality-android.yml .woodpecker/build-ios.yml; do
+  grep -q 'from_secret: api_base_url_staging' "$wf"
+  grep -q 'from_secret: api_base_url_production' "$wf"
+done
+grep -q 'from_secret: api_base_url_production' .woodpecker/release.yml
+if grep -q 'from_secret: api_base_url_staging' .woodpecker/release.yml; then
+  echo "FAIL: release.yml must not reference api_base_url_staging" >&2
+  exit 1
+fi
 echo "WOODPECKER_VALIDATION=PASS"
 echo "BUILD_SCRIPTS_TESTS=PASS"

@@ -18,13 +18,23 @@ steps:
   - name: android-preflight
     image: app-flutter-android-ci:3.47.6-v1
     pull: false
+    environment:
+      API_BASE_URL_STAGING:
+        from_secret: api_base_url_staging
+      API_BASE_URL_PRODUCTION:
+        from_secret: api_base_url_production
     commands:
       - |
         set -eu
         echo "===== ANDROID MANUAL BUILD PREFLIGHT ====="
         BUILD_ENV="$$BUILD_ANDROID"
         case "$$BUILD_ENV" in
-          staging|production) ;;
+          staging)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_STAGING:-}"
+            ;;
+          production)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_PRODUCTION:-}"
+            ;;
           *)
             echo "ANDROID_BUILD_ENV=INVALID"
             exit 1
@@ -39,6 +49,11 @@ steps:
             ;;
         esac
         test -r ./ci/artifacts.env
+        if [ -z "$$RESOLVED_API_BASE_URL" ]; then
+          echo "API_BASE_URL=MISSING (env=$$BUILD_ENV)" >&2
+          exit 1
+        fi
+        echo "API_BASE_URL=CONFIGURED (env=$$BUILD_ENV)"
         echo "ANDROID_BUILD_ENV=$$BUILD_ENV"
         echo "ANDROID_PREFLIGHT=PASS"
 
@@ -48,11 +63,32 @@ steps:
     environment:
       ANDROID_HOME: /opt/android-sdk-linux
       ANDROID_SDK_ROOT: /opt/android-sdk-linux
+      API_BASE_URL_STAGING:
+        from_secret: api_base_url_staging
+      API_BASE_URL_PRODUCTION:
+        from_secret: api_base_url_production
     commands:
       - |
         set -eu
+        BUILD_ENV="$$BUILD_ANDROID"
+        case "$$BUILD_ENV" in
+          staging)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_STAGING:-}"
+            ;;
+          production)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_PRODUCTION:-}"
+            ;;
+          *)
+            echo "ANDROID_BUILD_ENV=INVALID"
+            exit 1
+            ;;
+        esac
+        if [ -z "$$RESOLVED_API_BASE_URL" ]; then
+          echo "API_BASE_URL=MISSING (env=$$BUILD_ENV)" >&2
+          exit 1
+        fi
         chmod +x ./scripts/build_android.sh
-        APP_ENV="$$BUILD_ANDROID" bash ./scripts/build_android.sh
+        API_BASE_URL="$$RESOLVED_API_BASE_URL" APP_ENV="$$BUILD_ENV" bash ./scripts/build_android.sh
         set -a
         . ./ci/artifacts.env
         set +a

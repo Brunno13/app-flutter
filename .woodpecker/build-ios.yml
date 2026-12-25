@@ -19,13 +19,22 @@ steps:
         from_secret: garage_app_flutter_access_key
       GARAGE_SECRET_KEY:
         from_secret: garage_app_flutter_secret_key
+      API_BASE_URL_STAGING:
+        from_secret: api_base_url_staging
+      API_BASE_URL_PRODUCTION:
+        from_secret: api_base_url_production
     commands:
       - |
         set -eu
         echo "===== IOS MANUAL BUILD PREFLIGHT ====="
         BUILD_ENV="$$BUILD_IOS"
         case "$$BUILD_ENV" in
-          staging|production) ;;
+          staging)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_STAGING:-}"
+            ;;
+          production)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_PRODUCTION:-}"
+            ;;
           *)
             echo "IOS_BUILD_ENV=INVALID"
             exit 1
@@ -39,6 +48,11 @@ steps:
             exit 1
             ;;
         esac
+        if [ -z "$$RESOLVED_API_BASE_URL" ]; then
+          echo "API_BASE_URL=MISSING (env=$$BUILD_ENV)" >&2
+          exit 1
+        fi
+        echo "API_BASE_URL=CONFIGURED (env=$$BUILD_ENV)"
         test -r ./ci/artifacts.env
         set -a
         . ./ci/artifacts.env
@@ -81,11 +95,33 @@ steps:
 
   - name: ios-build
     image: bash
+    environment:
+      API_BASE_URL_STAGING:
+        from_secret: api_base_url_staging
+      API_BASE_URL_PRODUCTION:
+        from_secret: api_base_url_production
     commands:
       - |
         set -eu
+        BUILD_ENV="$$BUILD_IOS"
+        case "$$BUILD_ENV" in
+          staging)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_STAGING:-}"
+            ;;
+          production)
+            RESOLVED_API_BASE_URL="$${API_BASE_URL_PRODUCTION:-}"
+            ;;
+          *)
+            echo "IOS_BUILD_ENV=INVALID"
+            exit 1
+            ;;
+        esac
+        if [ -z "$$RESOLVED_API_BASE_URL" ]; then
+          echo "API_BASE_URL=MISSING (env=$$BUILD_ENV)" >&2
+          exit 1
+        fi
         chmod +x ./scripts/build_ios.sh
-        APP_ENV="$$BUILD_IOS" bash ./scripts/build_ios.sh
+        API_BASE_URL="$$RESOLVED_API_BASE_URL" APP_ENV="$$BUILD_ENV" bash ./scripts/build_ios.sh
         set -a
         . ./ci/artifacts.env
         set +a
