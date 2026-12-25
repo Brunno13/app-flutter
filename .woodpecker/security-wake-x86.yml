@@ -5,6 +5,8 @@ when:
     branch: main
   - event: push
     branch: main
+  - event: tag
+    ref: refs/tags/v*
   - event: manual
     evaluate: 'BUILD_IOS != "staging" && BUILD_IOS != "production"'
 

@@ -1,0 +1,279 @@
+# App-Flutter: tag release pipeline (Android only) on VM104 linux/amd64.
+# Restricted to protected v* tags. Tokens are passed via stdin (--config -)
+# or mode-0600 temporary Git config files, never CLI arguments or URLs.
+when:
+  - event: tag
+    ref: refs/tags/v*
+
+labels:
+  platform: linux/amd64
+  role: build-linux
+
+depends_on:
+  - security-wake-x86
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      partial: false
+      depth: 0
+      tags: true
+
+steps:
+  - name: notify-start
+    image: curlimages/curl:8.22.0
+    environment:
+      GOTIFY_TOKEN:
+        from_secret: gotify_token
+    commands:
+      - |
+        set -eu
+        TIMESTAMP="$$(date -u '+%d/%m/%Y %H:%M UTC')"
+        printf 'header = "X-Gotify-Key: %s"\n' "$$GOTIFY_TOKEN" \
+          | curl -fsS --connect-timeout 5 --max-time 10 --max-redirs 0 \
+              --proto '=https' --tlsv1.2 --output /dev/null \
+              --config - \
+              -X POST "https://gotify.brunnoserver.duckdns.org/message" \
+              -F "title=WoodpeckerCI" \
+              -F "message=WoodpeckerCI · ${CI_REPO_NAME} · Android release pipeline started · Tag ${CI_COMMIT_TAG} · $${TIMESTAMP}" \
+              -F "priority=5" \
+          || true
+
+  - name: build-artifacts
+    image: app-flutter-android-ci:3.47.6-v1
+    pull: false
+    environment:
+      APP_ENV: "production"
+      ANDROID_HOME: /opt/android-sdk-linux
+      ANDROID_SDK_ROOT: /opt/android-sdk-linux
+    commands:
+      - |
+        set -eu
+        echo "===== RELEASE QUALITY & ANDROID BUILD ====="
+        bash ./scripts/fetch_objectbox_library.sh
+        LD_LIBRARY_PATH="$$(pwd)/.objectbox-bin" bash ./scripts/quality_flutter.sh
+        chmod +x ./scripts/build_android.sh
+        APP_ENV="production" bash ./scripts/build_android.sh
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        ANDROID_APK="./$${ARTIFACT_BASENAME}-production.apk"
+        ANDROID_SHA="./$${ARTIFACT_BASENAME}-production.apk.sha256"
+        test -s "$$ANDROID_APK"
+        test -s "$$ANDROID_SHA"
+        echo "RELEASE_BUILD=PASS"
+
+  - name: release-gitea
+    image: app-flutter-android-ci:3.47.6-v1
+    pull: false
+    environment:
+      GITEA_TOKEN:
+        from_secret: gitea_token
+      GITEA_API_BASE:
+        from_secret: gitea_api_base
+    commands:
+      - |
+        set -eu
+        echo "===== GITEA RELEASE (ANDROID ONLY) ====="
+        test -n "$$GITEA_TOKEN"
+        test -n "$$GITEA_API_BASE"
+        test -r ./ci/artifacts.env
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        ANDROID_APK="./$${ARTIFACT_BASENAME}-production.apk"
+        ANDROID_SHA="./$${ARTIFACT_BASENAME}-production.apk.sha256"
+        test -s "$$ANDROID_APK"
+        test -s "$$ANDROID_SHA"
+        GITEA_API_BASE="$${GITEA_API_BASE%/}"
+
+        PREV_TAG="$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
+        if [ -z "$$PREV_TAG" ]; then
+          CHANGELOG="$$(git log --pretty=format:"- %h %s")"
+        else
+          CHANGELOG="$$(git log --pretty=format:"- %h %s" "$$PREV_TAG..HEAD")"
+        fi
+        RELEASE_BODY="$$(printf 'Automated Android release (App-Flutter) built on VM104 linux/amd64.\n\n---\n\n%s' "$$CHANGELOG")"
+        printf '%s\n' "$$RELEASE_BODY" > .release_body.txt
+
+        JSON_PAYLOAD="$$(jq -n \
+          --arg tag "${CI_COMMIT_TAG}" \
+          --arg name "Release ${CI_COMMIT_TAG}" \
+          --arg body "$$RELEASE_BODY" \
+          '{tag_name: $tag, name: $name, body: $body}')"
+
+        RESP_FILE="$$(mktemp)"
+        trap 'rm -f "$$RESP_FILE"' EXIT
+        HTTP_CODE="$$(
+          printf 'header = "Authorization: token %s"\nheader = "Accept: application/json"\nheader = "Content-Type: application/json"\n' "$$GITEA_TOKEN" \
+            | curl --silent --show-error --max-redirs 0 --proto '=https' --tlsv1.2 \
+                --output "$$RESP_FILE" --write-out '%{http_code}' \
+                --config - \
+                -X POST "$$GITEA_API_BASE/repos/${CI_REPO_OWNER}/${CI_REPO_NAME}/releases" \
+                -d "$$JSON_PAYLOAD"
+        )"
+        RELEASE_ID="$$(jq -r '.id // empty' "$$RESP_FILE" 2>/dev/null || true)"
+        if [ "$$HTTP_CODE" != "201" ] || [ -z "$$RELEASE_ID" ]; then
+          echo "GITEA_RELEASE_CREATE=FAIL"
+          echo "HTTP_STATUS=$$HTTP_CODE"
+          exit 1
+        fi
+        printf 'header = "Authorization: token %s"\n' "$$GITEA_TOKEN" \
+          | curl -fsS --max-redirs 0 --proto '=https' --tlsv1.2 \
+              --config - \
+              -X POST "$$GITEA_API_BASE/repos/${CI_REPO_OWNER}/${CI_REPO_NAME}/releases/$$RELEASE_ID/assets?name=$${ARTIFACT_BASENAME}-production.apk" \
+              -F "attachment=@$$ANDROID_APK" >/dev/null
+        printf 'header = "Authorization: token %s"\n' "$$GITEA_TOKEN" \
+          | curl -fsS --max-redirs 0 --proto '=https' --tlsv1.2 \
+              --config - \
+              -X POST "$$GITEA_API_BASE/repos/${CI_REPO_OWNER}/${CI_REPO_NAME}/releases/$$RELEASE_ID/assets?name=$${ARTIFACT_BASENAME}-production.apk.sha256" \
+              -F "attachment=@$$ANDROID_SHA" >/dev/null
+        echo "GITEA_RELEASE=PASS"
+
+  - name: mirror-github
+    image: app-flutter-android-ci:3.47.6-v1
+    pull: false
+    environment:
+      GITHUB_TOKEN:
+        from_secret: github_token
+    commands:
+      - |
+        set -eu
+        echo "===== GITHUB MIRROR ====="
+        test -n "$$GITHUB_TOKEN"
+        test -r ./ci/release.env
+        set -a
+        . ./ci/release.env
+        set +a
+        test -n "$$GITHUB_OWNER"
+        GITHUB_REPO_NAME="$${GITHUB_REPO:-${CI_REPO_NAME}}"
+        GITHUB_REPO_URL="https://github.com/$${GITHUB_OWNER}/$${GITHUB_REPO_NAME}.git"
+        BASIC_AUTH="$$(printf 'x-access-token:%s' "$$GITHUB_TOKEN" | base64 | tr -d '\n')"
+        GIT_CFG="$$(mktemp)"
+        chmod 0600 "$$GIT_CFG"
+        trap 'rm -f "$$GIT_CFG"' EXIT
+        cat > "$$GIT_CFG" <<EOF
+        [safe]
+          directory = *
+        [http]
+          postBuffer = 524288000
+        [http "https://github.com/"]
+          extraHeader = AUTHORIZATION: basic $$BASIC_AUTH
+        [credential]
+          helper =
+        EOF
+        GIT_CONFIG_GLOBAL="$$GIT_CFG" GIT_TERMINAL_PROMPT=0 \
+          git push "$$GITHUB_REPO_URL" HEAD:main
+        GIT_CONFIG_GLOBAL="$$GIT_CFG" GIT_TERMINAL_PROMPT=0 \
+          git push "$$GITHUB_REPO_URL" "${CI_COMMIT_TAG}"
+        echo "GITHUB_MIRROR=PASS"
+
+  - name: release-github
+    image: app-flutter-android-ci:3.47.6-v1
+    pull: false
+    environment:
+      GITHUB_TOKEN:
+        from_secret: github_token
+    commands:
+      - |
+        set -eu
+        echo "===== GITHUB RELEASE (ANDROID ONLY) ====="
+        test -n "$$GITHUB_TOKEN"
+        test -r ./ci/artifacts.env
+        test -r ./ci/release.env
+        set -a
+        . ./ci/artifacts.env
+        . ./ci/release.env
+        set +a
+        GITHUB_REPO_NAME="$${GITHUB_REPO:-${CI_REPO_NAME}}"
+        ANDROID_APK="./$${ARTIFACT_BASENAME}-production.apk"
+        ANDROID_SHA="./$${ARTIFACT_BASENAME}-production.apk.sha256"
+        test -s "$$ANDROID_APK"
+        test -s "$$ANDROID_SHA"
+        GITHUB_API_URL="https://api.github.com/repos/$${GITHUB_OWNER}/$${GITHUB_REPO_NAME}/releases"
+        if [ -f .release_body.txt ]; then
+          RELEASE_BODY="$$(cat .release_body.txt)"
+        else
+          RELEASE_BODY="Automated Android release (App-Flutter) synchronized from Gitea."
+        fi
+        JSON_PAYLOAD="$$(jq -n \
+          --arg tag "${CI_COMMIT_TAG}" \
+          --arg name "Release ${CI_COMMIT_TAG}" \
+          --arg body "$$RELEASE_BODY" \
+          '{tag_name: $tag, name: $name, body: $body}')"
+        RESP_FILE="$$(mktemp)"
+        trap 'rm -f "$$RESP_FILE"' EXIT
+        HTTP_CODE="$$(
+          printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/vnd.github+json"\nheader = "Content-Type: application/json"\n' "$$GITHUB_TOKEN" \
+            | curl --silent --show-error --max-redirs 0 --proto '=https' --tlsv1.2 \
+                --output "$$RESP_FILE" --write-out '%{http_code}' \
+                --config - \
+                -X POST "$$GITHUB_API_URL" \
+                -d "$$JSON_PAYLOAD"
+        )"
+        RELEASE_ID="$$(jq -r '.id // empty' "$$RESP_FILE" 2>/dev/null || true)"
+        if [ "$$HTTP_CODE" != "201" ] || [ -z "$$RELEASE_ID" ]; then
+          echo "GITHUB_RELEASE_CREATE=FAIL"
+          echo "HTTP_STATUS=$$HTTP_CODE"
+          exit 1
+        fi
+        GH_UPLOAD_URL="https://uploads.github.com/repos/$${GITHUB_OWNER}/$${GITHUB_REPO_NAME}/releases/$$RELEASE_ID/assets"
+        printf 'header = "Authorization: Bearer %s"\nheader = "Content-Type: application/vnd.android.package-archive"\n' "$$GITHUB_TOKEN" \
+          | curl -fsS --max-redirs 0 --proto '=https' --tlsv1.2 \
+              --config - \
+              -X POST "$$GH_UPLOAD_URL?name=$${ARTIFACT_BASENAME}-production.apk" \
+              --data-binary "@$$ANDROID_APK" >/dev/null
+        printf 'header = "Authorization: Bearer %s"\nheader = "Content-Type: text/plain; charset=utf-8"\n' "$$GITHUB_TOKEN" \
+          | curl -fsS --max-redirs 0 --proto '=https' --tlsv1.2 \
+              --config - \
+              -X POST "$$GH_UPLOAD_URL?name=$${ARTIFACT_BASENAME}-production.apk.sha256" \
+              --data-binary "@$$ANDROID_SHA" >/dev/null
+        echo "GITHUB_RELEASE=PASS"
+        echo "RELEASE_PIPELINE=PASS"
+
+  - name: notify-success
+    image: curlimages/curl:8.22.0
+    environment:
+      GOTIFY_TOKEN:
+        from_secret: gotify_token
+    commands:
+      - |
+        set -eu
+        TIMESTAMP="$$(date -u '+%d/%m/%Y %H:%M UTC')"
+        printf 'header = "X-Gotify-Key: %s"\n' "$$GOTIFY_TOKEN" \
+          | curl -fsS --connect-timeout 5 --max-time 10 --max-redirs 0 \
+              --proto '=https' --tlsv1.2 --output /dev/null \
+              --config - \
+              -X POST "https://gotify.brunnoserver.duckdns.org/message" \
+              -F "title=WoodpeckerCI" \
+              -F "message=WoodpeckerCI · ${CI_REPO_NAME} · Android release pipeline finished successfully · Tag ${CI_COMMIT_TAG} · $${TIMESTAMP}" \
+              -F "priority=5" \
+          || true
+    when:
+      - event: tag
+        ref: refs/tags/v*
+        status: [success]
+
+  - name: notify-error
+    image: curlimages/curl:8.22.0
+    environment:
+      GOTIFY_TOKEN:
+        from_secret: gotify_token
+    commands:
+      - |
+        set -eu
+        TIMESTAMP="$$(date -u '+%d/%m/%Y %H:%M UTC')"
+        printf 'header = "X-Gotify-Key: %s"\n' "$$GOTIFY_TOKEN" \
+          | curl -fsS --connect-timeout 5 --max-time 10 --max-redirs 0 \
+              --proto '=https' --tlsv1.2 --output /dev/null \
+              --config - \
+              -X POST "https://gotify.brunnoserver.duckdns.org/message" \
+              -F "title=WoodpeckerCI" \
+              -F "message=WoodpeckerCI · ${CI_REPO_NAME} · Android release pipeline failed · Tag ${CI_COMMIT_TAG} · $${TIMESTAMP}" \
+              -F "priority=8" \
+          || true
+    when:
+      - event: tag
+        ref: refs/tags/v*
+        status: [failure]

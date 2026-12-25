@@ -1,0 +1,114 @@
+# App-Flutter: manual Android release build & Garage S3 upload (VM104 linux/amd64).
+# Triggered manually with BUILD_ANDROID=staging or BUILD_ANDROID=production.
+# Depends on `test` so Gitleaks, Opengrep, Trivy and Flutter Quality pass first
+# without duplicating quality_flutter.sh. Never runs on pull_request.
+when:
+  - event: manual
+    evaluate: 'BUILD_ANDROID == "staging" || BUILD_ANDROID == "production"'
+
+labels:
+  platform: linux/amd64
+  role: build-linux
+
+depends_on:
+  - security-wake-x86
+  - test
+
+steps:
+  - name: android-preflight
+    image: app-flutter-android-ci:3.47.6-v1
+    pull: false
+    commands:
+      - |
+        set -eu
+        echo "===== ANDROID MANUAL BUILD PREFLIGHT ====="
+        BUILD_ENV="$$BUILD_ANDROID"
+        case "$$BUILD_ENV" in
+          staging|production) ;;
+          *)
+            echo "ANDROID_BUILD_ENV=INVALID"
+            exit 1
+            ;;
+        esac
+        IOS_REQUEST="$$(printenv BUILD_IOS 2>/dev/null || true)"
+        case "$$IOS_REQUEST" in
+          staging|production)
+            echo "BUILD_REQUEST_CONFLICT=FAIL"
+            echo "Use BUILD_ANDROID or BUILD_IOS, not both."
+            exit 1
+            ;;
+        esac
+        test -r ./ci/artifacts.env
+        echo "ANDROID_BUILD_ENV=$$BUILD_ENV"
+        echo "ANDROID_PREFLIGHT=PASS"
+
+  - name: android-release-build
+    image: app-flutter-android-ci:3.47.6-v1
+    pull: false
+    environment:
+      ANDROID_HOME: /opt/android-sdk-linux
+      ANDROID_SDK_ROOT: /opt/android-sdk-linux
+    commands:
+      - |
+        set -eu
+        chmod +x ./scripts/build_android.sh
+        APP_ENV="$$BUILD_ANDROID" bash ./scripts/build_android.sh
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        EXPECTED_APK="./$${ARTIFACT_BASENAME}-$${BUILD_ANDROID}.apk"
+        EXPECTED_SHA="./$${ARTIFACT_BASENAME}-$${BUILD_ANDROID}.apk.sha256"
+        test -s "$$EXPECTED_APK"
+        test -s "$$EXPECTED_SHA"
+        echo "ANDROID_RELEASE_ARTIFACT=PASS"
+
+  - name: android-garage-upload
+    image: public.ecr.aws/aws-cli/aws-cli@sha256:f42bf088cb1456ba9e179ce71fdeb22cc46ff64ea1e3aeae8251ff81391f5bb1
+    pull: false
+    environment:
+      GARAGE_ENDPOINT:
+        from_secret: garage_app_flutter_endpoint
+      AWS_ACCESS_KEY_ID:
+        from_secret: garage_app_flutter_access_key
+      AWS_SECRET_ACCESS_KEY:
+        from_secret: garage_app_flutter_secret_key
+      AWS_EC2_METADATA_DISABLED: "true"
+    commands:
+      - |
+        set -eu
+        echo "===== GARAGE S3 ANDROID UPLOAD ====="
+        BUILD_ENV="$$BUILD_ANDROID"
+        test -r ./ci/artifacts.env
+        set -a
+        . ./ci/artifacts.env
+        set +a
+        test -n "$$GARAGE_ENDPOINT"
+        test -n "$$AWS_ACCESS_KEY_ID"
+        test -n "$$AWS_SECRET_ACCESS_KEY"
+        test -n "$$GARAGE_REGION"
+        test -n "$$GARAGE_BUCKET"
+        test -n "$$GARAGE_ANDROID_PREFIX"
+        test -n "$$ARTIFACT_BASENAME"
+        export AWS_DEFAULT_REGION="$$GARAGE_REGION"
+        export AWS_REGION="$$GARAGE_REGION"
+        SOURCE_APK="./$${ARTIFACT_BASENAME}-$${BUILD_ENV}.apk"
+        SOURCE_SHA="./$${ARTIFACT_BASENAME}-$${BUILD_ENV}.apk.sha256"
+        test -s "$$SOURCE_APK"
+        test -s "$$SOURCE_SHA"
+        OBJECT_KEY="$${GARAGE_ANDROID_PREFIX}/$${BUILD_ENV}/$${ARTIFACT_BASENAME}-$${BUILD_ENV}.apk"
+        OBJECT_SHA_KEY="$${OBJECT_KEY}.sha256"
+        aws configure set default.s3.addressing_style path
+        aws --endpoint-url "$$GARAGE_ENDPOINT" s3 cp \
+          "$$SOURCE_APK" "s3://$${GARAGE_BUCKET}/$${OBJECT_KEY}" \
+          --content-type "application/vnd.android.package-archive"
+        aws --endpoint-url "$$GARAGE_ENDPOINT" s3 cp \
+          "$$SOURCE_SHA" "s3://$${GARAGE_BUCKET}/$${OBJECT_SHA_KEY}" \
+          --content-type "text/plain; charset=utf-8"
+        aws --endpoint-url "$$GARAGE_ENDPOINT" s3api head-object \
+          --bucket "$$GARAGE_BUCKET" \
+          --key "$$OBJECT_KEY" >/tmp/garage-android-head.json
+        test -s /tmp/garage-android-head.json
+        rm -f /tmp/garage-android-head.json
+        echo "GARAGE_UPLOAD=PASS"
+        echo "GARAGE_HEAD_OBJECT=PASS"
+        echo "ANDROID_MANUAL_BUILD=PASS"
