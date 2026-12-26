@@ -4,8 +4,8 @@ import 'package:app_flutter/features/profile/domain/errors/profile_failure.dart'
 import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/features/profile/domain/repositories/profile_repository.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
-import 'package:app_flutter/shared/presentation/app_avatar.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// Maps a profile failure onto the localized guidance string. Null maps to
@@ -32,10 +32,8 @@ String describeProfileFailure(AppLocalizations l10n, ProfileFailure? failure) {
 /// Edit profile screen view: renders the state passed by its page and
 /// forwards actions. It owns no view-model and never imports Data.
 ///
-/// All failure, validation, loading, confirmation and retry guidance for
-/// the display name and the avatar lives here; the profile screen renders
-/// silent fallbacks instead. The name draft belongs to the page, which
-/// seeds and refreshes [nameController] from the confirmed state.
+/// Follows the Doop `Editar dados do perfil` layout with two independent
+/// sections (`Foto de perfil` and `Dados pessoais`) over `colors.background`.
 class EditProfileView extends StatelessWidget {
   const EditProfileView({
     required this.profile,
@@ -68,7 +66,8 @@ class EditProfileView extends StatelessWidget {
   /// already confirmed, so a retry button appears beside the guidance.
   final bool canRetryAvatar;
 
-  /// Shows a confirmation message after saving the display name.
+  /// Optional inline confirmation banner for standalone view rendering.
+  /// [EditProfilePage] uses [showDsSnackBar] for transient feedback.
   final bool showSavedConfirmation;
   final ProfileFailure? failure;
   final TextEditingController nameController;
@@ -81,135 +80,169 @@ class EditProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
     final l10n = AppLocalizations.of(context)!;
     final current = profile;
     final failureMessage = describeProfileFailure(l10n, failure);
     final isNameError = failure is InvalidNameFailure;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.editProfileTitle)),
+      backgroundColor: colors.background,
+      appBar: DsAppBar(title: l10n.editProfileTitle),
       body: AppContent(
         narrow: true,
+        centered: false,
         builder: (context, metrics) {
           if (current == null) {
             if (failure != null) {
-              // The confirmed read failed: guidance plus the retry action.
-              // The form stays hidden because no data is confirmed yet.
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppMessage(failureMessage, error: true),
-                  TextButton(
-                    onPressed: isBusy ? null : onRetry,
-                    child: Text(l10n.profileRetry),
+                  DsAlert(
+                    tone: DsAlertTone.error,
+                    title: l10n.profileErrorTitle,
+                    message: failureMessage,
+                  ),
+                  const SizedBox(height: DsSpacing.s3),
+                  Center(
+                    child: DsButton(
+                      label: l10n.profileRetry,
+                      variant: DsButtonVariant.text,
+                      onPressed: isBusy ? null : onRetry,
+                    ),
                   ),
                 ],
               );
             }
-            // First read in flight (or about to start): progress guidance.
-            return Column(
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: AppLayout.sm),
-                Text(
-                  l10n.profileLoading,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: DsSpacing.s8),
+              child: Column(
+                children: [
+                  const DsLoadingIndicator(),
+                  const SizedBox(height: DsSpacing.s3),
+                  Text(
+                    l10n.profileLoading,
+                    textAlign: TextAlign.center,
+                    style: typography.bodySm.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           }
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: AppAvatar(
-                  radius: metrics.avatarRadius,
-                  semanticLabel: l10n.profileAvatar,
-                  imageBytes: avatarBytes,
-                  imageRevision: avatarRevision,
-                  isBusy: isUpdatingPhoto,
-                  badgeLabel: l10n.profileChangePhoto,
-                  onBadgeTap: isBusy ? null : onChangePhoto,
-                ),
-              ),
-              if (failure != null && canRetryAvatar) ...[
-                const SizedBox(height: AppLayout.xs),
-                AppMessage(failureMessage, error: true),
-                Center(
-                  child: TextButton(
-                    onPressed: isBusy ? null : onRetry,
-                    child: Text(l10n.profileRetry),
-                  ),
-                ),
-              ],
-              SizedBox(height: metrics.blockGap),
-              Text(
-                l10n.editProfileUpdateTitle,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall,
-              ),
-              SizedBox(height: metrics.gap),
-              ListenableBuilder(
-                listenable: nameController,
-                builder: (context, _) {
-                  final hasChanges = nameController.text.trim() != current.name;
-                  final canSave = !isBusy && hasChanges;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: nameController,
-                        maxLength: ProfileRepository.maxNameLength,
-                        buildCounter:
-                            (
-                              context, {
-                              required currentLength,
-                              required isFocused,
-                              maxLength,
-                            }) {
-                              if (maxLength == null ||
-                                  (currentLength < _counterRevealThreshold &&
-                                      !isNameError)) {
-                                return null;
-                              }
-                              return Text(
-                                '$currentLength/$maxLength',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: isNameError
-                                      ? colors.error
-                                      : colors.onSurfaceVariant,
-                                ),
-                              );
-                            },
-                        decoration: InputDecoration(
-                          labelText: l10n.profileNameLabel,
-                          errorText: isNameError ? failureMessage : null,
-                        ),
-                        onSubmitted: canSave ? (_) => onSaveChanges() : null,
+              DsSectionHeader(title: l10n.editProfilePhotoSection),
+              const SizedBox(height: DsSpacing.s3),
+              DsCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    DsAvatar(
+                      size: DsAvatarSize.xl,
+                      tone: DsAvatarTone.primary,
+                      semanticLabel: l10n.profileAvatar,
+                      imageBytes: avatarBytes,
+                      imageRevision: avatarRevision,
+                      initials: DsAvatar.initialsFrom(current.name),
+                      isBusy: isUpdatingPhoto,
+                    ),
+                    const SizedBox(height: DsSpacing.s3),
+                    DsButton(
+                      label: l10n.profileChangePhoto,
+                      variant: DsButtonVariant.outline,
+                      size: DsButtonSize.sm,
+                      isLoading: isUpdatingPhoto,
+                      onPressed: isBusy ? null : onChangePhoto,
+                    ),
+                    const SizedBox(height: DsSpacing.s3),
+                    Text(
+                      l10n.editProfilePhotoHint,
+                      textAlign: TextAlign.center,
+                      style: typography.caption.copyWith(
+                        color: colors.textSecondary,
                       ),
-                      if (failure != null && !isNameError && !canRetryAvatar)
-                        AppMessage(failureMessage, error: true)
-                      else if (showSavedConfirmation && failure == null)
-                        AppMessage(
-                          l10n.editProfileSaved,
-                          tone: AppMessageTone.success,
-                        ),
-                      SizedBox(height: metrics.gap),
-                      FilledButton(
-                        onPressed: canSave ? onSaveChanges : null,
-                        child: Text(
-                          isSavingName
-                              ? l10n.profileSavingName
-                              : l10n.editProfileSaveChanges,
-                        ),
+                    ),
+                    if (failure != null && canRetryAvatar) ...[
+                      const SizedBox(height: DsSpacing.s4),
+                      DsAlert(
+                        tone: DsAlertTone.error,
+                        title: l10n.profileErrorTitle,
+                        message: failureMessage,
+                      ),
+                      const SizedBox(height: DsSpacing.s2),
+                      DsButton(
+                        label: l10n.profileRetry,
+                        variant: DsButtonVariant.text,
+                        size: DsButtonSize.sm,
+                        onPressed: isBusy ? null : onRetry,
                       ),
                     ],
-                  );
-                },
+                  ],
+                ),
+              ),
+              const SizedBox(height: DsSpacing.s6),
+              DsSectionHeader(title: l10n.editProfilePersonalDataSection),
+              const SizedBox(height: DsSpacing.s3),
+              DsCard(
+                child: ListenableBuilder(
+                  listenable: nameController,
+                  builder: (context, _) {
+                    final hasChanges =
+                        nameController.text.trim() != current.name;
+                    final canSave = !isBusy && hasChanges;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DsTextInput(
+                          label: l10n.profileNameLabel,
+                          controller: nameController,
+                          enabled: !isBusy,
+                          showClear: true,
+                          clearTooltip: l10n.actionClear,
+                          maxLength: ProfileRepository.maxNameLength,
+                          counterRevealThreshold: _counterRevealThreshold,
+                          helperText: l10n.editProfileNameHelper,
+                          errorText: isNameError ? failureMessage : null,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: canSave ? (_) => onSaveChanges() : null,
+                        ),
+                        if (failure != null &&
+                            !isNameError &&
+                            !canRetryAvatar) ...[
+                          const SizedBox(height: DsSpacing.s4),
+                          DsAlert(
+                            tone: DsAlertTone.error,
+                            title: l10n.profileErrorTitle,
+                            message: failureMessage,
+                          ),
+                        ] else if (showSavedConfirmation &&
+                            failure == null) ...[
+                          const SizedBox(height: DsSpacing.s4),
+                          DsAlert(
+                            tone: DsAlertTone.success,
+                            title: l10n.editProfilePersonalDataSection,
+                            message: l10n.editProfileSaved,
+                          ),
+                        ],
+                        const SizedBox(height: DsSpacing.s4),
+                        DsButton(
+                          label: isSavingName
+                              ? l10n.profileSavingName
+                              : l10n.editProfileSaveChanges,
+                          variant: DsButtonVariant.primary,
+                          fullWidth: true,
+                          isLoading: isSavingName,
+                          onPressed: canSave ? onSaveChanges : null,
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ],
           );

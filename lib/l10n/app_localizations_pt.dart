@@ -30,6 +30,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get homeSubtitle => 'Sua conta está pronta para uso.';
+
+  @override
   String get loginWelcomeBack => 'Bem-vindo de volta';
 
   @override
@@ -109,13 +112,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileAppTheme => 'Tema do app';
 
   @override
-  String get profileThemeLight => 'CLARO';
+  String get profileAppThemeSubtitle => 'Escolha a aparência do aplicativo';
 
   @override
-  String get profileThemeDark => 'ESCURO';
+  String get profileThemeLight => 'Claro';
 
   @override
-  String get profileThemeAuto => 'AUTO';
+  String get profileThemeDark => 'Escuro';
+
+  @override
+  String get profileThemeAuto => 'Auto';
 
   @override
   String get profileOfflineMode => 'Modo offline';
@@ -125,6 +131,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get profileSignOut => 'Sair';
+
+  @override
+  String get profileSignOutConfirmTitle => 'Sair da conta?';
+
+  @override
+  String get profileSignOutConfirmMessage =>
+      'Você precisará entrar novamente com seu e-mail e senha para acessar sua conta.';
 
   @override
   String get profileComingSoon => 'Em breve';
@@ -206,19 +219,63 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileRetry => 'Tentar novamente';
 
   @override
-  String get editProfileTitle => 'Editar perfil';
+  String get editProfileTitle => 'Editar dados do perfil';
+
+  @override
+  String get editProfilePhotoSection => 'Foto de perfil';
+
+  @override
+  String get editProfilePhotoHint => 'Salva ao escolher · JPG ou PNG até 2 MB';
+
+  @override
+  String get editProfilePhotoUpdated => 'Foto atualizada com sucesso.';
+
+  @override
+  String get editProfilePhotoRemoved => 'Foto removida com sucesso.';
+
+  @override
+  String get editProfilePersonalDataSection => 'Dados pessoais';
+
+  @override
+  String get editProfileNameHelper =>
+      'Este nome é exibido na tela inicial e no seu perfil.';
+
+  @override
+  String get profileErrorTitle => 'Não foi possível atualizar o perfil';
 
   @override
   String get editProfileUpdateTitle => 'Atualizar perfil';
 
   @override
-  String get editProfileSaveChanges => 'Salvar alterações';
+  String get editProfileSaveChanges => 'Salvar nome';
 
   @override
-  String get editProfileSaved => 'Perfil atualizado.';
+  String get editProfileSaved => 'Nome atualizado com sucesso.';
 
   @override
-  String get securityTitle => 'Segurança';
+  String get securityTitle => 'Segurança e sessões';
+
+  @override
+  String get securityCurrentPasswordHint => 'Digite sua senha atual';
+
+  @override
+  String get securityNewPasswordHint => 'Digite a nova senha';
+
+  @override
+  String get securityErrorTitle => 'Erro de segurança';
+
+  @override
+  String get securityBiometricErrorTitle => 'Autenticação biométrica';
+
+  @override
+  String get securityPasswordUpdatedSnackbar => 'Senha atualizada com sucesso.';
+
+  @override
+  String get securityRevokeSuccessSnackbar => 'Sessão revogada com sucesso.';
+
+  @override
+  String get securityRevokeOthersSuccessSnackbar =>
+      'Outras sessões revogadas com sucesso.';
 
   @override
   String get securityChangePassword => 'Alterar senha';
@@ -536,4 +593,94 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get notesDelete => 'Excluir nota';
+
+  @override
+  String get loginForgotPassword => 'Esqueceu a senha?';
+
+  @override
+  String get loginSubtitle => 'Entre na sua conta para continuar.';
+
+  @override
+  String get loginErrorTitle => 'Não foi possível entrar';
+
+  @override
+  String get loginInvalidCredentialsTitle => 'Credenciais inválidas';
+
+  @override
+  String get loginUnavailableTitle => 'Entrada indisponível';
+
+  @override
+  String get serviceUnavailableTitle => 'Serviço indisponível';
+
+  @override
+  String get loginNoAccountPrompt => 'Não tem uma conta?';
+
+  @override
+  String get loginSignUpLink => 'Criar conta';
+
+  @override
+  String get signUpTitle => 'Criar conta';
+
+  @override
+  String get signUpSubtitle => 'Informe seus dados para começar.';
+
+  @override
+  String get signUpNameLabel => 'Nome completo';
+
+  @override
+  String get signUpEmailLabel => 'E-mail';
+
+  @override
+  String get signUpPasswordLabel => 'Senha';
+
+  @override
+  String get signUpPasswordHelper => 'Use pelo menos 15 caracteres.';
+
+  @override
+  String get signUpConfirmPasswordLabel => 'Confirmar senha';
+
+  @override
+  String get signUpSubmit => 'Criar conta';
+
+  @override
+  String get signUpHaveAccountPrompt => 'Já tem uma conta?';
+
+  @override
+  String get signUpSignInLink => 'Entrar';
+
+  @override
+  String get signUpNameError => 'Informe pelo menos 2 caracteres.';
+
+  @override
+  String get signUpEmailError => 'Informe um endereço de e-mail válido.';
+
+  @override
+  String get signUpPasswordError =>
+      'A senha deve ter pelo menos 15 caracteres.';
+
+  @override
+  String get signUpPasswordTooLongError =>
+      'A senha excede o limite de 72 bytes UTF-8.';
+
+  @override
+  String get actionClear => 'Limpar';
+
+  @override
+  String get actionClose => 'Fechar';
+
+  @override
+  String get signUpConfirmPasswordError => 'As senhas não coincidem.';
+
+  @override
+  String get resetPasswordTitle => 'Redefinir senha';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'Informe o e-mail associado à sua conta para enviarmos um link de recuperação.';
+
+  @override
+  String get resetPasswordSendLink => 'Enviar link';
+
+  @override
+  String get resetPasswordBackToLogin => 'Voltar para entrar';
 }

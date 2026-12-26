@@ -4,6 +4,7 @@ import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,7 +82,7 @@ void main() {
     // The lock screen replaces every private route.
     expect(find.text('App locked'), findsOneWidget);
     expect(find.byType(HomeView), findsNothing);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(DsBottomNavigation), findsNothing);
     expect(find.text('Test User'), findsNothing);
     // The first display challenged once with the localized reason.
     expect(auth.reasons, ['Confirm your identity to open the app.']);

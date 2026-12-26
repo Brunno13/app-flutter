@@ -11,6 +11,7 @@ const behavior = {
   'lib/app/environment/app_environment.dart',
   'lib/app/navigation/app_router.dart',
   'lib/app/navigation/session_controller.dart',
+  'lib/app/theme/app_theme.dart',
   'lib/app/theme/data/objectbox_theme_preferences.dart',
   'lib/app/theme/theme_view_model.dart',
   'lib/features/auth/data/mappers/auth_user_parser.dart',
@@ -54,6 +55,9 @@ const behavior = {
   'lib/shared/domain/network/http_request.dart',
   'lib/shared/domain/network/http_response.dart',
   'lib/shared/domain/network/network_failure.dart',
+  'lib/shared/presentation/design_system/tokens/ds_color_tokens.dart',
+  'lib/shared/presentation/design_system/tokens/ds_layout_tokens.dart',
+  'lib/shared/presentation/design_system/tokens/ds_typography_tokens.dart',
 };
 
 typedef Lines = ({int hit, int found});

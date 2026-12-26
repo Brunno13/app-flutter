@@ -32,6 +32,10 @@
       }
     }
   },
+  "homeSubtitle": "Your account is ready to use.",
+  "@homeSubtitle": {
+    "description": "Neutral supporting subtitle below the greeting on the home screen."
+  },
 
   "loginWelcomeBack": "Welcome back",
   "@loginWelcomeBack": {
@@ -120,15 +124,19 @@
   "@profileAppTheme": {
     "description": "Profile option group for the app theme choice."
   },
-  "profileThemeLight": "LIGHT",
+  "profileAppThemeSubtitle": "Choose how the app looks",
+  "@profileAppThemeSubtitle": {
+    "description": "Supporting subtitle of the theme selector card in Profile."
+  },
+  "profileThemeLight": "Light",
   "@profileThemeLight": {
     "description": "Theme choice label for the fixed light theme."
   },
-  "profileThemeDark": "DARK",
+  "profileThemeDark": "Dark",
   "@profileThemeDark": {
     "description": "Theme choice label for the fixed dark theme."
   },
-  "profileThemeAuto": "AUTO",
+  "profileThemeAuto": "Auto",
   "@profileThemeAuto": {
     "description": "Theme choice label for following the system theme; the saved value stays 'auto'."
   },
@@ -143,6 +151,14 @@
   "profileSignOut": "Sign Out",
   "@profileSignOut": {
     "description": "Action on the profile screen that ends the session."
+  },
+  "profileSignOutConfirmTitle": "Sign out?",
+  "@profileSignOutConfirmTitle": {
+    "description": "Heading of the destructive confirmation dialog before signing out."
+  },
+  "profileSignOutConfirmMessage": "You will need to sign in again with your email and password to access your account.",
+  "@profileSignOutConfirmMessage": {
+    "description": "Body of the destructive confirmation dialog before signing out."
   },
   "profileComingSoon": "Coming soon",
   "@profileComingSoon": {
@@ -236,26 +252,82 @@
   "@profileRetry": {
     "description": "Action that repeats the failed profile read."
   },
-  "editProfileTitle": "Edit Profile",
+  "editProfileTitle": "Edit Profile Data",
   "@editProfileTitle": {
     "description": "Title of the edit profile screen app bar."
+  },
+  "editProfilePhotoSection": "Profile Photo",
+  "@editProfilePhotoSection": {
+    "description": "Heading of the profile photo section on the edit profile screen."
+  },
+  "editProfilePhotoHint": "Saves when chosen · JPG or PNG up to 2 MB",
+  "@editProfilePhotoHint": {
+    "description": "Caption below the Change Photo button explaining immediate upload and file rules."
+  },
+  "editProfilePhotoUpdated": "Photo updated successfully.",
+  "@editProfilePhotoUpdated": {
+    "description": "Snackbar confirmation shown after updating the profile photo."
+  },
+  "editProfilePhotoRemoved": "Photo removed successfully.",
+  "@editProfilePhotoRemoved": {
+    "description": "Snackbar confirmation shown after removing the profile photo."
+  },
+  "editProfilePersonalDataSection": "Personal Data",
+  "@editProfilePersonalDataSection": {
+    "description": "Heading of the personal data section on the edit profile screen."
+  },
+  "editProfileNameHelper": "This name is shown on the home screen and your profile.",
+  "@editProfileNameHelper": {
+    "description": "Helper text under the display name field on the edit profile screen."
+  },
+  "profileErrorTitle": "Unable to update profile",
+  "@profileErrorTitle": {
+    "description": "Title of inline error alerts on the edit profile screen."
   },
   "editProfileUpdateTitle": "Update Profile",
   "@editProfileUpdateTitle": {
     "description": "Heading above the display name field on the edit profile screen."
   },
-  "editProfileSaveChanges": "Save Changes",
+  "editProfileSaveChanges": "Save Name",
   "@editProfileSaveChanges": {
     "description": "Action that submits the edited display name."
   },
-  "editProfileSaved": "Profile updated.",
+  "editProfileSaved": "Name updated successfully.",
   "@editProfileSaved": {
     "description": "Confirmation message shown after saving the display name."
   },
 
-  "securityTitle": "Security",
+  "securityTitle": "Security & Sessions",
   "@securityTitle": {
     "description": "Title of the security screen app bar."
+  },
+  "securityCurrentPasswordHint": "Enter your current password",
+  "@securityCurrentPasswordHint": {
+    "description": "Placeholder text inside the current password field."
+  },
+  "securityNewPasswordHint": "Enter your new password",
+  "@securityNewPasswordHint": {
+    "description": "Placeholder text inside the new password field."
+  },
+  "securityErrorTitle": "Security error",
+  "@securityErrorTitle": {
+    "description": "Title of inline error alerts on the security screen."
+  },
+  "securityBiometricErrorTitle": "Biometric authentication",
+  "@securityBiometricErrorTitle": {
+    "description": "Title of inline error alerts for biometric feedback."
+  },
+  "securityPasswordUpdatedSnackbar": "Password updated successfully.",
+  "@securityPasswordUpdatedSnackbar": {
+    "description": "Snackbar confirmation shown after changing the password."
+  },
+  "securityRevokeSuccessSnackbar": "Session revoked successfully.",
+  "@securityRevokeSuccessSnackbar": {
+    "description": "Snackbar confirmation shown after revoking a single session."
+  },
+  "securityRevokeOthersSuccessSnackbar": "Other sessions revoked successfully.",
+  "@securityRevokeOthersSuccessSnackbar": {
+    "description": "Snackbar confirmation shown after revoking all other sessions."
   },
   "securityChangePassword": "Change Password",
   "@securityChangePassword": {
@@ -615,5 +687,121 @@
   "notesDelete": "Delete note",
   "@notesDelete": {
     "description": "Accessibility label of the delete-note action for a note."
+  },
+  "loginForgotPassword": "Forgot password?",
+  "@loginForgotPassword": {
+    "description": "Link on the sign-in screen that opens password recovery."
+  },
+  "loginSubtitle": "Sign in to your account to continue.",
+  "@loginSubtitle": {
+    "description": "Supporting subtitle below the welcome heading on the sign-in screen."
+  },
+  "loginErrorTitle": "Unable to sign in",
+  "@loginErrorTitle": {
+    "description": "Title of the inline error alert on the sign-in screen."
+  },
+  "loginInvalidCredentialsTitle": "Invalid credentials",
+  "@loginInvalidCredentialsTitle": {
+    "description": "Title of the inline error alert when sign-in credentials are rejected."
+  },
+  "loginUnavailableTitle": "Sign-in unavailable",
+  "@loginUnavailableTitle": {
+    "description": "Title of the notice alert when no API server is configured."
+  },
+  "serviceUnavailableTitle": "Service unavailable",
+  "@serviceUnavailableTitle": {
+    "description": "Title of the inline error alert when a backend service is unavailable."
+  },
+  "loginNoAccountPrompt": "Don't have an account?",
+  "@loginNoAccountPrompt": {
+    "description": "Footer prompt on the sign-in screen before the sign-up link."
+  },
+  "loginSignUpLink": "Sign Up",
+  "@loginSignUpLink": {
+    "description": "Link on the sign-in screen that opens account creation."
+  },
+  "signUpTitle": "Create account",
+  "@signUpTitle": {
+    "description": "Heading of the create-account screen."
+  },
+  "signUpSubtitle": "Enter your details to get started.",
+  "@signUpSubtitle": {
+    "description": "Supporting subtitle on the create-account screen."
+  },
+  "signUpNameLabel": "Full name",
+  "@signUpNameLabel": {
+    "description": "Label of the full name field on the create-account screen."
+  },
+  "signUpEmailLabel": "Email",
+  "@signUpEmailLabel": {
+    "description": "Label of the email field on the create-account and reset-password screens."
+  },
+  "signUpPasswordLabel": "Password",
+  "@signUpPasswordLabel": {
+    "description": "Label of the password field on the create-account screen."
+  },
+  "signUpPasswordHelper": "Use at least 15 characters.",
+  "@signUpPasswordHelper": {
+    "description": "Helper text under the password field on the create-account screen."
+  },
+  "signUpConfirmPasswordLabel": "Confirm password",
+  "@signUpConfirmPasswordLabel": {
+    "description": "Label of the password confirmation field on the create-account screen."
+  },
+  "signUpSubmit": "Sign Up",
+  "@signUpSubmit": {
+    "description": "Primary submit action on the create-account screen."
+  },
+  "signUpHaveAccountPrompt": "Already have an account?",
+  "@signUpHaveAccountPrompt": {
+    "description": "Footer prompt on the create-account screen before the sign-in link."
+  },
+  "signUpSignInLink": "Sign In",
+  "@signUpSignInLink": {
+    "description": "Link on the create-account screen that returns to sign-in."
+  },
+  "signUpNameError": "Enter at least 2 characters.",
+  "@signUpNameError": {
+    "description": "Validation error when the full name is too short."
+  },
+  "signUpEmailError": "Enter a valid email address.",
+  "@signUpEmailError": {
+    "description": "Validation error when the email format is invalid."
+  },
+  "signUpPasswordError": "Password must be at least 15 characters.",
+  "@signUpPasswordError": {
+    "description": "Validation error when the password is shorter than 15 characters."
+  },
+  "signUpPasswordTooLongError": "Password exceeds the 72-byte UTF-8 limit.",
+  "@signUpPasswordTooLongError": {
+    "description": "Validation error when the password exceeds 72 UTF-8 bytes."
+  },
+  "actionClear": "Clear",
+  "@actionClear": {
+    "description": "Accessibility label for clearing a text input field."
+  },
+  "actionClose": "Close",
+  "@actionClose": {
+    "description": "Accessibility label for closing a modal sheet or banner."
+  },
+  "signUpConfirmPasswordError": "Passwords do not match.",
+  "@signUpConfirmPasswordError": {
+    "description": "Validation error when password confirmation does not match."
+  },
+  "resetPasswordTitle": "Reset password",
+  "@resetPasswordTitle": {
+    "description": "Heading of the password reset screen."
+  },
+  "resetPasswordSubtitle": "Enter the email associated with your account and we will send a recovery link.",
+  "@resetPasswordSubtitle": {
+    "description": "Supporting guidance text on the password reset screen."
+  },
+  "resetPasswordSendLink": "Send Link",
+  "@resetPasswordSendLink": {
+    "description": "Primary submit action on the password reset screen."
+  },
+  "resetPasswordBackToLogin": "Back to Login",
+  "@resetPasswordBackToLogin": {
+    "description": "Secondary action on the password reset screen that returns to sign-in."
   }
 }

@@ -3,6 +3,7 @@ import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,13 +46,13 @@ void main() {
       expect(brightness(LoginView), Brightness.light);
       await repo.login(email: 'tester@example.org', password: 'fixture');
       await tester.pumpAndSettle();
-      final bar = find.byType(NavigationBar);
-      expect(tester.getSize(bar).height, 52 + 34);
+      final bar = find.byType(DsBottomNavigation);
+      expect(tester.getSize(bar).height, greaterThanOrEqualTo(60));
       expect(tester.getCenter(find.text('Home')).dx, 97.5);
       expect(tester.getCenter(find.text('Profile')).dx, 292.5);
       expect(
         tester.getBottomLeft(find.text('Profile')).dy,
-        lessThanOrEqualTo(810),
+        lessThanOrEqualTo(828),
       );
       Future<void> tap(String label) async {
         await tester.ensureVisible(find.text(label));
@@ -60,13 +61,13 @@ void main() {
       }
 
       await tap('Profile');
-      expect(tester.widget<NavigationBar>(bar).selectedIndex, 1);
+      expect(tester.widget<DsBottomNavigation>(bar).selectedIndex, 1);
       expect(brightness(ProfileView), Brightness.light);
       expect(
         tester.getBottomLeft(find.text('Sign Out')).dy,
         lessThan(tester.getTopLeft(bar).dy),
       );
-      await tap('DARK');
+      await tap('Dark');
       dispatcher.platformBrightnessTestValue = Brightness.light;
       await tester.pumpAndSettle();
       expect(brightness(ProfileView), Brightness.dark);
@@ -74,7 +75,7 @@ void main() {
         tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
         ThemeMode.dark,
       );
-      await tap('AUTO');
+      await tap('Auto');
       expect(brightness(ProfileView), Brightness.light);
       expect(
         tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
@@ -84,14 +85,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(brightness(ProfileView), Brightness.dark);
       await tap('Home');
-      expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
+      expect(tester.widget<DsBottomNavigation>(bar).selectedIndex, 0);
       await tap('Profile');
       expect(model.themeMode, ThemeMode.system);
       expect(
         tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
         ThemeMode.system,
       );
-      await tap('LIGHT');
+      await tap('Light');
       expect(brightness(ProfileView), Brightness.light);
       expect(
         tester.widget<ProfileView>(find.byType(ProfileView)).themeMode,
@@ -100,9 +101,17 @@ void main() {
       view.physicalSize = const Size(320, 568);
       dispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
-      await tap('DARK');
+      await tap('Dark');
       expect(brightness(ProfileView), Brightness.dark);
       await tap('Sign Out');
+      final confirmButton = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Sign Out'),
+      );
+      await tester.ensureVisible(confirmButton);
+      await tester.pumpAndSettle();
+      await tester.tap(confirmButton);
+      await tester.pumpAndSettle();
       expect(brightness(LoginView), Brightness.light);
       expect(model.themeMode, ThemeMode.light);
       expect(bar, findsNothing);

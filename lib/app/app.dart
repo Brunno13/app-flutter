@@ -10,6 +10,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
@@ -128,6 +129,24 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     unawaited(router.push(SecurityRoute.path));
   }
 
+  void _openCreateAccount() {
+    final router = _router;
+    if (router == null) return;
+    unawaited(router.push(CreateAccountRoute.path));
+  }
+
+  void _openResetPassword() {
+    final router = _router;
+    if (router == null) return;
+    unawaited(router.push(ResetPasswordRoute.path));
+  }
+
+  void _returnToLogin() {
+    final router = _router;
+    if (router == null) return;
+    router.go(AuthRoute.path);
+  }
+
   void _selectTheme(BuildContext context, ThemeMode mode) {
     if (!_isAuthenticated()) return;
     if (!widget.themeViewModel.setMode(mode)) {
@@ -136,9 +155,15 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       final messengerContext = _messenger.currentContext ?? context;
       final l10n = AppLocalizations.of(messengerContext);
       if (l10n == null) return;
-      _messenger.currentState?.showSnackBar(
-        SnackBar(content: Text(l10n.themeSaveFailed)),
-      );
+      _messenger.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          buildDsSnackBar(
+            messengerContext,
+            message: l10n.themeSaveFailed,
+            tone: DsSnackbarTone.warning,
+          ),
+        );
     }
   }
 
@@ -174,7 +199,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (!mounted) return;
     // The build context that raised the action unmounts on redirect to
     // sign-in, so resolve messages through the messenger above the router.
-    final l10n = AppLocalizations.of(_messenger.currentContext ?? context);
+    final messengerContext = _messenger.currentContext;
+    if (messengerContext == null || !messengerContext.mounted) return;
+    final l10n = AppLocalizations.of(messengerContext);
     if (l10n == null) return;
     final warnings = <String>[
       if (outcome.remote == Revocation.unconfirmed)
@@ -184,9 +211,15 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       if (outcome.local == LocalCleanup.failed) l10n.signOutLocalFailed,
     ];
     if (warnings.isNotEmpty) {
-      _messenger.currentState?.showSnackBar(
-        SnackBar(content: Text(warnings.join(' '))),
-      );
+      _messenger.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          buildDsSnackBar(
+            messengerContext,
+            message: warnings.join(' '),
+            tone: DsSnackbarTone.warning,
+          ),
+        );
     }
   }
 
@@ -238,9 +271,19 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       loginBuilder: (_) {
         final factory = widget.createAuthViewModel;
         return factory == null
-            ? const LoginView.unavailable()
-            : LoginPage(createViewModel: factory);
+            ? LoginView.unavailable(
+                onForgotPassword: _openResetPassword,
+                onSignUp: _openCreateAccount,
+              )
+            : LoginPage(
+                createViewModel: factory,
+                onForgotPassword: _openResetPassword,
+                onSignUp: _openCreateAccount,
+              );
       },
+      createAccountBuilder: (_) => CreateAccountView(onSignIn: _returnToLogin),
+      resetPasswordBuilder: (_) =>
+          ResetPasswordView(onBackToLogin: _returnToLogin),
       sessionRefresh: widget.session,
       isAuthenticated: _isAuthenticated,
     );

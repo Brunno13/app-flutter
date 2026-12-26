@@ -1,20 +1,17 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
-import 'package:app_flutter/shared/presentation/app_avatar.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
-import 'package:app_flutter/shared/presentation/app_switch.dart';
-import 'package:app_flutter/shared/presentation/settings_card.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Profile screen view: renders the state passed by its page and forwards
-/// actions. It owns no view-model and never imports Data.
+/// Profile screen view styled with the Unified Mobile Design System
+/// (Doop Flow 2 — `App · Perfil`).
 ///
 /// The screen is read-only by design: name and photo editing lives on the
-/// edit profile screen, and a profile that cannot be read or displayed
-/// falls back silently — default avatar and blank name — without any error
-/// guidance here.
+/// edit profile screen, and a profile that cannot be read falls back silently.
 class ProfileView extends StatelessWidget {
   const ProfileView({
     required this.profile,
@@ -25,6 +22,7 @@ class ProfileView extends StatelessWidget {
     required this.onSignOut,
     required this.onEditProfile,
     required this.onSecurity,
+    this.isLoading = false,
     super.key,
   });
 
@@ -40,99 +38,167 @@ class ProfileView extends StatelessWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onSecurity;
 
+  /// Shows a structural [DsSkeleton] placeholder while the initial profile
+  /// read is in flight (Doop frame `App · Perfil — Loading`).
+  final bool isLoading;
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDsConfirmDialog(
+      context,
+      tone: DsDialogTone.destructive,
+      title: l10n.profileSignOutConfirmTitle,
+      message: l10n.profileSignOutConfirmMessage,
+      confirmLabel: l10n.profileSignOut,
+      cancelLabel: l10n.dialogCancel,
+    );
+    if (confirmed) onSignOut();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
+    final layout = context.dsLayout;
     final current = profile;
-    return AppContent(
-      narrow: true,
-      centered: false,
-      builder: (context, metrics) {
-        final arrow = Icon(
-          Icons.chevron_right_rounded,
-          color: colors.onSurfaceVariant,
-        );
-        return Column(
+
+    if (isLoading && current == null) {
+      return AppContent(
+        centered: false,
+        builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: AppAvatar(
-                radius: metrics.avatarRadius,
-                semanticLabel: l10n.profileAvatar,
-                imageBytes: avatarBytes,
-                imageRevision: avatarRevision,
-              ),
-            ),
-            SizedBox(height: metrics.gap + AppLayout.xs),
-            // Silent fallback: an unreadable name renders blank instead of
-            // guidance; errors belong to the edit profile screen.
-            Text(
-              current?.name ?? '',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppLayout.sm),
-            Text(
-              current?.email ?? '',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            SizedBox(height: metrics.sectionGap),
+            SizedBox(height: layout.gapSm),
             Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: metrics.gap,
               children: [
-                SettingsCard(
-                  metrics: metrics,
-                  icon: const Icon(Icons.edit_outlined),
-                  title: l10n.profileEditProfileData,
-                  trailing: arrow,
-                  onTap: onEditProfile,
+                DsSkeleton(
+                  variant: DsSkeletonVariant.rect,
+                  width: DsSizes.iconBoxHero,
+                  height: DsSizes.iconBoxHero,
+                  borderRadius: BorderRadius.circular(DsRadius.full),
                 ),
-                SettingsCard(
-                  metrics: metrics,
-                  icon: const Icon(Icons.security),
-                  title: l10n.profileSecuritySessions,
-                  trailing: arrow,
-                  onTap: onSecurity,
+                SizedBox(height: layout.gapMd),
+                const DsSkeleton(
+                  variant: DsSkeletonVariant.rect,
+                  width: 160,
+                  height: 20,
                 ),
-                SettingsCard(
-                  metrics: metrics,
-                  icon: const Icon(Icons.dark_mode_outlined),
-                  title: l10n.profileAppTheme,
-                  child: ChoiceButtons<ThemeMode>(
-                    choices: {
-                      ThemeMode.light: l10n.profileThemeLight,
-                      ThemeMode.dark: l10n.profileThemeDark,
-                      ThemeMode.system: l10n.profileThemeAuto,
-                    },
-                    value: themeMode,
-                    onChanged: onThemeChanged,
-                  ),
-                ),
-                SettingsCard(
-                  metrics: metrics,
-                  icon: Icon(Icons.wifi, color: colors.tertiary),
-                  title: l10n.profileOfflineMode,
-                  subtitle: l10n.profileOfflineSubtitle,
-                  trailing: const AppSwitch(value: false, onChanged: null),
-                  enabled: false,
-                  disabledHint: l10n.profileComingSoon,
-                ),
-                ElevatedButton(
-                  onPressed: onSignOut,
-                  style: AppButtonStyles.destructive(context),
-                  child: Text(l10n.profileSignOut),
+                SizedBox(height: layout.gapSm),
+                const DsSkeleton(
+                  variant: DsSkeletonVariant.rect,
+                  width: 210,
+                  height: 14,
                 ),
               ],
             ),
+            const SizedBox(height: DsSpacing.s5),
+            const DsSkeleton(variant: DsSkeletonVariant.card),
+            const SizedBox(height: DsSpacing.s5),
+            const DsSkeleton(variant: DsSkeletonVariant.card),
           ],
-        );
-      },
+        ),
+      );
+    }
+
+    final chevron = Icon(
+      Icons.chevron_right_rounded,
+      size: DsSizes.iconSm,
+      color: colors.textSecondary,
+    );
+
+    return AppContent(
+      centered: false,
+      builder: (context, metrics) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: layout.gapSm),
+          Column(
+            children: [
+              DsAvatar(
+                semanticLabel: l10n.profileAvatar,
+                size: DsAvatarSize.xl,
+                tone: DsAvatarTone.primary,
+                initials: DsAvatar.initialsFrom(current?.name),
+                imageBytes: avatarBytes,
+                imageRevision: avatarRevision,
+              ),
+              SizedBox(height: layout.gapMd),
+              Text(
+                current?.name ?? '',
+                textAlign: TextAlign.center,
+                style: typography.titleLg.copyWith(color: colors.textPrimary),
+              ),
+              const SizedBox(height: DsSpacing.half),
+              Text(
+                current?.email ?? '',
+                textAlign: TextAlign.center,
+                style: typography.bodySm.copyWith(color: colors.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: DsSpacing.s5),
+          DsCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DsListItem(
+                  leading: const DsIconBox(icon: Icons.edit_outlined),
+                  title: l10n.profileEditProfileData,
+                  trailing: chevron,
+                  onTap: onEditProfile,
+                ),
+                DsDivider(
+                  variant: DsDividerVariant.inset,
+                  insetIndent: layout.dividerInsetLeading,
+                ),
+                DsListItem(
+                  leading: const DsIconBox(icon: Icons.shield_outlined),
+                  title: l10n.profileSecuritySessions,
+                  trailing: chevron,
+                  onTap: onSecurity,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: DsSpacing.s5),
+          DsCard(
+            variant: DsCardVariant.outlined,
+            title: l10n.profileAppTheme,
+            subtitle: l10n.profileAppThemeSubtitle,
+            child: Padding(
+              padding: const EdgeInsets.only(top: DsSpacing.s1),
+              child: DsTabs<ThemeMode>(
+                variant: DsTabsVariant.segmented,
+                selectedValue: themeMode,
+                items: [
+                  DsTabItem(
+                    value: ThemeMode.light,
+                    label: l10n.profileThemeLight,
+                  ),
+                  DsTabItem(
+                    value: ThemeMode.dark,
+                    label: l10n.profileThemeDark,
+                  ),
+                  DsTabItem(
+                    value: ThemeMode.system,
+                    label: l10n.profileThemeAuto,
+                  ),
+                ],
+                onChanged: onThemeChanged,
+              ),
+            ),
+          ),
+          const SizedBox(height: DsSpacing.s5),
+          DsButton(
+            label: l10n.profileSignOut,
+            variant: DsButtonVariant.destructive,
+            fullWidth: true,
+            onPressed: () => unawaited(_confirmSignOut(context)),
+          ),
+        ],
+      ),
     );
   }
 }

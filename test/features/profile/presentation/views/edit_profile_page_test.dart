@@ -1,4 +1,5 @@
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,20 +38,15 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '  Renamed User  ');
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save Name'));
     await tester.pumpAndSettle();
 
     expect(repository.updatedNames, ['Renamed User']);
     expect(sink.accepted, contains('Renamed User'));
-    // The field shows the trimmed confirmed name and confirmation message.
+    // The field shows the trimmed confirmed name and snackbar confirmation.
     final saved = tester.widget<TextField>(find.byType(TextField));
     expect(saved.controller?.text, 'Renamed User');
-    expect(find.text('Profile updated.'), findsOneWidget);
-
-    // Editing again clears the confirmation message.
-    await tester.enterText(find.byType(TextField), 'Another Name');
-    await tester.pump();
-    expect(find.text('Profile updated.'), findsNothing);
+    expect(find.text('Name updated successfully.'), findsOneWidget);
   });
 
   testWidgets('clears stale validation errors when reopening edit profile', (
@@ -62,7 +58,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '   ');
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save Name'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a name with 1 to 100 characters.'), findsOneWidget);
 
@@ -93,7 +89,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Save Name'), findsOneWidget);
 
     repository.downloadFailure = null;
     await tester.tap(find.text('Try again'));
@@ -112,7 +108,7 @@ void main() {
     repository.nextFailure = const ServiceUnavailableFailure();
     await tester.enterText(find.byType(TextField), 'Renamed User');
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save Name'));
     await tester.pumpAndSettle();
 
     // The failure guidance shows on this screen and the draft stays open.
@@ -132,14 +128,11 @@ void main() {
     // Local validation must not spend a request.
     await tester.enterText(find.byType(TextField), '   ');
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save Name'));
     await tester.pumpAndSettle();
 
-    final field = tester.widget<TextField>(find.byType(TextField));
-    expect(
-      field.decoration?.errorText,
-      'Enter a name with 1 to 100 characters.',
-    );
+    final input = tester.widget<DsTextInput>(find.byType(DsTextInput));
+    expect(input.errorText, 'Enter a name with 1 to 100 characters.');
     expect(find.text('Enter a name with 1 to 100 characters.'), findsOneWidget);
     expect(repository.nameUpdates, 0);
 
@@ -156,7 +149,7 @@ void main() {
     repository.nextFailure = const ConflictFailure();
     await tester.enterText(find.byType(TextField), 'Draft Name');
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save Name'));
     await tester.pumpAndSettle();
 
     expect(

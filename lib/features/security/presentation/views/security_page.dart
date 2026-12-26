@@ -4,7 +4,7 @@ import 'package:app_flutter/features/security/domain/models/active_session.dart'
 import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
 import 'package:app_flutter/features/security/presentation/views/security_view.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
-import 'package:app_flutter/shared/presentation/app_dialog.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
@@ -68,9 +68,9 @@ class _SecurityPageState extends State<SecurityPage>
     );
     if (!valid || _model.isPasswordRateLimited) return;
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showAppConfirmDialog(
+    final confirmed = await showDsConfirmDialog(
       context,
-      tone: AppDialogTone.info,
+      tone: DsDialogTone.info,
       title: l10n.securityPasswordConfirmTitle,
       message: l10n.securityPasswordConfirmMessage,
       confirmLabel: l10n.dialogConfirm,
@@ -84,44 +84,39 @@ class _SecurityPageState extends State<SecurityPage>
     if (!updated || !mounted) return;
     _currentPasswordController.clear();
     _newPasswordController.clear();
-    await showAppNoticeDialog(
+    showDsSnackBar(
       context,
-      tone: AppDialogTone.success,
-      title: l10n.securityPasswordSuccessTitle,
-      message: l10n.securityPasswordSuccessMessage,
-      confirmLabel: l10n.dialogOk,
+      message: l10n.securityPasswordUpdatedSnackbar,
+      tone: DsSnackbarTone.success,
     );
   }
 
   Future<void> _confirmAndRevokeSession(ActiveSession session) async {
+    if (session.current) return;
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showAppConfirmDialog(
+    final confirmed = await showDsConfirmDialog(
       context,
-      tone: AppDialogTone.destructive,
+      tone: DsDialogTone.destructive,
       title: l10n.securityRevokeConfirmTitle,
-      message: session.current
-          ? l10n.securityRevokeCurrentConfirmMessage
-          : l10n.securityRevokeConfirmMessage,
+      message: l10n.securityRevokeConfirmMessage,
       confirmLabel: l10n.dialogConfirm,
       cancelLabel: l10n.dialogCancel,
     );
     if (!confirmed || !mounted) return;
     final revoked = await _model.revokeSession(session);
-    if (!revoked || !mounted || session.current) return;
-    await showAppNoticeDialog(
+    if (!revoked || !mounted) return;
+    showDsSnackBar(
       context,
-      tone: AppDialogTone.success,
-      title: l10n.securityRevokeSuccessTitle,
-      message: l10n.securityRevokeSuccessMessage,
-      confirmLabel: l10n.dialogOk,
+      message: l10n.securityRevokeSuccessSnackbar,
+      tone: DsSnackbarTone.success,
     );
   }
 
   Future<void> _confirmAndRevokeOtherSessions() async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showAppConfirmDialog(
+    final confirmed = await showDsConfirmDialog(
       context,
-      tone: AppDialogTone.destructive,
+      tone: DsDialogTone.destructive,
       title: l10n.securityRevokeOthersConfirmTitle,
       message: l10n.securityRevokeOthersConfirmMessage,
       confirmLabel: l10n.dialogConfirm,
@@ -130,12 +125,10 @@ class _SecurityPageState extends State<SecurityPage>
     if (!confirmed || !mounted) return;
     final revoked = await _model.revokeOtherSessions();
     if (!revoked || !mounted) return;
-    await showAppNoticeDialog(
+    showDsSnackBar(
       context,
-      tone: AppDialogTone.success,
-      title: l10n.securityRevokeOthersSuccessTitle,
-      message: l10n.securityRevokeOthersSuccessMessage,
-      confirmLabel: l10n.dialogOk,
+      message: l10n.securityRevokeOthersSuccessSnackbar,
+      tone: DsSnackbarTone.success,
     );
   }
 

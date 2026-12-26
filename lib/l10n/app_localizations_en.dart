@@ -30,6 +30,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get homeSubtitle => 'Your account is ready to use.';
+
+  @override
   String get loginWelcomeBack => 'Welcome back';
 
   @override
@@ -107,13 +110,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAppTheme => 'App Theme';
 
   @override
-  String get profileThemeLight => 'LIGHT';
+  String get profileAppThemeSubtitle => 'Choose how the app looks';
 
   @override
-  String get profileThemeDark => 'DARK';
+  String get profileThemeLight => 'Light';
 
   @override
-  String get profileThemeAuto => 'AUTO';
+  String get profileThemeDark => 'Dark';
+
+  @override
+  String get profileThemeAuto => 'Auto';
 
   @override
   String get profileOfflineMode => 'Offline Mode';
@@ -123,6 +129,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSignOut => 'Sign Out';
+
+  @override
+  String get profileSignOutConfirmTitle => 'Sign out?';
+
+  @override
+  String get profileSignOutConfirmMessage =>
+      'You will need to sign in again with your email and password to access your account.';
 
   @override
   String get profileComingSoon => 'Coming soon';
@@ -203,19 +216,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileRetry => 'Try again';
 
   @override
-  String get editProfileTitle => 'Edit Profile';
+  String get editProfileTitle => 'Edit Profile Data';
+
+  @override
+  String get editProfilePhotoSection => 'Profile Photo';
+
+  @override
+  String get editProfilePhotoHint =>
+      'Saves when chosen · JPG or PNG up to 2 MB';
+
+  @override
+  String get editProfilePhotoUpdated => 'Photo updated successfully.';
+
+  @override
+  String get editProfilePhotoRemoved => 'Photo removed successfully.';
+
+  @override
+  String get editProfilePersonalDataSection => 'Personal Data';
+
+  @override
+  String get editProfileNameHelper =>
+      'This name is shown on the home screen and your profile.';
+
+  @override
+  String get profileErrorTitle => 'Unable to update profile';
 
   @override
   String get editProfileUpdateTitle => 'Update Profile';
 
   @override
-  String get editProfileSaveChanges => 'Save Changes';
+  String get editProfileSaveChanges => 'Save Name';
 
   @override
-  String get editProfileSaved => 'Profile updated.';
+  String get editProfileSaved => 'Name updated successfully.';
 
   @override
-  String get securityTitle => 'Security';
+  String get securityTitle => 'Security & Sessions';
+
+  @override
+  String get securityCurrentPasswordHint => 'Enter your current password';
+
+  @override
+  String get securityNewPasswordHint => 'Enter your new password';
+
+  @override
+  String get securityErrorTitle => 'Security error';
+
+  @override
+  String get securityBiometricErrorTitle => 'Biometric authentication';
+
+  @override
+  String get securityPasswordUpdatedSnackbar =>
+      'Password updated successfully.';
+
+  @override
+  String get securityRevokeSuccessSnackbar => 'Session revoked successfully.';
+
+  @override
+  String get securityRevokeOthersSuccessSnackbar =>
+      'Other sessions revoked successfully.';
 
   @override
   String get securityChangePassword => 'Change Password';
@@ -529,4 +588,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notesDelete => 'Delete note';
+
+  @override
+  String get loginForgotPassword => 'Forgot password?';
+
+  @override
+  String get loginSubtitle => 'Sign in to your account to continue.';
+
+  @override
+  String get loginErrorTitle => 'Unable to sign in';
+
+  @override
+  String get loginInvalidCredentialsTitle => 'Invalid credentials';
+
+  @override
+  String get loginUnavailableTitle => 'Sign-in unavailable';
+
+  @override
+  String get serviceUnavailableTitle => 'Service unavailable';
+
+  @override
+  String get loginNoAccountPrompt => 'Don\'t have an account?';
+
+  @override
+  String get loginSignUpLink => 'Sign Up';
+
+  @override
+  String get signUpTitle => 'Create account';
+
+  @override
+  String get signUpSubtitle => 'Enter your details to get started.';
+
+  @override
+  String get signUpNameLabel => 'Full name';
+
+  @override
+  String get signUpEmailLabel => 'Email';
+
+  @override
+  String get signUpPasswordLabel => 'Password';
+
+  @override
+  String get signUpPasswordHelper => 'Use at least 15 characters.';
+
+  @override
+  String get signUpConfirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get signUpSubmit => 'Sign Up';
+
+  @override
+  String get signUpHaveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get signUpSignInLink => 'Sign In';
+
+  @override
+  String get signUpNameError => 'Enter at least 2 characters.';
+
+  @override
+  String get signUpEmailError => 'Enter a valid email address.';
+
+  @override
+  String get signUpPasswordError => 'Password must be at least 15 characters.';
+
+  @override
+  String get signUpPasswordTooLongError =>
+      'Password exceeds the 72-byte UTF-8 limit.';
+
+  @override
+  String get actionClear => 'Clear';
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get signUpConfirmPasswordError => 'Passwords do not match.';
+
+  @override
+  String get resetPasswordTitle => 'Reset password';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'Enter the email associated with your account and we will send a recovery link.';
+
+  @override
+  String get resetPasswordSendLink => 'Send Link';
+
+  @override
+  String get resetPasswordBackToLogin => 'Back to Login';
 }

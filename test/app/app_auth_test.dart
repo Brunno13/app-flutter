@@ -34,6 +34,16 @@ Future<void> openProfile(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps Sign Out in Profile and confirms the destructive modal dialog.
+Future<void> confirmSignOut(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(ElevatedButton, 'Sign Out'));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(of: find.byType(Dialog), matching: find.text('Sign Out')),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   for (final end in ['renewed', 'rejected', 'logout']) {
     testWidgets('session handles pending renewal and $end', (tester) async {
@@ -64,8 +74,7 @@ void main() {
       expect(find.byType(HomeView), findsOneWidget);
       if (end == 'logout') {
         await openProfile(tester);
-        await tester.tap(find.text('Sign Out'));
-        await tester.pumpAndSettle();
+        await confirmSignOut(tester);
         expect(find.byType(LoginView), findsOneWidget);
       } else if (end == 'renewed') {
         repo.renewalSession = AuthSession(
@@ -105,8 +114,7 @@ void main() {
         await tester.pumpAndSettle();
         await signIn(tester, repo);
         await openProfile(tester);
-        await tester.tap(find.widgetWithText(ElevatedButton, 'Sign Out'));
-        await tester.pumpAndSettle();
+        await confirmSignOut(tester);
         expect(
           find.textContaining('revocation'),
           remote == Revocation.confirmed ? findsNothing : findsOneWidget,
@@ -160,8 +168,7 @@ void main() {
     expect(find.text('tester@example.org'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Sign Out'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign Out'));
-    await tester.pumpAndSettle();
+    await confirmSignOut(tester);
 
     // The local session ended and the router returned to sign-in.
     expect(repository.logouts, 1);
@@ -207,8 +214,7 @@ void main() {
     expect(find.byType(HomeView), findsOneWidget);
     await openProfile(tester);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign Out'));
-    await tester.pumpAndSettle();
+    await confirmSignOut(tester);
 
     // The local session ended and the user is informed that the server
     // did not confirm the revocation.
@@ -244,9 +250,7 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await signIn(tester, repo, email: 'account$i@example.org');
       await openProfile(tester);
-      await tester.tap(find.text('Sign Out'));
-      await tester.tap(find.text('Sign Out'));
-      await tester.pumpAndSettle();
+      await confirmSignOut(tester);
       expect(find.byType(LoginView), findsOneWidget);
       repo.logoutGate = null;
     }
@@ -281,11 +285,10 @@ void main() {
       await tester.pumpAndSettle();
       await signIn(tester, repo);
       await openProfile(tester);
-      await tester.tap(find.text('DARK'));
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(theme.themeMode, ThemeMode.dark);
-      await tester.tap(find.text('Sign Out'));
-      await tester.pumpAndSettle();
+      await confirmSignOut(tester);
       expect(theme.themeMode, ThemeMode.light);
       expect(find.byType(LoginView), findsOneWidget);
       expect(find.textContaining('saved profile'), findsOneWidget);

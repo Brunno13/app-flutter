@@ -6,6 +6,19 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 
 **Validated foundation (October 2026)** — Flutter **3.47.6** / Dart **3.13.5**, native flavors, feature-first MVVM, GetIt + Injectable, MobX, **ARCH000–ARCH009** and **44 passing tests** in the recorded baseline. See [AGENTS.md](AGENTS.md) for development and review rules.
 
+### Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home-light.png" width="135" alt="Home screen (Light)" /><br /><sub>Home (Light)</sub></td>
+    <td align="center"><img src="docs/screenshots/profile-light.jpg" width="135" alt="Profile screen (Light)" /><br /><sub>Profile (Light)</sub></td>
+    <td align="center"><img src="docs/screenshots/security-light.jpg" width="135" alt="Security &amp; Sessions screen (Light)" /><br /><sub>Security (Light)</sub></td>
+    <td align="center"><img src="docs/screenshots/home-dark.png" width="135" alt="Home screen (Dark)" /><br /><sub>Home (Dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/edit-profile-dark.jpg" width="135" alt="Edit Profile screen (Dark)" /><br /><sub>Edit Profile (Dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/security-dark.jpg" width="135" alt="Security &amp; Sessions screen (Dark)" /><br /><sub>Security (Dark)</sub></td>
+  </tr>
+</table>
+
 ---
 
 ## 🚀 Key Features
@@ -14,7 +27,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Native Environments (validated):** Independent `production` and `staging` app identities, shared Xcode schemes, Android product flavors, side-by-side installation, and custom deep links on Android and iOS simulators.
 - **Application Foundation (implemented):** A single `lib/main.dart`, explicit bootstrap, runtime `AppEnvironment` and composition root with GetIt + Injectable.
 - **App Configuration and Routing (implemented):** Per-environment non-sensitive `AppConfig` fed by the `API_BASE_URL` compile-time definition, validated strictly with no silent fallback, plus `go_router` navigation composed from feature public contracts with an explicit error page for unknown locations.
-- **Reactive Theme (validated):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. Profile stores the choice in ObjectBox for the confirmed account.
+- **Reactive Theme and Design System (implemented):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. Profile stores the choice in ObjectBox for the confirmed account. A centralized Design System (`lib/shared/presentation/design_system/`) provides typed Light/Dark semantic tokens, the bundled `Inter` font (`assets/fonts/`), a single-swap `DsBrandPalette` for fork rebranding, and reusable mobile components.
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
 - **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
@@ -55,7 +68,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] AFT-7 — Validate the Trivy dependency gate in Woodpecker and assess the dedicated CI image.
 - [x] AFT-8 — Completed the [local quality diagnostics](#local-quality-diagnostics-aft-8) for Dart duplication and Android Lint. Established both baselines, classified the findings and verified failure handling and recovery.
 
-### 🔜 Application and API Quarkus Integration
+### ✅ Application and API Quarkus Integration
 
 - [x] Introduce non-sensitive per-flavor configuration and `go_router`.
 - [x] Version the ObjectBox schema and prove the write → watch → UI flow in one feature.
@@ -64,6 +77,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - [x] Validate the API contract before adding profile, avatar and multi-device session management.
 - [x] Centralize visual styles and persist Light, Dark and Auto for the active account.
 - [x] AFT-29 — Add the Security & Sessions screen and optional cold-start biometric unlock (`local_auth`). Android runtime validation and iOS `InfoPlist.strings` localization remain pending.
+- [x] AFT-33 — Apply the centralized Design System (typed Light/Dark tokens, bundled `Inter` font, reusable components and updated Auth, Home, Profile, Edit Profile and Security screens).
 
 ### 🔜 Builds and Distribution
 
@@ -373,10 +387,10 @@ Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appeara
 
 ### Building a screen with the shared theme
 
-- Use `Theme.of(context).colorScheme` and `textTheme` for semantic colors and typography. [AppTheme](lib/app/theme/app_theme.dart) retains the platform font and defines both palettes, component styles and system overlays. Use standard Material controls so fields, actions, cards and navigation inherit those defaults.
-- Use [AppLayout](lib/shared/presentation/app_layout.dart) for spacing, radii, icon and control sizes. Wrap a single column in `AppContent` to handle safe areas, scrolling and width limits. Its builder supplies `ContentMetrics` based on the available space after navigation and keyboard insets. Use `metrics.gap` between rows and `metrics.sectionGap` between sections.
-- Reuse [SettingsCard and ChoiceButtons](lib/shared/presentation/settings_card.dart) for settings groups. The choices stack when scaled labels no longer fit. Keep text scaling enabled and test narrow screens in both palettes.
-- The shell owns the bottom divider and two equal destinations. The 52 logical pixels of the navigation bar exclude the system inset, which Flutter adds once.
+- Consume the centralized Design System via [`lib/shared/presentation/design_system/design_system.dart`](lib/shared/presentation/design_system/design_system.dart) (`context.dsColors`, `context.dsTypography`, `context.dsLayout`) and reuse its components (`DsButton`, `DsTextInput`, `DsPasswordInput`, `DsCard`, `DsListItem`, `DsAvatar`, `DsAlert`, `DsSnackbar`, `DsDialog`, `DsBottomSheet`, `DsTabs`, `DsAppBar`, `DsBottomNavigation`, `DsIconBox`, `DsSectionHeader`, `DsLink`, among others).
+- [AppTheme](lib/app/theme/app_theme.dart) composes `ThemeData.light` and `ThemeData.dark` from those typed tokens using the bundled `Inter` font (`assets/fonts/`). Forks can rebrand accents from a single swap point by passing a custom `DsBrandPalette` to `AppTheme.buildLight` and `AppTheme.buildDark`.
+- Use [AppLayout](lib/shared/presentation/app_layout.dart) and `AppContent` for safe areas, scrolling and width limits. Keep text scaling enabled, respect OS Reduce Motion (`DsMotion.resolve`), and verify narrow screens in both Light and Dark themes.
+- The shell owns the bottom divider and two equal destinations via `DsBottomNavigation`, keeping `44pt+` touch targets and platform-appropriate bottom safe-area padding.
 
 For future features, MobX stays in Presentation, Domain remains framework-independent, and shared data should generally be exposed via repositories rather than global feature ViewModels.
 

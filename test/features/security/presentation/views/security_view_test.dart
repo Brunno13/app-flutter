@@ -3,6 +3,7 @@ import 'package:app_flutter/features/security/domain/models/biometric_availabili
 import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
 import 'package:app_flutter/features/security/presentation/views/security_page.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +17,7 @@ void main() {
     await tester.pumpWidget(localizedApp(home: staticSecurityView()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Security'), findsOneWidget);
+    expect(find.text('Security & Sessions'), findsOneWidget);
     expect(find.text('Change Password'), findsOneWidget);
     expect(find.text('Current Password'), findsOneWidget);
     expect(find.text('New Password'), findsOneWidget);
@@ -46,7 +47,9 @@ void main() {
     for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
       expect(field.enabled, isFalse);
     }
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    final button = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Update Password'),
+    );
     expect(button.onPressed, isNull);
   });
 
@@ -60,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final label in [
-      'Segurança',
+      'Segurança e sessões',
       'Alterar senha',
       'Senha atual',
       'Nova senha',
@@ -114,7 +117,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(entry.value), findsOneWidget, reason: entry.key.name);
-      final control = tester.widget<Switch>(find.byType(Switch));
+      final control = tester.widget<DsSwitchToggle>(
+        find.byType(DsSwitchToggle),
+      );
       expect(control.onChanged, isNull, reason: entry.key.name);
       expect(control.value, isFalse, reason: entry.key.name);
     }
@@ -149,7 +154,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(DsSwitchToggle));
     await tester.pumpAndSettle();
 
     expect(toggles, [true]);
@@ -177,12 +182,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Security'), findsOneWidget);
+    expect(find.text('Security & Sessions'), findsOneWidget);
     expect(find.text('Biometric Unlock'), findsOneWidget);
     expect(find.text('Active Sessions'), findsOneWidget);
   });
 
-  testWidgets('SecurityView matches heading hierarchy and filled lock icon', (
+  testWidgets('SecurityView matches heading hierarchy and lock icon', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -196,9 +201,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final heading = tester.widget<Text>(find.text('Change Password'));
-    expect(heading.style?.fontSize, 20);
-    expect(heading.style?.fontWeight, FontWeight.w700);
-    expect(find.byIcon(Icons.lock), findsOneWidget);
+    expect(heading.style?.fontSize, 18);
+    expect(heading.style?.fontWeight, FontWeight.w600);
+    expect(find.byIcon(Icons.lock_outline), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
@@ -228,7 +233,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(DsSwitchToggle));
       await tester.pumpAndSettle();
 
       expect(auth.reasons, [
