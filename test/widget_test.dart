@@ -85,9 +85,9 @@ void main() {
         await tester.tap(find.text("Profile"));
         await tester.pumpAndSettle();
         for (final option in {
-          "DARK": ThemeMode.dark,
-          "AUTO": ThemeMode.system,
-          "LIGHT": ThemeMode.light,
+          "Dark": ThemeMode.dark,
+          "Auto": ThemeMode.system,
+          "Light": ThemeMode.light,
         }.entries) {
           await tester.ensureVisible(find.text(option.key));
           await tester.tap(find.text(option.key));

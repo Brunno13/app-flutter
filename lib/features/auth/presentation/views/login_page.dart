@@ -5,9 +5,16 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 
 /// Owns exactly one ViewModel for the lifetime of this route.
 class LoginPage extends StatefulWidget {
-  const LoginPage({required this.createViewModel, super.key});
+  const LoginPage({
+    required this.createViewModel,
+    this.onForgotPassword,
+    this.onSignUp,
+    super.key,
+  });
 
   final AuthViewModel Function() createViewModel;
+  final VoidCallback? onForgotPassword;
+  final VoidCallback? onSignUp;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -52,6 +59,8 @@ class _LoginPageState extends State<LoginPage> {
         onPasswordChanged: _model.setPassword,
         passwordController: _password,
         onSubmit: _submit,
+        onForgotPassword: widget.onForgotPassword,
+        onSignUp: widget.onSignUp,
       ),
     );
   }

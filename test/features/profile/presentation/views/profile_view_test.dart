@@ -1,3 +1,5 @@
+import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,18 +24,28 @@ void main() {
         'Edit Profile Data',
         'Security & Sessions',
         'App Theme',
-        'Offline Mode',
-        'Save data on device',
-        'LIGHT',
-        'DARK',
-        'AUTO',
+        'Choose how the app looks',
+        'Light',
+        'Dark',
+        'Auto',
       ]) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(find.byType(CircleAvatar), findsOneWidget);
-      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+      expect(find.text('Offline Mode'), findsNothing);
+      expect(find.byType(DsAvatar), findsOneWidget);
+
       await tester.ensureVisible(find.text('Sign Out'));
       await tester.tap(find.text('Sign Out'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DsDialog), findsOneWidget);
+      expect(find.text('Sign out?'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DsDialog),
+          matching: find.text('Sign Out'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(signOuts, 1);
     });
@@ -55,21 +67,38 @@ void main() {
       expect(opens, 1);
     });
 
-    testWidgets('the placeholder shows while no photo is confirmed', (
+    testWidgets('cancelling the sign-out dialog keeps the session', (
       tester,
     ) async {
-      // Decoding image bytes in a widget test requires the native codec,
-      // which the fake-async test binding never delivers; the rendered
-      // photo path is therefore covered at the view-model and converter
-      // level, and this test pins the no-photo presentation.
+      var signOuts = 0;
+      await tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(body: staticProfileView(onSignOut: () => signOuts++)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Sign Out'));
+      await tester.tap(find.text('Sign Out'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(signOuts, 0);
+      expect(find.byType(DsDialog), findsNothing);
+    });
+
+    testWidgets('the initials placeholder shows while no photo is confirmed', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         localizedApp(home: Scaffold(body: staticProfileView())),
       );
       await tester.pumpAndSettle();
 
-      final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
-      expect(avatar.backgroundImage, isNull);
-      expect(find.byIcon(Icons.person), findsOneWidget);
+      final avatar = tester.widget<DsAvatar>(find.byType(DsAvatar));
+      expect(avatar.imageBytes, isNull);
+      expect(find.text('TU'), findsOneWidget);
     });
   });
 
@@ -77,9 +106,6 @@ void main() {
     testWidgets('an unreadable profile renders blank without guidance', (
       tester,
     ) async {
-      // The screen no longer owns failure guidance: an unreadable profile
-      // falls back to the default avatar and blank name slots, with no
-      // error message, retry action or progress indicator here.
       await tester.pumpWidget(
         localizedApp(home: Scaffold(body: staticProfileView(noProfile: true))),
       );
@@ -89,11 +115,36 @@ void main() {
       expect(find.text('tester@example.org'), findsNothing);
       expect(find.text('Try again'), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      // The name and email slots render blank instead of guidance.
       expect(find.text(''), findsWidgets);
-      final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
-      expect(avatar.backgroundImage, isNull);
-      expect(find.byIcon(Icons.person), findsOneWidget);
+      final avatar = tester.widget<DsAvatar>(find.byType(DsAvatar));
+      expect(avatar.imageBytes, isNull);
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    });
+
+    testWidgets('shows structural DsSkeleton while initial profile loads', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(
+            body: ProfileView(
+              profile: null,
+              avatarBytes: null,
+              avatarRevision: 0,
+              isLoading: true,
+              themeMode: ThemeMode.system,
+              onThemeChanged: (_) {},
+              onSignOut: () {},
+              onEditProfile: () {},
+              onSecurity: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(DsSkeleton), findsWidgets);
+      expect(find.byType(DsAvatar), findsNothing);
     });
   });
 }

@@ -87,12 +87,12 @@ void main() {
     // The profile card opens the dedicated edit screen.
     await tester.tap(find.text('Edit Profile Data'));
     await tester.pumpAndSettle();
-    expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Update Profile'), findsOneWidget);
+    expect(find.text('Edit Profile Data'), findsOneWidget);
+    expect(find.text('Personal Data'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Save Changes'),
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Save Name'),
           )
           .onPressed,
       isNull,
@@ -100,10 +100,10 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Renamed User');
     await tester.pump();
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save Name'));
     await tester.pumpAndSettle();
     expect(repository.updatedNames, ['Renamed User']);
-    expect(find.text('Profile updated.'), findsOneWidget);
+    expect(find.text('Name updated successfully.'), findsOneWidget);
 
     // The edit screen stays open until the back action...
     await tester.tap(find.byType(BackButton));
@@ -173,6 +173,10 @@ void main() {
     // Signing out crosses the account boundary: the composition root
     // releases the shared view-model together with the display bridge.
     await tester.tap(find.text('Sign Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(Dialog), matching: find.text('Sign Out')),
+    );
     await tester.pumpAndSettle();
     expect(spy.disposed, isTrue);
   });

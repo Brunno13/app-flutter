@@ -8,6 +8,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,7 +40,11 @@ Future<void> pumpApp(
 Future<void> signInEnglish(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField).at(0), 'tester@example.org');
   await tester.enterText(find.byType(TextField).at(1), 'fixture-password');
-  await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
+  await tester.pumpAndSettle();
+  final submit = find.widgetWithText(ElevatedButton, 'Sign In');
+  await tester.ensureVisible(submit);
+  await tester.pumpAndSettle();
+  await tester.tap(submit);
   await tester.pumpAndSettle();
 }
 
@@ -136,14 +141,8 @@ void main() {
       dispatcher.localesTestValue = const [Locale('pt', 'BR')];
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Foto do perfil'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.hint == 'Em breve',
-        ),
-        findsWidgets,
-      );
-      await tester.ensureVisible(find.text('ESCURO'));
-      await tester.tap(find.text('ESCURO'));
+      await tester.ensureVisible(find.text('Escuro'));
+      await tester.tap(find.text('Escuro'));
       await tester.pumpAndSettle();
       expect(
         find.text('O tema foi alterado, mas não pôde ser salvo.'),
@@ -153,6 +152,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Sair'));
       await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+      final confirmSignOut = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Sair'),
+      );
+      await tester.ensureVisible(confirmSignOut);
+      await tester.pumpAndSettle();
+      await tester.tap(confirmSignOut);
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -278,11 +285,10 @@ void main() {
       'Editar dados do perfil',
       'Segurança e sessões',
       'Tema do app',
-      'Modo offline',
-      'Salvar dados no dispositivo',
-      'CLARO',
-      'ESCURO',
-      'AUTO',
+      'Escolha a aparência do aplicativo',
+      'Claro',
+      'Escuro',
+      'Auto',
       'Sair',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
@@ -298,11 +304,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final label in [
-      'Editar perfil',
+      'Editar dados do perfil',
+      'Foto de perfil',
       'Alterar foto',
-      'Atualizar perfil',
+      'Dados pessoais',
       'Nome',
-      'Salvar alterações',
+      'Salvar nome',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
@@ -368,8 +375,8 @@ void main() {
       await signInEnglish(tester);
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('DARK'));
-      await tester.tap(find.text('DARK'));
+      await tester.ensureVisible(find.text('Dark'));
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(theme.themeMode, ThemeMode.dark);
       expect(find.byType(LoginView), findsNothing);
@@ -379,10 +386,12 @@ void main() {
 
       expect(find.byType(LoginView), findsNothing);
       expect(theme.themeMode, ThemeMode.dark);
-      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      final bar = tester.widget<DsBottomNavigation>(
+        find.byType(DsBottomNavigation),
+      );
       expect(bar.selectedIndex, 1);
       expect(find.text('Tema do app'), findsOneWidget);
-      expect(find.text('ESCURO'), findsOneWidget);
+      expect(find.text('Escuro'), findsOneWidget);
       expect(find.text('Sair'), findsOneWidget);
       expect(
         Theme.of(tester.element(find.byType(ProfileView))).brightness,
@@ -391,6 +400,14 @@ void main() {
       // End the session so the controller's expiry timer does not leak.
       await tester.ensureVisible(find.text('Sair'));
       await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+      final confirmSignOut = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Sair'),
+      );
+      await tester.ensureVisible(confirmSignOut);
+      await tester.pumpAndSettle();
+      await tester.tap(confirmSignOut);
       await tester.pumpAndSettle();
       expect(find.byType(LoginView), findsOneWidget);
     },

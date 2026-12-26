@@ -5,6 +5,7 @@ import 'package:app_flutter/features/profile/domain/services/avatar_image_picker
 import 'package:app_flutter/features/profile/presentation/viewmodels/profile_view_model.dart';
 import 'package:app_flutter/features/profile/presentation/views/edit_profile_view.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
@@ -27,7 +28,6 @@ class EditProfilePage extends StatefulWidget {
 class _EditProfilePageState extends State<EditProfilePage> {
   late final ProfileViewModel _model;
   late final TextEditingController _nameController;
-  bool _showSavedConfirmation = false;
   bool _isSeeding = false;
 
   @override
@@ -60,9 +60,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   void _onDraftChanged() {
     if (_isSeeding) return;
-    if (_showSavedConfirmation) {
-      setState(() => _showSavedConfirmation = false);
-    }
     if (_model.failure is InvalidNameFailure) {
       _model.clearFailure();
     }
@@ -84,72 +81,107 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _reload() async {
-    if (_showSavedConfirmation) {
-      setState(() => _showSavedConfirmation = false);
-    }
     await _model.load();
     if (!mounted) return;
     _seedNameField();
   }
 
   Future<void> _saveChanges() async {
-    if (_showSavedConfirmation) {
-      setState(() => _showSavedConfirmation = false);
-    }
     final saved = await _model.saveName(_nameController.text);
     if (!mounted) return;
-    // Success shows the trimmed confirmed name and a confirmation banner;
+    // Success shows the trimmed confirmed name and a snackbar confirmation;
     // a conflict shows the latest server data so the draft can be reviewed.
     // Any other failure keeps the draft open for correction.
     if (saved) {
       _seedNameField();
-      setState(() => _showSavedConfirmation = true);
+      final l10n = AppLocalizations.of(context)!;
+      showDsSnackBar(
+        context,
+        message: l10n.editProfileSaved,
+        tone: DsSnackbarTone.success,
+      );
     } else if (_model.failure is ConflictFailure) {
       _seedNameField();
     }
   }
 
-  Future<void> _showPhotoActions() async {
-    if (_showSavedConfirmation) {
-      setState(() => _showSavedConfirmation = false);
+  Future<void> _handleChangePhoto(AvatarImageOrigin origin) async {
+    final beforeRevision = _model.avatarRevision;
+    await _model.changePhoto(origin);
+    if (!mounted) return;
+    if (_model.avatarRevision != beforeRevision && _model.failure == null) {
+      final l10n = AppLocalizations.of(context)!;
+      showDsSnackBar(
+        context,
+        message: l10n.editProfilePhotoUpdated,
+        tone: DsSnackbarTone.success,
+      );
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        final l10n = AppLocalizations.of(sheetContext)!;
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: Text(l10n.profileTakePhoto),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  unawaited(_model.changePhoto(AvatarImageOrigin.camera));
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(l10n.profileChooseFromGallery),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  unawaited(_model.changePhoto(AvatarImageOrigin.gallery));
-                },
-              ),
-              if (_model.hasAvatar)
-                ListTile(
-                  leading: const Icon(Icons.delete_outline),
-                  title: Text(l10n.profileRemovePhoto),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    unawaited(_model.removePhoto());
-                  },
-                ),
-            ],
+  }
+
+  Future<void> _handleRemovePhoto() async {
+    final beforeRevision = _model.avatarRevision;
+    await _model.removePhoto();
+    if (!mounted) return;
+    if (_model.avatarRevision != beforeRevision && _model.failure == null) {
+      final l10n = AppLocalizations.of(context)!;
+      showDsSnackBar(
+        context,
+        message: l10n.editProfilePhotoRemoved,
+        tone: DsSnackbarTone.success,
+      );
+    }
+  }
+
+  Future<void> _showPhotoActions() async {
+    final l10n = AppLocalizations.of(context)!;
+    final layout = context.dsLayout;
+    await showDsBottomSheet<void>(
+      context,
+      title: l10n.editProfilePhotoSection,
+      closeTooltip: l10n.actionClose,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DsListItem(
+            title: l10n.profileTakePhoto,
+            leading: const DsIconBox(icon: Icons.photo_camera_outlined),
+            onTap: () {
+              Navigator.pop(context);
+              unawaited(_handleChangePhoto(AvatarImageOrigin.camera));
+            },
           ),
-        );
-      },
+          DsDivider(
+            variant: DsDividerVariant.inset,
+            insetIndent: layout.dividerInsetLeading,
+          ),
+          DsListItem(
+            title: l10n.profileChooseFromGallery,
+            leading: const DsIconBox(icon: Icons.photo_library_outlined),
+            onTap: () {
+              Navigator.pop(context);
+              unawaited(_handleChangePhoto(AvatarImageOrigin.gallery));
+            },
+          ),
+          if (_model.hasAvatar) ...[
+            DsDivider(
+              variant: DsDividerVariant.inset,
+              insetIndent: layout.dividerInsetLeading,
+            ),
+            DsListItem(
+              title: l10n.profileRemovePhoto,
+              leading: const DsIconBox(
+                icon: Icons.delete_outline,
+                tone: DsIconBoxTone.error,
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                unawaited(_handleRemovePhoto());
+              },
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -164,7 +196,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
         isSavingName: _model.isSavingName,
         isUpdatingPhoto: _model.isChangingPhoto || _model.isRemovingPhoto,
         canRetryAvatar: _model.avatarLoadFailed,
-        showSavedConfirmation: _showSavedConfirmation,
         failure: _model.failure,
         nameController: _nameController,
         onChangePhoto: () => unawaited(_showPhotoActions()),

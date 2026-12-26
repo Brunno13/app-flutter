@@ -112,7 +112,7 @@ void main() {
     );
     expect(find.text('Try again'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byIcon(Icons.person), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline), findsOneWidget);
   });
 
   testWidgets('loads a newly injected view-model on update', (tester) async {

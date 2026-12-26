@@ -59,6 +59,7 @@ class _ProfilePageState extends State<ProfilePage> {
         profile: model.profile,
         avatarBytes: model.avatarBytes,
         avatarRevision: model.avatarRevision,
+        isLoading: model.isLoading,
         themeMode: widget.themeMode,
         onThemeChanged: widget.onThemeChanged,
         onSignOut: widget.onSignOut,

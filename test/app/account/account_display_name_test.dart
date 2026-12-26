@@ -93,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), name);
       await tester.pump();
-      await tester.tap(find.text('Save Changes'));
+      await tester.tap(find.text('Save Name'));
       await tester.pumpAndSettle();
       // The confirmed write is visible on the edit screen itself.
       expect(find.text(name), findsOneWidget);

@@ -32,6 +32,10 @@
       }
     }
   },
+  "homeSubtitle": "Sua conta está pronta para uso.",
+  "@homeSubtitle": {
+    "description": "Subtítulo neutro de apoio abaixo da saudação na tela inicial."
+  },
 
   "loginWelcomeBack": "Bem-vindo de volta",
   "@loginWelcomeBack": {
@@ -120,15 +124,19 @@
   "@profileAppTheme": {
     "description": "Grupo de opções do perfil para a escolha de tema."
   },
-  "profileThemeLight": "CLARO",
+  "profileAppThemeSubtitle": "Escolha a aparência do aplicativo",
+  "@profileAppThemeSubtitle": {
+    "description": "Subtítulo de apoio do cartão de seleção de tema no Perfil."
+  },
+  "profileThemeLight": "Claro",
   "@profileThemeLight": {
     "description": "Rótulo da escolha de tema para o tema claro fixo."
   },
-  "profileThemeDark": "ESCURO",
+  "profileThemeDark": "Escuro",
   "@profileThemeDark": {
     "description": "Rótulo da escolha de tema para o tema escuro fixo."
   },
-  "profileThemeAuto": "AUTO",
+  "profileThemeAuto": "Auto",
   "@profileThemeAuto": {
     "description": "Rótulo da escolha de tema para seguir o sistema; o valor salvo permanece 'auto'."
   },
@@ -143,6 +151,14 @@
   "profileSignOut": "Sair",
   "@profileSignOut": {
     "description": "Ação na tela de perfil que encerra a sessão."
+  },
+  "profileSignOutConfirmTitle": "Sair da conta?",
+  "@profileSignOutConfirmTitle": {
+    "description": "Título do diálogo de confirmação destrutiva antes de sair."
+  },
+  "profileSignOutConfirmMessage": "Você precisará entrar novamente com seu e-mail e senha para acessar sua conta.",
+  "@profileSignOutConfirmMessage": {
+    "description": "Texto do diálogo de confirmação destrutiva antes de sair."
   },
   "profileComingSoon": "Em breve",
   "@profileComingSoon": {
@@ -236,26 +252,82 @@
   "@profileRetry": {
     "description": "Ação que repete a leitura de perfil que falhou."
   },
-  "editProfileTitle": "Editar perfil",
+  "editProfileTitle": "Editar dados do perfil",
   "@editProfileTitle": {
     "description": "Título da barra superior da tela de edição de perfil."
+  },
+  "editProfilePhotoSection": "Foto de perfil",
+  "@editProfilePhotoSection": {
+    "description": "Título da seção de foto de perfil na tela de edição de perfil."
+  },
+  "editProfilePhotoHint": "Salva ao escolher · JPG ou PNG até 2 MB",
+  "@editProfilePhotoHint": {
+    "description": "Legenda abaixo do botão Alterar foto explicando envio imediato e limites de arquivo."
+  },
+  "editProfilePhotoUpdated": "Foto atualizada com sucesso.",
+  "@editProfilePhotoUpdated": {
+    "description": "Confirmação em snackbar exibida após atualizar a foto de perfil."
+  },
+  "editProfilePhotoRemoved": "Foto removida com sucesso.",
+  "@editProfilePhotoRemoved": {
+    "description": "Confirmação em snackbar exibida após remover a foto de perfil."
+  },
+  "editProfilePersonalDataSection": "Dados pessoais",
+  "@editProfilePersonalDataSection": {
+    "description": "Título da seção de dados pessoais na tela de edição de perfil."
+  },
+  "editProfileNameHelper": "Este nome é exibido na tela inicial e no seu perfil.",
+  "@editProfileNameHelper": {
+    "description": "Texto auxiliar abaixo do campo de nome na tela de edição de perfil."
+  },
+  "profileErrorTitle": "Não foi possível atualizar o perfil",
+  "@profileErrorTitle": {
+    "description": "Título dos alertas de erro na tela de edição de perfil."
   },
   "editProfileUpdateTitle": "Atualizar perfil",
   "@editProfileUpdateTitle": {
     "description": "Título acima do campo de nome de exibição na tela de edição de perfil."
   },
-  "editProfileSaveChanges": "Salvar alterações",
+  "editProfileSaveChanges": "Salvar nome",
   "@editProfileSaveChanges": {
     "description": "Ação que envia o nome de exibição editado."
   },
-  "editProfileSaved": "Perfil atualizado.",
+  "editProfileSaved": "Nome atualizado com sucesso.",
   "@editProfileSaved": {
     "description": "Mensagem de confirmação exibida após salvar o nome de exibição."
   },
 
-  "securityTitle": "Segurança",
+  "securityTitle": "Segurança e sessões",
   "@securityTitle": {
     "description": "Título da barra de aplicativo da tela de segurança."
+  },
+  "securityCurrentPasswordHint": "Digite sua senha atual",
+  "@securityCurrentPasswordHint": {
+    "description": "Texto de exemplo dentro do campo de senha atual."
+  },
+  "securityNewPasswordHint": "Digite a nova senha",
+  "@securityNewPasswordHint": {
+    "description": "Texto de exemplo dentro do campo de nova senha."
+  },
+  "securityErrorTitle": "Erro de segurança",
+  "@securityErrorTitle": {
+    "description": "Título dos alertas de erro na tela de segurança."
+  },
+  "securityBiometricErrorTitle": "Autenticação biométrica",
+  "@securityBiometricErrorTitle": {
+    "description": "Título dos alertas de erro de feedback biométrico."
+  },
+  "securityPasswordUpdatedSnackbar": "Senha atualizada com sucesso.",
+  "@securityPasswordUpdatedSnackbar": {
+    "description": "Confirmação em snackbar exibida após alterar a senha."
+  },
+  "securityRevokeSuccessSnackbar": "Sessão revogada com sucesso.",
+  "@securityRevokeSuccessSnackbar": {
+    "description": "Confirmação em snackbar exibida após revogar uma sessão."
+  },
+  "securityRevokeOthersSuccessSnackbar": "Outras sessões revogadas com sucesso.",
+  "@securityRevokeOthersSuccessSnackbar": {
+    "description": "Confirmação em snackbar exibida após revogar todas as outras sessões."
   },
   "securityChangePassword": "Alterar senha",
   "@securityChangePassword": {
@@ -615,5 +687,121 @@
   "notesDelete": "Excluir nota",
   "@notesDelete": {
     "description": "Rótulo de acessibilidade da ação de excluir uma nota."
+  },
+  "loginForgotPassword": "Esqueceu a senha?",
+  "@loginForgotPassword": {
+    "description": "Link na tela de entrada que abre a recuperação de senha."
+  },
+  "loginSubtitle": "Entre na sua conta para continuar.",
+  "@loginSubtitle": {
+    "description": "Subtítulo de apoio abaixo da saudação na tela de entrada."
+  },
+  "loginErrorTitle": "Não foi possível entrar",
+  "@loginErrorTitle": {
+    "description": "Título do alerta de erro na tela de entrada."
+  },
+  "loginInvalidCredentialsTitle": "Credenciais inválidas",
+  "@loginInvalidCredentialsTitle": {
+    "description": "Título do alerta de erro quando as credenciais são rejeitadas."
+  },
+  "loginUnavailableTitle": "Entrada indisponível",
+  "@loginUnavailableTitle": {
+    "description": "Título do alerta informativo quando não há servidor configurado."
+  },
+  "serviceUnavailableTitle": "Serviço indisponível",
+  "@serviceUnavailableTitle": {
+    "description": "Título do alerta de erro quando um serviço do backend está indisponível."
+  },
+  "loginNoAccountPrompt": "Não tem uma conta?",
+  "@loginNoAccountPrompt": {
+    "description": "Texto de rodapé na tela de entrada antes do link de cadastro."
+  },
+  "loginSignUpLink": "Criar conta",
+  "@loginSignUpLink": {
+    "description": "Link na tela de entrada que abre o cadastro de conta."
+  },
+  "signUpTitle": "Criar conta",
+  "@signUpTitle": {
+    "description": "Título da tela de criação de conta."
+  },
+  "signUpSubtitle": "Informe seus dados para começar.",
+  "@signUpSubtitle": {
+    "description": "Subtítulo de apoio na tela de criação de conta."
+  },
+  "signUpNameLabel": "Nome completo",
+  "@signUpNameLabel": {
+    "description": "Rótulo do campo de nome completo na tela de criação de conta."
+  },
+  "signUpEmailLabel": "E-mail",
+  "@signUpEmailLabel": {
+    "description": "Rótulo do campo de e-mail nas telas de criação de conta e redefinição de senha."
+  },
+  "signUpPasswordLabel": "Senha",
+  "@signUpPasswordLabel": {
+    "description": "Rótulo do campo de senha na tela de criação de conta."
+  },
+  "signUpPasswordHelper": "Use pelo menos 15 caracteres.",
+  "@signUpPasswordHelper": {
+    "description": "Texto de ajuda abaixo do campo de senha na tela de criação de conta."
+  },
+  "signUpConfirmPasswordLabel": "Confirmar senha",
+  "@signUpConfirmPasswordLabel": {
+    "description": "Rótulo do campo de confirmação de senha na tela de criação de conta."
+  },
+  "signUpSubmit": "Criar conta",
+  "@signUpSubmit": {
+    "description": "Ação principal de envio na tela de criação de conta."
+  },
+  "signUpHaveAccountPrompt": "Já tem uma conta?",
+  "@signUpHaveAccountPrompt": {
+    "description": "Texto de rodapé na tela de criação de conta antes do link de entrada."
+  },
+  "signUpSignInLink": "Entrar",
+  "@signUpSignInLink": {
+    "description": "Link na tela de criação de conta que retorna para entrar."
+  },
+  "signUpNameError": "Informe pelo menos 2 caracteres.",
+  "@signUpNameError": {
+    "description": "Erro de validação quando o nome completo é curto demais."
+  },
+  "signUpEmailError": "Informe um endereço de e-mail válido.",
+  "@signUpEmailError": {
+    "description": "Erro de validação quando o formato do e-mail é inválido."
+  },
+  "signUpPasswordError": "A senha deve ter pelo menos 15 caracteres.",
+  "@signUpPasswordError": {
+    "description": "Erro de validação quando a senha tem menos de 15 caracteres."
+  },
+  "signUpPasswordTooLongError": "A senha excede o limite de 72 bytes UTF-8.",
+  "@signUpPasswordTooLongError": {
+    "description": "Erro de validação quando a senha excede 72 bytes UTF-8."
+  },
+  "actionClear": "Limpar",
+  "@actionClear": {
+    "description": "Rótulo de acessibilidade para limpar um campo de texto."
+  },
+  "actionClose": "Fechar",
+  "@actionClose": {
+    "description": "Rótulo de acessibilidade para fechar uma folha modal ou aviso."
+  },
+  "signUpConfirmPasswordError": "As senhas não coincidem.",
+  "@signUpConfirmPasswordError": {
+    "description": "Erro de validação quando a confirmação de senha não coincide."
+  },
+  "resetPasswordTitle": "Redefinir senha",
+  "@resetPasswordTitle": {
+    "description": "Título da tela de redefinição de senha."
+  },
+  "resetPasswordSubtitle": "Informe o e-mail associado à sua conta para enviarmos um link de recuperação.",
+  "@resetPasswordSubtitle": {
+    "description": "Texto de orientação na tela de redefinição de senha."
+  },
+  "resetPasswordSendLink": "Enviar link",
+  "@resetPasswordSendLink": {
+    "description": "Ação principal de envio na tela de redefinição de senha."
+  },
+  "resetPasswordBackToLogin": "Voltar para entrar",
+  "@resetPasswordBackToLogin": {
+    "description": "Ação secundária na tela de redefinição de senha que retorna para entrar."
   }
 }

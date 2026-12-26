@@ -1,7 +1,7 @@
 import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
-import 'package:app_flutter/shared/presentation/app_avatar.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,22 +15,22 @@ void main() {
     await tester.pumpWidget(localizedApp(home: staticEditProfileView()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Update Profile'), findsOneWidget);
+    expect(find.text('Edit Profile Data'), findsOneWidget);
+    expect(find.text('Profile Photo'), findsOneWidget);
     expect(find.text('Change Photo'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Personal Data'), findsOneWidget);
+    expect(find.text('Save Name'), findsOneWidget);
     expect(find.text('Name'), findsOneWidget);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller?.text, 'Test User');
     expect(field.maxLength, ProfileRepository.maxNameLength);
-    expect(find.byType(AppAvatar), findsOneWidget);
-    expect(find.byType(CircleAvatar), findsOneWidget);
-    expect(find.byIcon(Icons.person), findsOneWidget);
+    expect(find.byType(DsAvatar), findsOneWidget);
+    expect(find.text('TU'), findsOneWidget);
     expect(find.text('9/100'), findsNothing);
   });
 
   group('interactions', () {
-    testWidgets('the photo pill overlaps the avatar with a 48dp touch target', (
+    testWidgets('the Change Photo outline button forwards the photo action', (
       tester,
     ) async {
       var changes = 0;
@@ -40,21 +40,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
-      final avatarRect = tester.getRect(find.byType(CircleAvatar));
-      final pillRect = tester.getRect(find.text('Change Photo'));
-      expect(pillRect.center.dx, closeTo(avatarRect.center.dx, 2));
-      expect(pillRect.top, lessThan(avatarRect.bottom));
-      expect(pillRect.bottom, greaterThan(avatarRect.bottom));
-
-      final inkWell = tester.getRect(
-        find.ancestor(
-          of: find.text('Change Photo'),
-          matching: find.byType(InkWell),
-        ),
-      );
-      expect(inkWell.height, greaterThanOrEqualTo(kMinInteractiveDimension));
-      expect(inkWell.width, greaterThanOrEqualTo(kMinInteractiveDimension));
 
       await tester.tap(find.text('Change Photo'));
       await tester.pumpAndSettle();
@@ -80,8 +65,8 @@ void main() {
 
       expect(
         tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Save Changes'),
+            .widget<ElevatedButton>(
+              find.widgetWithText(ElevatedButton, 'Save Name'),
             )
             .onPressed,
         isNull,
@@ -91,8 +76,8 @@ void main() {
       await tester.pump();
       expect(
         tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Save Changes'),
+            .widget<ElevatedButton>(
+              find.widgetWithText(ElevatedButton, 'Save Name'),
             )
             .onPressed,
         isNull,
@@ -100,7 +85,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'Renamed User');
       await tester.pump();
-      await tester.tap(find.text('Save Changes'));
+      await tester.tap(find.text('Save Name'));
       await tester.pumpAndSettle();
 
       expect(saves, 1);
@@ -120,19 +105,16 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
 
-      final save = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Saving…'),
+      final save = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'Saving…'),
       );
       expect(save.onPressed, isNull);
-      final change = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.text('Change Photo'),
-          matching: find.byType(InkWell),
-        ),
+      final change = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Change Photo'),
       );
-      expect(change.onTap, isNull);
+      expect(change.onPressed, isNull);
     });
 
     testWidgets('shows progress overlay while updating the photo', (
@@ -145,7 +127,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsAtLeastNWidgets(1));
     });
 
     testWidgets('shows the saved confirmation message when enabled', (
@@ -156,7 +138,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Profile updated.'), findsOneWidget);
+      expect(find.text('Name updated successfully.'), findsOneWidget);
     });
 
     testWidgets('reveals the character counter near the max length', (
@@ -199,10 +181,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Edit Profile'), findsOneWidget);
+      expect(find.text('Edit Profile Data'), findsOneWidget);
       expect(find.text('Change Photo'), findsOneWidget);
-      expect(find.text('Update Profile'), findsOneWidget);
-      expect(find.text('Save Changes'), findsOneWidget);
+      expect(find.text('Personal Data'), findsOneWidget);
+      expect(find.text('Save Name'), findsOneWidget);
     });
   });
 
@@ -211,13 +193,11 @@ void main() {
       await tester.pumpWidget(
         localizedApp(home: staticEditProfileView(noProfile: true)),
       );
-      // The progress indicator animates forever; a single pump is enough to
-      // build the state without pumping the infinite animation to death.
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Loading profile…'), findsOneWidget);
-      expect(find.text('Save Changes'), findsNothing);
+      expect(find.text('Save Name'), findsNothing);
     });
 
     testWidgets('a failed read shows guidance and retry only without profile', (
@@ -276,7 +256,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Save Changes'), findsOneWidget);
+      expect(find.text('Save Name'), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(retries, 2);
@@ -292,13 +272,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(
-        field.decoration?.errorText,
-        'Enter a name with 1 to 100 characters.',
-      );
-      // The guidance appears exactly once: as the field error, never as a
-      // second banner below the form.
+      final input = tester.widget<DsTextInput>(find.byType(DsTextInput));
+      expect(input.errorText, 'Enter a name with 1 to 100 characters.');
       expect(
         find.text('Enter a name with 1 to 100 characters.'),
         findsOneWidget,

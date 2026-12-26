@@ -5,7 +5,7 @@ import 'package:app_flutter/features/security/presentation/viewmodels/security_v
 import 'package:app_flutter/features/security/presentation/views/security_page.dart';
 import 'package:app_flutter/features/security/presentation/views/security_view.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
-import 'package:app_flutter/shared/presentation/app_dialog.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,13 +100,15 @@ void main() {
       expect(find.textContaining('192.168.31.169'), findsOneWidget);
       expect(find.text('Revoke all other sessions'), findsOneWidget);
 
-      final userAgentBox = tester.getRect(find.textContaining('Mozilla/5.0'));
-      final deleteButtonBox = tester.getRect(find.byType(IconButton).at(2));
-      expect(userAgentBox.right, lessThanOrEqualTo(deleteButtonBox.left));
+      final unknownDeviceBox = tester.getRect(find.text('Unknown device'));
+      final deleteButtonBox = tester.getRect(
+        find.byTooltip('Revoke session').first,
+      );
+      expect(unknownDeviceBox.right, lessThanOrEqualTo(deleteButtonBox.left));
     },
   );
 
-  testWidgets('password change confirms via AppDialog and shows success', (
+  testWidgets('password change confirms via DsDialog and shows snackbar', (
     tester,
   ) async {
     final bio = FakeBiometricAuthRepository();
@@ -139,20 +141,18 @@ void main() {
     await tester.tap(find.text('Update Password'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AppDialog), findsOneWidget);
+    expect(find.byType(DsDialog), findsOneWidget);
     expect(find.text('Update password?'), findsOneWidget);
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
 
     expect(account.passwordChanges, 1);
-    expect(find.text('Password updated'), findsOneWidget);
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AppDialog), findsNothing);
+    expect(find.text('Password updated successfully.'), findsOneWidget);
+    expect(find.byType(DsDialog), findsNothing);
     expect(find.text('Revoke all other sessions'), findsNothing);
   });
 
-  testWidgets('revoking all other sessions confirms and shows success', (
+  testWidgets('revoking all other sessions confirms and shows snackbar', (
     tester,
   ) async {
     final bio = FakeBiometricAuthRepository();
@@ -182,9 +182,7 @@ void main() {
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sessões revogadas'), findsOneWidget);
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    expect(find.text('Outras sessões revogadas com sucesso.'), findsOneWidget);
     expect(find.text('Revogar todas as outras sessões'), findsNothing);
     expect(find.text('Nenhuma outra sessão ativa.'), findsOneWidget);
   });
@@ -211,14 +209,14 @@ void main() {
           'Use 15 or more characters (up to 72 UTF-8 bytes), different from your current password.';
       Color? hintColor() =>
           tester.widget<Text>(find.text(hintText)).style?.color;
-      FilledButton submitButton() => tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Update Password'),
+      ElevatedButton submitButton() => tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'Update Password'),
       );
 
-      final colors = Theme.of(tester.element(find.text(hintText))).colorScheme;
+      final dsColors = tester.element(find.text(hintText)).dsColors;
 
       // Both empty: neutral muted color and disabled button.
-      expect(hintColor(), colors.onSurfaceVariant);
+      expect(hintColor(), dsColors.textSecondary);
       expect(submitButton().onPressed, isNull);
 
       final fields = find.byType(TextField);
@@ -227,38 +225,38 @@ void main() {
       await tester.pumpAndSettle();
 
       // Invalid password: red hint, disabled button, no redundant error text.
-      expect(hintColor(), colors.error);
+      expect(hintColor(), dsColors.error);
       expect(submitButton().onPressed, isNull);
       expect(
         find.text('The new password must have at least 15 characters.'),
         findsNothing,
       );
-      expect(find.byType(AppDialog), findsNothing);
+      expect(find.byType(DsDialog), findsNothing);
       expect(account.passwordChanges, 0);
 
       // Same as current password: still red and disabled.
       await tester.enterText(fields.at(1), 'current-password-123');
       await tester.pumpAndSettle();
-      expect(hintColor(), colors.error);
+      expect(hintColor(), dsColors.error);
       expect(submitButton().onPressed, isNull);
 
       // Valid password: green hint and enabled button.
       await tester.enterText(fields.at(1), 'new-strong-password-456');
       await tester.pumpAndSettle();
-      expect(hintColor(), colors.tertiary);
+      expect(hintColor(), dsColors.success);
       expect(submitButton().onPressed, isNotNull);
 
       // Clearing both returns to neutral color and disabled button.
       await tester.enterText(fields.at(0), '');
       await tester.enterText(fields.at(1), '');
       await tester.pumpAndSettle();
-      expect(hintColor(), colors.onSurfaceVariant);
+      expect(hintColor(), dsColors.textSecondary);
       expect(submitButton().onPressed, isNull);
     },
   );
 
   testWidgets(
-    'revoking single other session shows success; revoking current invokes callback',
+    'revoking single other session shows snackbar; current session hides trash action',
     (tester) async {
       final bio = FakeBiometricAuthRepository();
       final prefs = FakeBiometricUnlockPreferences();
@@ -281,30 +279,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Revoke the second (non-current) session.
-      final otherDelete = find.byTooltip('Revoke session').at(1);
+      // Only the non-current session exposes a revoke button.
+      expect(find.byTooltip('Revoke session'), findsOneWidget);
+      final otherDelete = find.byTooltip('Revoke session').first;
       await tester.ensureVisible(otherDelete);
       await tester.tap(otherDelete);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Confirm'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Session revoked'), findsOneWidget);
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      expect(find.text('Session revoked successfully.'), findsOneWidget);
       expect(revokedCurrent, 0);
+      expect(find.byTooltip('Revoke session'), findsNothing);
       expect(find.text('No other active sessions.'), findsOneWidget);
-
-      // Revoke the remaining (current) session.
-      final currentDelete = find.byTooltip('Revoke session').first;
-      await tester.ensureVisible(currentDelete);
-      await tester.tap(currentDelete);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm'));
-      await tester.pumpAndSettle();
-
-      expect(revokedCurrent, 1);
-      expect(find.text('Session revoked'), findsNothing);
     },
   );
 

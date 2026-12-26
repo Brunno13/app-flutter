@@ -1,8 +1,18 @@
 import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
-import 'package:app_flutter/shared/presentation/app_password_field.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
+
+/// Localized alert heading for predicted authentication failures.
+String describeAuthFailureTitle(AppLocalizations l10n, AuthFailure? failure) {
+  return switch (failure) {
+    null => '',
+    InvalidCredentialsFailure() => l10n.loginInvalidCredentialsTitle,
+    ServiceUnavailableFailure() => l10n.serviceUnavailableTitle,
+    _ => l10n.loginErrorTitle,
+  };
+}
 
 /// User-facing guidance for every predicted authentication failure,
 /// resolved from the current locale. Raw server messages never reach
@@ -26,13 +36,11 @@ String describeAuthFailure(AppLocalizations l10n, AuthFailure? failure) {
   };
 }
 
-/// Sign-in form of the auth slice.
+/// Sign-in form of the auth slice styled with the Unified Mobile Design System
+/// (Doop Flow 1 — `Auth · Sign In`).
 ///
-/// Receives state and callbacks explicitly; the fields render themselves,
-/// so typed credentials never travel through the view API. The route wraps
-/// it in an Observer when it consumes the auth ViewModel. The layout
-/// follows the AFT-25 visual reference: a centered greeting, the two
-/// credential fields and the full-width sign-in action.
+/// Receives state and callbacks explicitly; typed credentials never travel
+/// through the view API.
 class LoginView extends StatelessWidget {
   const LoginView({
     required this.canSubmit,
@@ -42,10 +50,12 @@ class LoginView extends StatelessWidget {
     required this.onPasswordChanged,
     required this.onSubmit,
     required this.passwordController,
+    this.onForgotPassword,
+    this.onSignUp,
     super.key,
   });
 
-  const LoginView.unavailable({super.key})
+  const LoginView.unavailable({this.onForgotPassword, this.onSignUp, super.key})
     : canSubmit = false,
       isSubmitting = false,
       failure = null,
@@ -64,12 +74,19 @@ class LoginView extends StatelessWidget {
   final ValueChanged<String>? onEmailChanged;
   final ValueChanged<String>? onPasswordChanged;
   final VoidCallback? onSubmit;
+  final VoidCallback? onForgotPassword;
+  final VoidCallback? onSignUp;
 
   @override
   Widget build(BuildContext context) {
     final configured = onSubmit != null;
     final l10n = AppLocalizations.of(context)!;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
+    final layout = context.dsLayout;
+
     return Scaffold(
+      backgroundColor: colors.surface,
       body: AppContent(
         builder: (context, metrics) => Column(
           mainAxisSize: MainAxisSize.min,
@@ -78,21 +95,43 @@ class LoginView extends StatelessWidget {
             Text(
               l10n.loginWelcomeBack,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: typography.headlineLg.copyWith(color: colors.textPrimary),
             ),
-            const SizedBox(height: AppLayout.xxl),
-            TextField(
+            SizedBox(height: layout.gapSm),
+            Text(
+              l10n.loginSubtitle,
+              textAlign: TextAlign.center,
+              style: typography.bodySm.copyWith(color: colors.textSecondary),
+            ),
+            SizedBox(height: layout.gapXl),
+            if (!configured) ...[
+              DsAlert(
+                tone: DsAlertTone.info,
+                title: l10n.loginUnavailableTitle,
+                message: l10n.loginUnavailable,
+              ),
+              SizedBox(height: layout.gapLg),
+            ] else if (failure != null) ...[
+              DsAlert(
+                tone: DsAlertTone.error,
+                title: describeAuthFailureTitle(l10n, failure),
+                message: describeAuthFailure(l10n, failure),
+              ),
+              SizedBox(height: layout.gapLg),
+            ],
+            DsTextInput(
+              label: l10n.loginEmailLabel,
               enabled: configured && !isSubmitting,
-              decoration: InputDecoration(labelText: l10n.loginEmailLabel),
+              leadingIcon: Icons.mail_outline,
               textInputAction: TextInputAction.next,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.username],
               onChanged: onEmailChanged,
             ),
-            SizedBox(height: metrics.gap),
-            AppPasswordField(
+            SizedBox(height: layout.gapLg),
+            DsPasswordInput(
+              label: l10n.loginPasswordLabel,
               enabled: configured && !isSubmitting,
-              labelText: l10n.loginPasswordLabel,
               showPasswordTooltip: l10n.securityShowPassword,
               hidePasswordTooltip: l10n.securityHidePassword,
               controller: passwordController,
@@ -101,18 +140,45 @@ class LoginView extends StatelessWidget {
               onSubmitted: canSubmit ? (_) => onSubmit?.call() : null,
               onChanged: onPasswordChanged,
             ),
-            if (!configured)
-              AppMessage(l10n.loginUnavailable)
-            else if (failure != null)
-              AppMessage(describeAuthFailure(l10n, failure), error: true)
-            else
-              SizedBox(height: metrics.gap),
-            ElevatedButton(
-              onPressed: canSubmit ? onSubmit : null,
-              child: Text(
-                isSubmitting ? l10n.loginSigningIn : l10n.loginSignIn,
+            if (onForgotPassword != null) ...[
+              SizedBox(height: layout.gapXs),
+              Align(
+                alignment: Alignment.centerRight,
+                child: DsLink(
+                  label: l10n.loginForgotPassword,
+                  onTap: isSubmitting ? null : onForgotPassword,
+                ),
               ),
+              SizedBox(height: layout.gapMd),
+            ] else
+              SizedBox(height: layout.gapXl),
+            DsButton(
+              label: isSubmitting ? l10n.loginSigningIn : l10n.loginSignIn,
+              variant: DsButtonVariant.primary,
+              fullWidth: true,
+              isLoading: isSubmitting,
+              onPressed: canSubmit ? onSubmit : null,
             ),
+            if (onSignUp != null) ...[
+              SizedBox(height: layout.gapLg),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: DsSpacing.s1,
+                children: [
+                  Text(
+                    l10n.loginNoAccountPrompt,
+                    style: typography.bodySm.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  DsLink(
+                    label: l10n.loginSignUpLink,
+                    onTap: isSubmitting ? null : onSignUp,
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

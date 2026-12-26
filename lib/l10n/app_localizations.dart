@@ -134,6 +134,12 @@ abstract class AppLocalizations {
   /// **'Welcome, {name}!'**
   String homeGreeting(String name);
 
+  /// Neutral supporting subtitle below the greeting on the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is ready to use.'**
+  String get homeSubtitle;
+
   /// Heading of the sign-in form.
   ///
   /// In en, this message translates to:
@@ -254,22 +260,28 @@ abstract class AppLocalizations {
   /// **'App Theme'**
   String get profileAppTheme;
 
+  /// Supporting subtitle of the theme selector card in Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how the app looks'**
+  String get profileAppThemeSubtitle;
+
   /// Theme choice label for the fixed light theme.
   ///
   /// In en, this message translates to:
-  /// **'LIGHT'**
+  /// **'Light'**
   String get profileThemeLight;
 
   /// Theme choice label for the fixed dark theme.
   ///
   /// In en, this message translates to:
-  /// **'DARK'**
+  /// **'Dark'**
   String get profileThemeDark;
 
   /// Theme choice label for following the system theme; the saved value stays 'auto'.
   ///
   /// In en, this message translates to:
-  /// **'AUTO'**
+  /// **'Auto'**
   String get profileThemeAuto;
 
   /// Disabled profile option for offline mode.
@@ -289,6 +301,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign Out'**
   String get profileSignOut;
+
+  /// Heading of the destructive confirmation dialog before signing out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get profileSignOutConfirmTitle;
+
+  /// Body of the destructive confirmation dialog before signing out.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again with your email and password to access your account.'**
+  String get profileSignOutConfirmMessage;
 
   /// Accessibility hint for disabled profile options.
   ///
@@ -431,8 +455,50 @@ abstract class AppLocalizations {
   /// Title of the edit profile screen app bar.
   ///
   /// In en, this message translates to:
-  /// **'Edit Profile'**
+  /// **'Edit Profile Data'**
   String get editProfileTitle;
+
+  /// Heading of the profile photo section on the edit profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Photo'**
+  String get editProfilePhotoSection;
+
+  /// Caption below the Change Photo button explaining immediate upload and file rules.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves when chosen · JPG or PNG up to 2 MB'**
+  String get editProfilePhotoHint;
+
+  /// Snackbar confirmation shown after updating the profile photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo updated successfully.'**
+  String get editProfilePhotoUpdated;
+
+  /// Snackbar confirmation shown after removing the profile photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed successfully.'**
+  String get editProfilePhotoRemoved;
+
+  /// Heading of the personal data section on the edit profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Data'**
+  String get editProfilePersonalDataSection;
+
+  /// Helper text under the display name field on the edit profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is shown on the home screen and your profile.'**
+  String get editProfileNameHelper;
+
+  /// Title of inline error alerts on the edit profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update profile'**
+  String get profileErrorTitle;
 
   /// Heading above the display name field on the edit profile screen.
   ///
@@ -443,20 +509,62 @@ abstract class AppLocalizations {
   /// Action that submits the edited display name.
   ///
   /// In en, this message translates to:
-  /// **'Save Changes'**
+  /// **'Save Name'**
   String get editProfileSaveChanges;
 
   /// Confirmation message shown after saving the display name.
   ///
   /// In en, this message translates to:
-  /// **'Profile updated.'**
+  /// **'Name updated successfully.'**
   String get editProfileSaved;
 
   /// Title of the security screen app bar.
   ///
   /// In en, this message translates to:
-  /// **'Security'**
+  /// **'Security & Sessions'**
   String get securityTitle;
+
+  /// Placeholder text inside the current password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password'**
+  String get securityCurrentPasswordHint;
+
+  /// Placeholder text inside the new password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new password'**
+  String get securityNewPasswordHint;
+
+  /// Title of inline error alerts on the security screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Security error'**
+  String get securityErrorTitle;
+
+  /// Title of inline error alerts for biometric feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication'**
+  String get securityBiometricErrorTitle;
+
+  /// Snackbar confirmation shown after changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated successfully.'**
+  String get securityPasswordUpdatedSnackbar;
+
+  /// Snackbar confirmation shown after revoking a single session.
+  ///
+  /// In en, this message translates to:
+  /// **'Session revoked successfully.'**
+  String get securityRevokeSuccessSnackbar;
+
+  /// Snackbar confirmation shown after revoking all other sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Other sessions revoked successfully.'**
+  String get securityRevokeOthersSuccessSnackbar;
 
   /// Heading of the planned password change section on the security screen.
   ///
@@ -967,6 +1075,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete note'**
   String get notesDelete;
+
+  /// Link on the sign-in screen that opens password recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get loginForgotPassword;
+
+  /// Supporting subtitle below the welcome heading on the sign-in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your account to continue.'**
+  String get loginSubtitle;
+
+  /// Title of the inline error alert on the sign-in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to sign in'**
+  String get loginErrorTitle;
+
+  /// Title of the inline error alert when sign-in credentials are rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid credentials'**
+  String get loginInvalidCredentialsTitle;
+
+  /// Title of the notice alert when no API server is configured.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in unavailable'**
+  String get loginUnavailableTitle;
+
+  /// Title of the inline error alert when a backend service is unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Service unavailable'**
+  String get serviceUnavailableTitle;
+
+  /// Footer prompt on the sign-in screen before the sign-up link.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get loginNoAccountPrompt;
+
+  /// Link on the sign-in screen that opens account creation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get loginSignUpLink;
+
+  /// Heading of the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get signUpTitle;
+
+  /// Supporting subtitle on the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your details to get started.'**
+  String get signUpSubtitle;
+
+  /// Label of the full name field on the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get signUpNameLabel;
+
+  /// Label of the email field on the create-account and reset-password screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get signUpEmailLabel;
+
+  /// Label of the password field on the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get signUpPasswordLabel;
+
+  /// Helper text under the password field on the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 15 characters.'**
+  String get signUpPasswordHelper;
+
+  /// Label of the password confirmation field on the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get signUpConfirmPasswordLabel;
+
+  /// Primary submit action on the create-account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get signUpSubmit;
+
+  /// Footer prompt on the create-account screen before the sign-in link.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get signUpHaveAccountPrompt;
+
+  /// Link on the create-account screen that returns to sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get signUpSignInLink;
+
+  /// Validation error when the full name is too short.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least 2 characters.'**
+  String get signUpNameError;
+
+  /// Validation error when the email format is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get signUpEmailError;
+
+  /// Validation error when the password is shorter than 15 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 15 characters.'**
+  String get signUpPasswordError;
+
+  /// Validation error when the password exceeds 72 UTF-8 bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Password exceeds the 72-byte UTF-8 limit.'**
+  String get signUpPasswordTooLongError;
+
+  /// Accessibility label for clearing a text input field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get actionClear;
+
+  /// Accessibility label for closing a modal sheet or banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// Validation error when password confirmation does not match.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get signUpConfirmPasswordError;
+
+  /// Heading of the password reset screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetPasswordTitle;
+
+  /// Supporting guidance text on the password reset screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the email associated with your account and we will send a recovery link.'**
+  String get resetPasswordSubtitle;
+
+  /// Primary submit action on the password reset screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Link'**
+  String get resetPasswordSendLink;
+
+  /// Secondary action on the password reset screen that returns to sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Login'**
+  String get resetPasswordBackToLogin;
 }
 
 class _AppLocalizationsDelegate

@@ -4,7 +4,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +15,8 @@ GoRouter createAppRouter({
   required WidgetBuilder editProfileBuilder,
   required WidgetBuilder securityBuilder,
   required WidgetBuilder loginBuilder,
+  WidgetBuilder? createAccountBuilder,
+  WidgetBuilder? resetPasswordBuilder,
   Listenable? sessionRefresh,
   required bool Function() isAuthenticated,
 }) {
@@ -23,9 +25,9 @@ GoRouter createAppRouter({
     refreshListenable: sessionRefresh,
     redirect: (context, state) {
       final signedIn = isAuthenticated();
-      final atLogin = state.uri.path == AuthRoute.path;
-      if (!signedIn && !atLogin) return AuthRoute.path;
-      if (signedIn && atLogin) return HomeRoute.path;
+      final isPublicAuth = AuthRoute.publicPaths.contains(state.uri.path);
+      if (!signedIn && !isPublicAuth) return AuthRoute.path;
+      if (signedIn && isPublicAuth) return HomeRoute.path;
       return null;
     },
     routes: [
@@ -68,6 +70,18 @@ GoRouter createAppRouter({
         name: AuthRoute.name,
         builder: (context, state) => loginBuilder(context),
       ),
+      if (createAccountBuilder != null)
+        GoRoute(
+          path: CreateAccountRoute.path,
+          name: CreateAccountRoute.name,
+          builder: (context, state) => createAccountBuilder(context),
+        ),
+      if (resetPasswordBuilder != null)
+        GoRoute(
+          path: ResetPasswordRoute.path,
+          name: ResetPasswordRoute.name,
+          builder: (context, state) => resetPasswordBuilder(context),
+        ),
     ],
     errorBuilder: (context, state) =>
         const RouteErrorView(homePath: HomeRoute.path),
@@ -86,23 +100,19 @@ class _AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Divider(),
-          NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: navigationShell.goBranch,
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.house_fill),
-                label: l10n.navHome,
-              ),
-              NavigationDestination(
-                icon: const Icon(CupertinoIcons.person_fill),
-                label: l10n.navProfile,
-              ),
-            ],
+      bottomNavigationBar: DsBottomNavigation(
+        selectedIndex: navigationShell.currentIndex,
+        onSelected: navigationShell.goBranch,
+        destinations: [
+          DsNavDestination(
+            iconBuilder: (color, size) =>
+                DsNavHomeIcon(color: color, size: size),
+            label: l10n.navHome,
+          ),
+          DsNavDestination(
+            iconBuilder: (color, size) =>
+                DsNavProfileIcon(color: color, size: size),
+            label: l10n.navProfile,
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,8 +100,8 @@ void main() {
     router.go(EditProfileRoute.path);
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Update Profile'), findsOneWidget);
+    expect(find.text('Edit Profile Data'), findsOneWidget);
+    expect(find.text('Personal Data'), findsOneWidget);
   });
 
   testWidgets('the security deep link opens the security screen', (
@@ -111,7 +112,7 @@ void main() {
     router.go(SecurityRoute.path);
     await tester.pumpAndSettle();
 
-    expect(find.text('Security'), findsOneWidget);
+    expect(find.text('Security & Sessions'), findsOneWidget);
     expect(find.text('Biometric Authentication'), findsOneWidget);
   });
 
@@ -183,7 +184,9 @@ void main() {
     await pumpRouter(tester);
 
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<DsBottomNavigation>(find.byType(DsBottomNavigation))
+          .selectedIndex,
       0,
     );
     expect(find.text('Welcome, Test User!'), findsOneWidget);
@@ -193,7 +196,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<DsBottomNavigation>(find.byType(DsBottomNavigation))
+          .selectedIndex,
       1,
     );
     expect(find.text('Test User'), findsOneWidget);
@@ -204,7 +209,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<DsBottomNavigation>(find.byType(DsBottomNavigation))
+          .selectedIndex,
       0,
     );
     expect(find.text('Welcome, Test User!'), findsOneWidget);
@@ -219,7 +226,9 @@ void main() {
 
     expect(find.text('Test User'), findsOneWidget);
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<DsBottomNavigation>(find.byType(DsBottomNavigation))
+          .selectedIndex,
       1,
     );
   });
@@ -310,20 +319,20 @@ void main() {
 
     router.go(EditProfileRoute.path);
     await tester.pumpAndSettle();
-    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Edit Profile Data'), findsOneWidget);
 
     // The session ends while the edit screen is open.
     signedIn = false;
     refresh.notifyListeners();
     await tester.pumpAndSettle();
     expect(find.text('Sign in route'), findsOneWidget);
-    expect(find.text('Edit Profile'), findsNothing);
+    expect(find.text('Edit Profile Data'), findsNothing);
 
     // A direct link after the sign-out cannot reveal the private data.
     router.go(EditProfileRoute.path);
     await tester.pumpAndSettle();
     expect(find.text('Sign in route'), findsOneWidget);
-    expect(find.text('Edit Profile'), findsNothing);
+    expect(find.text('Edit Profile Data'), findsNothing);
   });
 
   testWidgets('the security screen stays private after the session ends', (
@@ -341,19 +350,19 @@ void main() {
 
     router.go(SecurityRoute.path);
     await tester.pumpAndSettle();
-    expect(find.text('Security'), findsOneWidget);
+    expect(find.text('Security & Sessions'), findsOneWidget);
 
     // The session ends while the security screen is open.
     signedIn = false;
     refresh.notifyListeners();
     await tester.pumpAndSettle();
     expect(find.text('Sign in route'), findsOneWidget);
-    expect(find.text('Security'), findsNothing);
+    expect(find.text('Security & Sessions'), findsNothing);
 
     // A direct link after the sign-out cannot reveal the private screen.
     router.go(SecurityRoute.path);
     await tester.pumpAndSettle();
     expect(find.text('Sign in route'), findsOneWidget);
-    expect(find.text('Security'), findsNothing);
+    expect(find.text('Security & Sessions'), findsNothing);
   });
 }

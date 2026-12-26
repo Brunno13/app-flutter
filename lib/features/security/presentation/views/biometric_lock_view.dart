@@ -1,6 +1,7 @@
 import 'package:app_flutter/features/security/presentation/biometric_gate_controller.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// Maps the gate feedback of one failed attempt to its localized guidance.
@@ -43,55 +44,63 @@ class BiometricLockView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
+      backgroundColor: colors.surface,
       body: AppContent(
+        narrow: true,
         centered: true,
         builder: (context, metrics) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: AppLayout.heroIcon,
-                color: theme.colorScheme.primary,
+              const Center(
+                child: DsIconBox.hero(
+                  icon: Icons.lock_outline,
+                  tone: DsIconBoxTone.primary,
+                ),
               ),
-              SizedBox(height: metrics.gap),
+              const SizedBox(height: DsSpacing.s5),
               Text(
                 l10n.securityLockTitle,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall,
+                style: typography.headlineMd.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
-              SizedBox(height: AppLayout.sm),
+              const SizedBox(height: DsSpacing.s2),
               Text(
                 l10n.securityLockMessage,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: typography.bodyMd.copyWith(color: colors.textSecondary),
               ),
               if (feedback != null) ...[
-                SizedBox(height: metrics.gap),
-                AppMessage(
-                  describeBiometricGateFeedback(l10n, feedback!),
-                  error: true,
+                const SizedBox(height: DsSpacing.s5),
+                DsAlert(
+                  tone: DsAlertTone.error,
+                  title: l10n.securityBiometricErrorTitle,
+                  message: describeBiometricGateFeedback(l10n, feedback!),
                 ),
               ],
-              SizedBox(height: metrics.blockGap),
+              const SizedBox(height: DsSpacing.s6),
               if (isUnlocking)
-                const Center(child: CircularProgressIndicator())
+                const Center(child: DsLoadingIndicator())
               else if (canRetry)
-                FilledButton(
+                DsButton(
+                  label: l10n.securityLockRetry,
+                  variant: DsButtonVariant.primary,
+                  fullWidth: true,
                   onPressed: onRetry,
-                  child: Text(l10n.securityLockRetry),
                 ),
-              SizedBox(height: AppLayout.sm),
-              TextButton(
+              const SizedBox(height: DsSpacing.s2),
+              DsButton(
+                label: l10n.securityLockSignOut,
+                variant: DsButtonVariant.destructiveText,
+                fullWidth: true,
                 onPressed: isSigningOut ? null : onSignOut,
-                style: AppButtonStyles.destructiveText(context),
-                child: Text(l10n.securityLockSignOut),
               ),
             ],
           );

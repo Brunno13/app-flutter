@@ -5,9 +5,7 @@ import 'package:app_flutter/features/security/domain/repositories/security_accou
 import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
-import 'package:app_flutter/shared/presentation/app_password_field.dart';
-import 'package:app_flutter/shared/presentation/app_switch.dart';
-import 'package:app_flutter/shared/presentation/settings_card.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -82,8 +80,8 @@ String _availabilityGuidance(
 };
 
 /// Security screen view: renders password update, biometric unlock and active
-/// device sessions using the central theme. It owns no view-model and never
-/// imports Data.
+/// device sessions using the central Design System. It owns no view-model and
+/// never imports Data.
 class SecurityView extends StatelessWidget {
   const SecurityView({
     required this.isLoading,
@@ -140,17 +138,24 @@ class SecurityView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
+    final layout = context.dsLayout;
     final l10n = AppLocalizations.of(context)!;
-    final headingStyle = theme.textTheme.headlineSmall;
     final guidance = _availabilityGuidance(l10n, availability);
     final disabledHint = !canToggle && guidance.isNotEmpty ? guidance : null;
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
     final hasOtherSessions = sessions.any((session) => !session.current);
     final passwordSectionEnabled = hasAccountActions && !isChangingPassword;
+    final biometricSubtitle = guidance.isEmpty
+        ? (isIos
+              ? l10n.securityBiometricSubtitleIos
+              : l10n.securityBiometricSubtitleAndroid)
+        : guidance;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.securityTitle)),
+      backgroundColor: colors.background,
+      appBar: DsAppBar(title: l10n.securityTitle),
       body: AppContent(
         narrow: true,
         centered: false,
@@ -158,63 +163,85 @@ class SecurityView extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.securityChangePassword, style: headingStyle),
-              SizedBox(height: metrics.gap),
-              _buildPasswordForm(
-                context,
-                metrics,
-                l10n,
-                enabled: passwordSectionEnabled,
+              DsSectionHeader(title: l10n.securityChangePassword),
+              const SizedBox(height: DsSpacing.s3),
+              DsCard(
+                child: _buildPasswordForm(
+                  context,
+                  l10n,
+                  enabled: passwordSectionEnabled,
+                ),
               ),
-              SizedBox(height: metrics.blockGap),
-              Text(l10n.securityBiometricAuthentication, style: headingStyle),
-              SizedBox(height: metrics.gap),
-              SettingsCard(
-                metrics: metrics,
-                icon: const Icon(Icons.lock),
-                title: l10n.securityBiometricUnlock,
-                subtitle: guidance.isEmpty
-                    ? (isIos
-                          ? l10n.securityBiometricSubtitleIos
-                          : l10n.securityBiometricSubtitleAndroid)
-                    : guidance,
-                trailing: Semantics(
-                  enabled: canToggle,
-                  hint: disabledHint,
-                  child: AppSwitch(
-                    value: switchIsOn,
-                    onChanged: canToggle
-                        ? (enabled) => onToggle(enabled)
-                        : null,
-                  ),
+              const SizedBox(height: DsSpacing.s6),
+              DsSectionHeader(title: l10n.securityBiometricAuthentication),
+              const SizedBox(height: DsSpacing.s3),
+              DsCard(
+                child: Row(
+                  children: [
+                    DsIconBox(icon: Icons.lock_outline, muted: !canToggle),
+                    const SizedBox(width: DsSpacing.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.securityBiometricUnlock,
+                            style: typography.titleSm.copyWith(
+                              color: canToggle
+                                  ? colors.textPrimary
+                                  : colors.textDisabled,
+                            ),
+                          ),
+                          const SizedBox(height: DsSpacing.half),
+                          Text(
+                            biometricSubtitle,
+                            style: typography.caption.copyWith(
+                              color: canToggle
+                                  ? colors.textSecondary
+                                  : colors.textDisabled,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: DsSpacing.s3),
+                    Semantics(
+                      enabled: canToggle,
+                      hint: disabledHint,
+                      child: DsSwitchToggle(
+                        value: switchIsOn,
+                        semanticLabel: l10n.securityBiometricUnlock,
+                        onChanged: canToggle
+                            ? (enabled) => onToggle(enabled)
+                            : null,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (feedback != null) ...[
-                SizedBox(height: AppLayout.sm),
-                AppMessage(
-                  describeSecurityFeedback(l10n, feedback!),
-                  error: true,
+                const SizedBox(height: DsSpacing.s3),
+                DsAlert(
+                  tone: DsAlertTone.error,
+                  title: l10n.securityBiometricErrorTitle,
+                  message: describeSecurityFeedback(l10n, feedback!),
                 ),
               ],
               if (isLoading || isConfirming) ...[
-                SizedBox(height: AppLayout.sm),
-                const Center(child: CircularProgressIndicator()),
+                const SizedBox(height: DsSpacing.s3),
+                const Center(child: DsLoadingIndicator()),
               ],
-              SizedBox(height: metrics.blockGap),
-              Text(l10n.securityActiveSessions, style: headingStyle),
-              SizedBox(height: AppLayout.sm),
-              Text(
-                l10n.securityActiveSessionsDescription,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+              const SizedBox(height: DsSpacing.s6),
+              DsSectionHeader(
+                title: l10n.securityActiveSessions,
+                subtitle: l10n.securityActiveSessionsDescription,
               ),
               if (hasAccountActions) ...[
-                SizedBox(height: metrics.gap),
+                const SizedBox(height: DsSpacing.s3),
                 _buildSessionsSection(
                   context,
-                  metrics,
                   l10n,
+                  layout,
                   hasOtherSessions: hasOtherSessions,
                 ),
               ],
@@ -227,7 +254,6 @@ class SecurityView extends StatelessWidget {
 
   Widget _buildPasswordForm(
     BuildContext context,
-    ContentMetrics metrics,
     AppLocalizations l10n, {
     required bool enabled,
   }) {
@@ -238,39 +264,43 @@ class SecurityView extends StatelessWidget {
           Semantics(
             enabled: false,
             hint: l10n.securityComingSoon,
-            child: AppPasswordField(
+            child: DsPasswordInput(
               enabled: false,
-              labelText: l10n.securityCurrentPassword,
+              label: l10n.securityCurrentPassword,
+              placeholder: l10n.securityCurrentPasswordHint,
               showPasswordTooltip: l10n.securityShowPassword,
               hidePasswordTooltip: l10n.securityHidePassword,
             ),
           ),
-          SizedBox(height: metrics.gap),
+          const SizedBox(height: DsSpacing.s4),
           Semantics(
             enabled: false,
             hint: l10n.securityComingSoon,
-            child: AppPasswordField(
+            child: DsPasswordInput(
               enabled: false,
-              labelText: l10n.securityNewPassword,
+              label: l10n.securityNewPassword,
+              placeholder: l10n.securityNewPasswordHint,
               showPasswordTooltip: l10n.securityShowPassword,
               hidePasswordTooltip: l10n.securityHidePassword,
             ),
           ),
-          SizedBox(height: metrics.gap),
+          const SizedBox(height: DsSpacing.s4),
           Semantics(
             enabled: false,
             hint: l10n.securityComingSoon,
-            child: FilledButton(
+            child: DsButton(
+              label: l10n.securityUpdatePassword,
+              variant: DsButtonVariant.primary,
+              fullWidth: true,
               onPressed: null,
-              child: Text(l10n.securityUpdatePassword),
             ),
           ),
         ],
       );
     }
 
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
     final currentCtrl = currentPasswordController;
     final newCtrl = newPasswordController;
     final listenable = Listenable.merge([currentCtrl, newCtrl]);
@@ -287,9 +317,9 @@ class SecurityView extends StatelessWidget {
             ) ==
             null;
         final hintColor = !hasAnyInput
-            ? colors.onSurfaceVariant
+            ? colors.textSecondary
             : isPolicyValid
-            ? colors.tertiary
+            ? colors.success
             : colors.error;
         final showServerFailure =
             passwordFailure != null &&
@@ -302,46 +332,50 @@ class SecurityView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppPasswordField(
+            DsPasswordInput(
               controller: currentCtrl,
               enabled: enabled,
-              labelText: l10n.securityCurrentPassword,
+              label: l10n.securityCurrentPassword,
+              placeholder: l10n.securityCurrentPasswordHint,
               showPasswordTooltip: l10n.securityShowPassword,
               hidePasswordTooltip: l10n.securityHidePassword,
               textInputAction: TextInputAction.next,
               onChanged: (_) => onPasswordChanged?.call(),
             ),
-            SizedBox(height: metrics.gap),
-            AppPasswordField(
+            const SizedBox(height: DsSpacing.s4),
+            DsPasswordInput(
               controller: newCtrl,
               enabled: enabled,
-              labelText: l10n.securityNewPassword,
+              label: l10n.securityNewPassword,
+              placeholder: l10n.securityNewPasswordHint,
               showPasswordTooltip: l10n.securityShowPassword,
               hidePasswordTooltip: l10n.securityHidePassword,
               textInputAction: TextInputAction.done,
               onChanged: (_) => onPasswordChanged?.call(),
               onSubmitted: canSubmit ? (_) => onUpdatePassword?.call() : null,
             ),
-            const SizedBox(height: AppLayout.sm),
+            const SizedBox(height: DsSpacing.s2),
             Text(
               l10n.securityPasswordPolicyHint,
-              style: theme.textTheme.bodySmall?.copyWith(color: hintColor),
+              style: typography.caption.copyWith(color: hintColor),
             ),
             if (showServerFailure) ...[
-              const SizedBox(height: AppLayout.xs),
-              AppMessage(
-                describeSecurityFailure(l10n, passwordFailure!),
-                error: true,
+              const SizedBox(height: DsSpacing.s3),
+              DsAlert(
+                tone: DsAlertTone.error,
+                title: l10n.securityErrorTitle,
+                message: describeSecurityFailure(l10n, passwordFailure!),
               ),
             ],
-            SizedBox(height: metrics.gap),
-            FilledButton(
+            const SizedBox(height: DsSpacing.s4),
+            DsButton(
+              label: isChangingPassword
+                  ? l10n.securityPasswordUpdating
+                  : l10n.securityUpdatePassword,
+              variant: DsButtonVariant.primary,
+              fullWidth: true,
+              isLoading: isChangingPassword,
               onPressed: canSubmit ? onUpdatePassword : null,
-              child: Text(
-                isChangingPassword
-                    ? l10n.securityPasswordUpdating
-                    : l10n.securityUpdatePassword,
-              ),
             ),
           ],
         );
@@ -351,95 +385,90 @@ class SecurityView extends StatelessWidget {
 
   Widget _buildSessionsSection(
     BuildContext context,
-    ContentMetrics metrics,
-    AppLocalizations l10n, {
+    AppLocalizations l10n,
+    DsLayoutTokens layout, {
     required bool hasOtherSessions,
   }) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
     final dateFormat = DateFormat.yMd(l10n.localeName);
     final busyAny = revokingSessionId != null || isRevokingOthers;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isLoadingSessions && sessions.isEmpty) ...[
-          const Center(child: CircularProgressIndicator()),
-          const SizedBox(height: AppLayout.sm),
+          const Center(child: DsLoadingIndicator()),
+          const SizedBox(height: DsSpacing.s2),
           Text(
             l10n.securitySessionsLoading,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
+            style: typography.caption.copyWith(color: colors.textSecondary),
           ),
         ] else if (sessionsFailure != null && sessions.isEmpty) ...[
-          AppMessage(
-            describeSecurityFailure(l10n, sessionsFailure!),
-            error: true,
+          DsAlert(
+            tone: DsAlertTone.error,
+            title: l10n.securityErrorTitle,
+            message: describeSecurityFailure(l10n, sessionsFailure!),
           ),
+          const SizedBox(height: DsSpacing.s2),
           Center(
-            child: TextButton(
+            child: DsButton(
+              label: l10n.securityRetry,
+              variant: DsButtonVariant.text,
               onPressed: isLoadingSessions ? null : onRetrySessions,
-              child: Text(l10n.securityRetry),
             ),
           ),
         ] else if (sessions.isEmpty) ...[
-          SettingsCard(
-            metrics: metrics,
-            icon: Icon(Icons.info_outline, color: colors.onSurfaceVariant),
-            title: l10n.securityNoOtherSessions,
-          ),
+          _DiscreetInfoCard(message: l10n.securityNoOtherSessions),
         ] else ...[
           if (sessionsFailure != null) ...[
-            AppMessage(
-              describeSecurityFailure(l10n, sessionsFailure!),
-              error: true,
+            DsAlert(
+              tone: DsAlertTone.error,
+              title: l10n.securityErrorTitle,
+              message: describeSecurityFailure(l10n, sessionsFailure!),
             ),
-            const SizedBox(height: AppLayout.sm),
+            const SizedBox(height: DsSpacing.s3),
           ],
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: metrics.gap,
-            children: [
-              for (final session in sessions)
-                _SessionCard(
-                  metrics: metrics,
-                  session: session,
-                  formattedDate: dateFormat.format(
-                    session.lastUsedAt.toLocal(),
+          DsCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < sessions.length; i++) ...[
+                  if (i > 0)
+                    DsDivider(
+                      variant: DsDividerVariant.inset,
+                      insetIndent: layout.dividerInsetLeading,
+                    ),
+                  _SessionRow(
+                    session: sessions[i],
+                    formattedDate: dateFormat.format(
+                      sessions[i].lastUsedAt.toLocal(),
+                    ),
+                    isRevoking: revokingSessionId == sessions[i].id,
+                    disableActions: busyAny || isLoadingSessions,
+                    onRevoke: onRevokeSession == null
+                        ? null
+                        : () => onRevokeSession!(sessions[i]),
                   ),
-                  isRevoking: revokingSessionId == session.id,
-                  disableActions: busyAny || isLoadingSessions,
-                  onRevoke: onRevokeSession == null
-                      ? null
-                      : () => onRevokeSession!(session),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
           if (hasOtherSessions) ...[
-            SizedBox(height: metrics.gap),
-            OutlinedButton(
+            const SizedBox(height: DsSpacing.s4),
+            DsButton(
+              label: l10n.securityRevokeOtherSessions,
+              variant: DsButtonVariant.destructive,
+              fullWidth: true,
+              isLoading: isRevokingOthers,
               onPressed: busyAny || isLoadingSessions
                   ? null
                   : onRevokeOtherSessions,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colors.error,
-                side: BorderSide(color: colors.error),
-                minimumSize: const Size.fromHeight(AppLayout.actionHeight),
-              ),
-              child: isRevokingOthers
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.securityRevokeOtherSessions),
             ),
           ] else ...[
-            SizedBox(height: metrics.gap),
-            SettingsCard(
-              metrics: metrics,
-              icon: Icon(Icons.info_outline, color: colors.onSurfaceVariant),
-              title: l10n.securityNoOtherActiveSessions,
-            ),
+            const SizedBox(height: DsSpacing.s3),
+            _DiscreetInfoCard(message: l10n.securityNoOtherActiveSessions),
           ],
         ],
       ],
@@ -447,9 +476,42 @@ class SecurityView extends StatelessWidget {
   }
 }
 
-class _SessionCard extends StatelessWidget {
-  const _SessionCard({
-    required this.metrics,
+class _DiscreetInfoCard extends StatelessWidget {
+  const _DiscreetInfoCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
+    return DsCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DsSpacing.s4,
+        vertical: DsSpacing.s3 + DsSpacing.half,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline,
+            size: DsSizes.iconCompact,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(width: DsSpacing.s3),
+          Expanded(
+            child: Text(
+              message,
+              style: typography.bodySm.copyWith(color: colors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  const _SessionRow({
     required this.session,
     required this.formattedDate,
     required this.isRevoking,
@@ -457,7 +519,6 @@ class _SessionCard extends StatelessWidget {
     required this.onRevoke,
   });
 
-  final ContentMetrics metrics;
   final ActiveSession session;
   final String formattedDate;
   final bool isRevoking;
@@ -474,8 +535,8 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = context.dsColors;
+    final typography = context.dsTypography;
     final l10n = AppLocalizations.of(context)!;
     final label = (session.userAgent != null && session.userAgent!.isNotEmpty)
         ? session.userAgent!
@@ -484,82 +545,73 @@ class _SessionCard extends StatelessWidget {
     final metadata = (ip != null && ip.isNotEmpty)
         ? '${l10n.securitySessionIpLabel(ip)} · $formattedDate'
         : formattedDate;
-    return Card(
-      shape: session.current
-          ? RoundedRectangleBorder(
-              borderRadius: AppLayout.radius,
-              side: BorderSide(color: colors.primary, width: 1.5),
-            )
-          : null,
-      child: Padding(
-        padding: metrics.panelPadding,
-        child: Row(
-          children: [
-            Icon(
-              _looksMobile ? Icons.smartphone : Icons.computer,
-              color: session.current ? colors.primary : colors.onSurfaceVariant,
-            ),
-            const SizedBox(width: AppLayout.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (session.current) ...[
-                    const SizedBox(height: AppLayout.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppLayout.sm,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(AppLayout.xs),
-                      ),
-                      child: Text(
-                        l10n.securityCurrentSession,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppLayout.xs),
-                  Text(
-                    metadata,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DsSpacing.s4,
+        vertical: DsSpacing.s3,
+      ),
+      child: Row(
+        children: [
+          DsIconBox(
+            icon: _looksMobile ? Icons.smartphone : Icons.computer,
+            tone: session.current
+                ? DsIconBoxTone.primary
+                : DsIconBoxTone.neutral,
+            muted: !session.current,
+          ),
+          const SizedBox(width: DsSpacing.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.titleSm.copyWith(color: colors.textPrimary),
+                ),
+                if (session.current) ...[
+                  const SizedBox(height: DsSpacing.s1),
+                  DsBadge(
+                    label: l10n.securityCurrentSession,
+                    tone: DsBadgeTone.primary,
+                    showDot: true,
                   ),
                 ],
+                const SizedBox(height: DsSpacing.s1),
+                Text(
+                  metadata,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!session.current) ...[
+            const SizedBox(width: DsSpacing.s2),
+            if (isRevoking)
+              SizedBox(
+                width: DsSizes.touchTarget,
+                height: DsSizes.touchTarget,
+                child: const Center(
+                  child: DsLoadingIndicator(size: DsLoadingSize.sm),
+                ),
+              )
+            else
+              DsIconButton(
+                icon: Icons.delete_outline,
+                variant: DsIconButtonVariant.destructive,
+                size: DsIconButtonSize.sm,
+                semanticLabel: l10n.securityRevokeSession,
+                tooltip: l10n.securityRevokeSession,
+                onPressed: disableActions ? null : onRevoke,
               ),
-            ),
-            const SizedBox(width: AppLayout.sm),
-            SizedBox(
-              width: kMinInteractiveDimension,
-              height: kMinInteractiveDimension,
-              child: isRevoking
-                  ? const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : IconButton(
-                      tooltip: l10n.securityRevokeSession,
-                      onPressed: disableActions ? null : onRevoke,
-                      icon: Icon(Icons.delete_outline, color: colors.error),
-                    ),
-            ),
           ],
-        ),
+        ],
       ),
     );
   }
