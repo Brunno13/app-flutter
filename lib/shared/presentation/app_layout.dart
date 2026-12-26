@@ -1,21 +1,16 @@
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// Shared logical pixels. Text and interactive controls remain free to grow.
 abstract final class AppLayout {
-  static const xs = 4.0;
-  static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
-  static const xl = 20.0;
-  static const xxl = 24.0;
-  static const radius = BorderRadius.all(Radius.circular(sm));
-  static const icon = 20.0;
-  static const heroIcon = 48.0;
-  static const actionHeight = 44.0;
-  static const choiceHeight = 34.0;
-  static const navigationHeight = 52.0;
-  static const navigationIcon = 22.0;
-  static const switchWidth = 36.0;
+  static const xs = DsSpacing.s1;
+  static const sm = DsSpacing.s2;
+  static const md = DsSpacing.s3;
+  static const lg = DsSpacing.s4;
+  static const xl = DsSpacing.s5;
+  static const xxl = DsSpacing.s6;
+  static const radius = BorderRadius.all(Radius.circular(DsRadius.sm));
+  static const icon = DsSizes.iconSm;
   static const formWidth = 400.0;
   static const columnWidth = 368.0;
   static const fieldPadding = EdgeInsets.symmetric(
@@ -119,27 +114,6 @@ class AppContent extends StatelessWidget {
 
 enum AppMessageTone { info, error, success }
 
-/// Shared semantic button styles resolved from the active [ThemeData].
-abstract final class AppButtonStyles {
-  static ButtonStyle destructive(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ElevatedButton.styleFrom(
-      backgroundColor: colors.error,
-      foregroundColor: colors.onError,
-      disabledBackgroundColor: colors.error.withValues(alpha: 0.55),
-      disabledForegroundColor: colors.onError.withValues(alpha: 0.85),
-    );
-  }
-
-  static ButtonStyle destructiveText(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return TextButton.styleFrom(
-      foregroundColor: colors.error,
-      disabledForegroundColor: colors.error.withValues(alpha: 0.45),
-    );
-  }
-}
-
 class AppMessage extends StatelessWidget {
   const AppMessage(this.message, {this.error = false, this.tone, super.key});
   final String message;
@@ -149,13 +123,13 @@ class AppMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = context.dsColors;
     final resolved =
         tone ?? (error ? AppMessageTone.error : AppMessageTone.info);
     final color = switch (resolved) {
       AppMessageTone.error => colors.error,
-      AppMessageTone.success => colors.tertiary,
-      AppMessageTone.info => colors.onSurfaceVariant,
+      AppMessageTone.success => colors.success,
+      AppMessageTone.info => colors.textSecondary,
     };
     return Padding(
       padding: AppLayout.messagePadding,

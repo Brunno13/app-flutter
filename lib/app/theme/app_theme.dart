@@ -1,194 +1,256 @@
 import 'package:app_flutter/shared/presentation/app_layout.dart';
+import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Central application theme built directly from the Unified Mobile Design
+/// System tokens (Light & Dark).
+///
+/// Forks can rebrand the application by passing a custom [DsBrandPalette]
+/// (and optionally a custom [fontFamily]) to [buildLight] and [buildDark].
 abstract final class AppTheme {
-  static final light = _build(Brightness.light);
-  static final dark = _build(Brightness.dark);
+  static final ThemeData light = buildLight();
+  static final ThemeData dark = buildDark();
 
-  static ColorScheme _palette(Brightness brightness) {
-    final light = brightness == Brightness.light;
-    Color pair(int day, int night) => Color(light ? day : night);
-    final primary = pair(0xff007aff, 0xff3395ff);
-    return ColorScheme.fromSeed(
-      seedColor: primary,
+  static ThemeData buildLight({
+    DsBrandPalette brand = const DsBrandPalette.cobalt(),
+    String fontFamily = DsTypography.fontFamily,
+  }) => _build(Brightness.light, brand: brand, fontFamily: fontFamily);
+
+  static ThemeData buildDark({
+    DsBrandPalette brand = const DsBrandPalette.cobalt(),
+    String fontFamily = DsTypography.fontFamily,
+  }) => _build(Brightness.dark, brand: brand, fontFamily: fontFamily);
+
+  static ThemeData _build(
+    Brightness brightness, {
+    required DsBrandPalette brand,
+    required String fontFamily,
+  }) {
+    final dsColors = brightness == Brightness.light
+        ? DsColorTokens.light(brand: brand)
+        : DsColorTokens.dark(brand: brand);
+    final dsTypography = DsTypographyTokens.fromColors(
+      dsColors,
+      fontFamily: fontFamily,
+    );
+    const dsLayout = DsLayoutTokens.standard;
+
+    final colorScheme = dsColors.toColorScheme(brightness);
+    final base = ThemeData(
+      useMaterial3: true,
       brightness: brightness,
-    ).copyWith(
-      primary: primary,
-      onPrimary: Colors.white,
-      surface: pair(0xffffffff, 0xff1e1e1e),
-      surfaceContainerLowest: pair(0xfff5f5f5, 0xff121212),
-      onSurface: pair(0xff333333, 0xffebebeb),
-      onSurfaceVariant: pair(0xff666666, 0xffa0a0a0),
-      outlineVariant: pair(0xffdddddd, 0xff343434),
-      tertiary: pair(0xff4caf50, 0xff81c784),
-      error: pair(0xffd83244, 0xffff5147),
-      onError: pair(0xffffffff, 0xff1e1e1e),
+      colorScheme: colorScheme,
+      fontFamily: fontFamily,
     );
-  }
+    final text = dsTypography.toTextTheme(base.textTheme);
 
-  // Keep the platform font and system text scaling across both palettes.
-  static TextTheme _typography(TextTheme base, ColorScheme colors) {
-    TextStyle style(
-      double size,
-      FontWeight weight, {
-      double height = 1.3,
-      Color? color,
-    }) => base.bodyMedium!.copyWith(
-      fontSize: size,
-      fontWeight: weight,
-      height: height,
-      color: color ?? colors.onSurface,
-      letterSpacing: 0,
+    final controlShape = RoundedRectangleBorder(
+      borderRadius: dsLayout.controlBorderRadius,
     );
-    return base.copyWith(
-      headlineSmall: style(20, FontWeight.w700, height: 1.25),
-      titleLarge: style(18, FontWeight.w600),
-      titleMedium: style(15, FontWeight.w500),
-      titleSmall: style(14, FontWeight.w600),
-      bodyLarge: style(14, FontWeight.w400),
-      bodyMedium: style(14, FontWeight.w400),
-      bodySmall: style(12, FontWeight.w400, color: colors.onSurfaceVariant),
-      labelLarge: style(15, FontWeight.w700),
-      labelMedium: style(12, FontWeight.w700),
-      labelSmall: style(11, FontWeight.w500, height: 1.15),
+    final containerShape = RoundedRectangleBorder(
+      borderRadius: dsLayout.containerBorderRadius,
     );
-  }
+    final dividerSide = BorderSide(
+      color: dsColors.divider,
+      width: dsLayout.borderDefault,
+    );
+    final borderSide = BorderSide(
+      color: dsColors.border,
+      width: dsLayout.borderDefault,
+    );
+    final inputBorder = OutlineInputBorder(
+      borderRadius: dsLayout.controlBorderRadius,
+      borderSide: borderSide,
+    );
 
-  static ThemeData _build(Brightness brightness) {
-    final c = _palette(brightness);
-    final base = ThemeData(colorScheme: c);
-    final text = _typography(base.textTheme, c);
-    final border = BorderSide(color: c.outlineVariant);
-    const shape = RoundedRectangleBorder(borderRadius: AppLayout.radius);
-    final input = OutlineInputBorder(
-      borderRadius: AppLayout.radius,
-      borderSide: border,
-    );
-    final action = ElevatedButton.styleFrom(
-      backgroundColor: c.primary,
-      foregroundColor: c.onPrimary,
-      disabledBackgroundColor: c.primary.withValues(alpha: 0.55),
-      disabledForegroundColor: c.onPrimary.withValues(alpha: 0.85),
+    final primaryAction = ElevatedButton.styleFrom(
+      backgroundColor: dsColors.primary,
+      foregroundColor: dsColors.onPrimary,
+      disabledBackgroundColor: dsColors.disabled,
+      disabledForegroundColor: dsColors.textDisabled,
       elevation: 0,
-      minimumSize: const Size(0, AppLayout.actionHeight),
-      shape: shape,
-      textStyle: text.labelLarge,
-      padding: AppLayout.fieldPadding,
+      shadowColor: Colors.transparent,
+      minimumSize: Size(0, dsLayout.controlMd),
+      shape: controlShape,
+      textStyle: dsTypography.labelLg,
+      padding: EdgeInsets.symmetric(
+        horizontal: dsLayout.insetLg,
+        vertical: dsLayout.insetMd,
+      ),
     );
+
     Color tabColor(Set<WidgetState> states) =>
-        states.contains(WidgetState.selected) ? c.primary : c.onSurfaceVariant;
+        states.contains(WidgetState.selected)
+        ? dsColors.primary
+        : dsColors.textSecondary;
+
     return base.copyWith(
-      scaffoldBackgroundColor: c.surfaceContainerLowest,
+      scaffoldBackgroundColor: dsColors.background,
       textTheme: text,
-      iconTheme: IconThemeData(size: AppLayout.icon, color: c.onSurface),
+      iconTheme: IconThemeData(
+        size: AppLayout.icon,
+        color: dsColors.textPrimary,
+      ),
       dividerTheme: DividerThemeData(
-        color: c.outlineVariant,
-        thickness: 0.5,
-        space: 0.5,
+        color: dsColors.divider,
+        thickness: dsLayout.borderDefault,
+        space: dsLayout.borderDefault,
       ),
       cardTheme: CardThemeData(
-        color: c.surface,
+        color: dsColors.surface,
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         elevation: 0,
-        shape: shape.copyWith(side: border),
+        shape: containerShape.copyWith(side: dividerSide),
       ),
       appBarTheme: AppBarThemeData(
-        backgroundColor: c.surface,
-        foregroundColor: c.onSurface,
-        titleTextStyle: text.titleLarge,
-        toolbarHeight: AppLayout.navigationHeight,
+        backgroundColor: dsColors.surface,
+        foregroundColor: dsColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: dsTypography.titleMd,
+        toolbarHeight: DsSizes.appBarHeight,
         elevation: 0,
         scrolledUnderElevation: 0,
-        shape: Border(bottom: BorderSide(color: c.outlineVariant, width: 0.5)),
-        systemOverlayStyle: systemUi(c),
+        shape: Border(
+          bottom: BorderSide(
+            color: dsColors.divider,
+            width: dsLayout.borderDefault,
+          ),
+        ),
+        systemOverlayStyle: systemUi(colorScheme),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: WidgetStateColor.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? c.surface.withValues(alpha: 0.55)
-              : c.surface,
+              ? dsColors.surfaceSubtle
+              : dsColors.surface,
         ),
         isDense: true,
         labelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => text.bodyLarge!.copyWith(
+          (states) => dsTypography.bodyMd.copyWith(
             color: states.contains(WidgetState.disabled)
-                ? c.onSurfaceVariant.withValues(alpha: 0.65)
-                : c.onSurfaceVariant,
+                ? dsColors.textDisabled
+                : dsColors.textSecondary,
           ),
         ),
-        border: input,
-        enabledBorder: input,
-        disabledBorder: input.copyWith(
+        hintStyle: dsTypography.bodyMd.copyWith(color: dsColors.textSecondary),
+        errorStyle: dsTypography.caption.copyWith(color: dsColors.error),
+        helperStyle: dsTypography.caption.copyWith(
+          color: dsColors.textSecondary,
+        ),
+        border: inputBorder,
+        enabledBorder: inputBorder,
+        disabledBorder: inputBorder.copyWith(borderSide: dividerSide),
+        focusedBorder: inputBorder.copyWith(
           borderSide: BorderSide(
-            color: c.outlineVariant.withValues(alpha: 0.7),
+            color: dsColors.focusRing,
+            width: dsLayout.borderDefault,
           ),
         ),
-        focusedBorder: input.copyWith(
-          borderSide: BorderSide(color: c.primary, width: 1.5),
+        errorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(
+            color: dsColors.error,
+            width: dsLayout.borderDefault,
+          ),
+        ),
+        focusedErrorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(
+            color: dsColors.error,
+            width: dsLayout.borderDefault,
+          ),
         ),
         contentPadding: AppLayout.fieldPadding,
       ),
-      elevatedButtonTheme: ElevatedButtonThemeData(style: action),
-      filledButtonTheme: FilledButtonThemeData(style: action),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: primaryAction),
+      filledButtonTheme: FilledButtonThemeData(style: primaryAction),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: c.onSurface,
-          backgroundColor: c.surfaceContainerLowest,
-          minimumSize: const Size(0, AppLayout.choiceHeight),
-          padding: const EdgeInsets.symmetric(horizontal: AppLayout.xs),
-          textStyle: text.labelMedium,
-          shape: shape,
-          side: border,
+          foregroundColor: dsColors.textPrimary,
+          backgroundColor: dsColors.surface,
+          disabledForegroundColor: dsColors.textDisabled,
+          minimumSize: Size(0, dsLayout.controlMd),
+          padding: EdgeInsets.symmetric(horizontal: dsLayout.insetLg),
+          textStyle: dsTypography.labelLg,
+          shape: controlShape,
+          side: borderSide,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: dsColors.primary,
+          disabledForegroundColor: dsColors.textDisabled,
+          shape: controlShape,
+          textStyle: dsTypography.labelLg,
         ),
       ),
       listTileTheme: ListTileThemeData(
-        titleTextStyle: text.titleMedium,
-        subtitleTextStyle: text.bodySmall,
+        titleTextStyle: dsTypography.titleSm,
+        subtitleTextStyle: dsTypography.caption,
+        iconColor: dsColors.textSecondary,
         contentPadding: const EdgeInsets.symmetric(horizontal: AppLayout.lg),
         horizontalTitleGap: AppLayout.md,
         minVerticalPadding: AppLayout.sm,
-        minTileHeight: kMinInteractiveDimension,
+        minTileHeight: dsLayout.touchTarget,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: c.inverseSurface,
-        contentTextStyle: text.bodyMedium?.copyWith(color: c.onInverseSurface),
+        backgroundColor: dsColors.surfaceInverse,
+        contentTextStyle: dsTypography.bodySm.copyWith(
+          color: dsColors.textInverse,
+        ),
+        actionTextColor: dsColors.primaryInverse,
+        shape: controlShape,
+        behavior: SnackBarBehavior.floating,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: dsColors.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        shape: containerShape,
+        titleTextStyle: dsTypography.titleLg,
+        contentTextStyle: dsTypography.bodySm,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dsColors.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: dsColors.scrim,
+        shape: RoundedRectangleBorder(borderRadius: dsLayout.sheetBorderRadius),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: c.primary,
-        foregroundColor: c.onPrimary,
-        shape: shape,
-        elevation: 1,
-        sizeConstraints: const BoxConstraints.tightFor(
-          width: kMinInteractiveDimension,
-          height: kMinInteractiveDimension,
+        backgroundColor: dsColors.primary,
+        foregroundColor: dsColors.onPrimary,
+        shape: controlShape,
+        elevation: 0,
+        sizeConstraints: BoxConstraints.tightFor(
+          width: dsLayout.touchTarget,
+          height: dsLayout.touchTarget,
         ),
       ),
       switchTheme: SwitchThemeData(
-        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.transparent;
+          if (states.contains(WidgetState.disabled)) return dsColors.divider;
+          return dsColors.borderStrong;
+        }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           final disabled = states.contains(WidgetState.disabled);
           if (selected) {
-            return disabled ? c.primary.withValues(alpha: 0.45) : c.primary;
+            return disabled ? dsColors.disabled : dsColors.primary;
           }
-          return disabled
-              ? c.outlineVariant.withValues(alpha: 0.55)
-              : c.outlineVariant;
+          return disabled ? dsColors.disabled : dsColors.surfaceSubtle;
         }),
         thumbColor: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
           final disabled = states.contains(WidgetState.disabled);
-          final base = brightness == Brightness.light
-              ? Colors.white
-              : c.onSurface;
-          return disabled ? base.withValues(alpha: 0.72) : base;
+          if (disabled) return dsColors.textDisabled;
+          return selected ? dsColors.onPrimary : dsColors.textSecondary;
         }),
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: AppLayout.navigationHeight,
-        backgroundColor: c.surface,
+        height: DsSizes.bottomNavHeight,
+        backgroundColor: dsColors.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         indicatorColor: Colors.transparent,
@@ -196,13 +258,14 @@ abstract final class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: tabColor(states),
-            size: AppLayout.navigationIcon,
+            size: DsSizes.bottomNavIcon,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => text.labelSmall!.copyWith(color: tabColor(states)),
+          (states) => dsTypography.labelSm.copyWith(color: tabColor(states)),
         ),
       ),
+      extensions: <ThemeExtension<dynamic>>[dsColors, dsTypography, dsLayout],
     );
   }
 
