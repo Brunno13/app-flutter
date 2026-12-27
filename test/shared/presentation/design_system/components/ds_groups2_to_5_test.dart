@@ -528,5 +528,160 @@ void main() {
         expect(signOutTapped, isTrue);
       },
     );
+
+    testWidgets(
+      'DsAvatar scales diameter, initials typography and status dot across xs..xxl',
+      (tester) async {
+        const specs = [
+          _AvatarSpec(
+            size: DsAvatarSize.xs,
+            diameter: DsSizes.avatarXs,
+            fontSize: 10.0,
+            letterSpacing: -0.1,
+            dotSize: 8.0,
+            dotBorder: 1.5,
+            dotOffset: 0.0,
+          ),
+          _AvatarSpec(
+            size: DsAvatarSize.sm,
+            diameter: DsSizes.avatarSm,
+            fontSize: 12.0,
+            letterSpacing: -0.12,
+            dotSize: 8.0,
+            dotBorder: 1.5,
+            dotOffset: 0.0,
+          ),
+          _AvatarSpec(
+            size: DsAvatarSize.md,
+            diameter: DsSizes.avatarMd,
+            fontSize: 14.0,
+            letterSpacing: -0.14,
+            dotSize: 10.0,
+            dotBorder: 2.0,
+            dotOffset: 0.0,
+          ),
+          _AvatarSpec(
+            size: DsAvatarSize.lg,
+            diameter: DsSizes.avatarLg,
+            fontSize: 16.0,
+            letterSpacing: -0.16,
+            dotSize: 10.0,
+            dotBorder: 2.0,
+            dotOffset: 0.0,
+          ),
+          _AvatarSpec(
+            size: DsAvatarSize.xl,
+            diameter: DsSizes.avatarXl,
+            fontSize: 20.0,
+            letterSpacing: -0.2,
+            dotSize: 14.0,
+            dotBorder: 2.5,
+            dotOffset: 2.0,
+          ),
+          _AvatarSpec(
+            size: DsAvatarSize.xxl,
+            diameter: DsSizes.avatarXxl,
+            fontSize: 30.0,
+            letterSpacing: -0.6,
+            dotSize: 18.0,
+            dotBorder: 3.0,
+            dotOffset: 4.0,
+          ),
+        ];
+
+        for (final spec in specs) {
+          await tester.pumpWidget(
+            _harness(
+              Center(
+                child: DsAvatar(
+                  semanticLabel: 'Alex Silva',
+                  initials: 'AS',
+                  size: spec.size,
+                  tone: DsAvatarTone.primary,
+                  status: DsAvatarStatus.online,
+                ),
+              ),
+            ),
+          );
+
+          final avatarRect = tester.getSize(find.byType(DsAvatar));
+          expect(avatarRect.width, spec.diameter, reason: '${spec.size}');
+          expect(avatarRect.height, spec.diameter, reason: '${spec.size}');
+
+          final text = tester.widget<Text>(find.text('AS'));
+          expect(text.style?.fontSize, spec.fontSize, reason: '${spec.size}');
+          expect(
+            text.style?.letterSpacing,
+            closeTo(spec.letterSpacing, 0.001),
+            reason: '${spec.size}',
+          );
+
+          final positioned = tester.widget<Positioned>(
+            find.descendant(
+              of: find.byType(DsAvatar),
+              matching: find.byType(Positioned),
+            ),
+          );
+          expect(positioned.right, spec.dotOffset, reason: '${spec.size}');
+          expect(positioned.bottom, spec.dotOffset, reason: '${spec.size}');
+
+          final dotFinder = find.descendant(
+            of: find.byType(Positioned),
+            matching: find.byType(Container),
+          );
+          final dotContainer = tester.widget<Container>(dotFinder);
+          final dotDecoration = dotContainer.decoration! as BoxDecoration;
+          final dotBorder = dotDecoration.border! as Border;
+          expect(dotBorder.top.width, spec.dotBorder, reason: '${spec.size}');
+          expect(
+            tester.getSize(dotFinder).width,
+            spec.dotSize,
+            reason: '${spec.size}',
+          );
+        }
+
+        // customDiameter preserves proportional initials while matching dot thresholds.
+        await tester.pumpWidget(
+          _harness(
+            const Center(
+              child: DsAvatar(
+                semanticLabel: 'Custom',
+                initials: 'CU',
+                customDiameter: 100,
+                status: DsAvatarStatus.busy,
+              ),
+            ),
+          ),
+        );
+        final customText = tester.widget<Text>(find.text('CU'));
+        expect(customText.style?.fontSize, closeTo(36, 0.001));
+        expect(tester.getSize(find.byType(DsAvatar)).width, 100);
+        final customDotFinder = find.descendant(
+          of: find.byType(Positioned),
+          matching: find.byType(Container),
+        );
+        expect(tester.getSize(customDotFinder).width, 18);
+      },
+    );
   });
+}
+
+class _AvatarSpec {
+  const _AvatarSpec({
+    required this.size,
+    required this.diameter,
+    required this.fontSize,
+    required this.letterSpacing,
+    required this.dotSize,
+    required this.dotBorder,
+    required this.dotOffset,
+  });
+
+  final DsAvatarSize size;
+  final double diameter;
+  final double fontSize;
+  final double letterSpacing;
+  final double dotSize;
+  final double dotBorder;
+  final double dotOffset;
 }

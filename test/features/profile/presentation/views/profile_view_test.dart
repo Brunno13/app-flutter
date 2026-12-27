@@ -1,4 +1,6 @@
+import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +34,21 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Offline Mode'), findsNothing);
-      expect(find.byType(DsAvatar), findsOneWidget);
+      final avatarFinder = find.byType(DsAvatar);
+      expect(avatarFinder, findsOneWidget);
+      expect(tester.widget<DsAvatar>(avatarFinder).size, DsAvatarSize.xxl);
+      expect(tester.getSize(avatarFinder), const Size(96, 96));
+
+      final themeCard = find.ancestor(
+        of: find.text('App Theme'),
+        matching: find.byType(DsCard),
+      );
+      final signOutButton = find.widgetWithText(DsButton, 'Sign Out');
+      expect(
+        tester.getTopLeft(signOutButton).dy -
+            tester.getBottomLeft(themeCard).dy,
+        closeTo(DsSpacing.s5 + DsSpacing.s2, 0.01),
+      );
 
       await tester.ensureVisible(find.text('Sign Out'));
       await tester.tap(find.text('Sign Out'));
@@ -145,6 +161,92 @@ void main() {
 
       expect(find.byType(DsSkeleton), findsWidgets);
       expect(find.byType(DsAvatar), findsNothing);
+      expect(find.bySemanticsLabel('Loading profile…'), findsOneWidget);
+
+      final skeletons = tester
+          .widgetList<DsSkeleton>(find.byType(DsSkeleton))
+          .toList();
+      final avatarSkeleton = skeletons.first;
+      expect(avatarSkeleton.variant, DsSkeletonVariant.rect);
+      expect(avatarSkeleton.width, DsSizes.avatarXxl);
+      expect(avatarSkeleton.height, DsSizes.avatarXxl);
+      expect(
+        skeletons.where((s) => s.variant == DsSkeletonVariant.row).length,
+        2,
+      );
+      expect(find.byType(DsDivider), findsOneWidget);
+      expect(
+        skeletons.where((s) => s.variant == DsSkeletonVariant.card).length,
+        1,
+      );
+      final buttonSkeleton = skeletons.last;
+      expect(buttonSkeleton.variant, DsSkeletonVariant.rect);
+      expect(buttonSkeleton.height, DsSizes.controlMd);
+    });
+  });
+
+  group('layout and theme', () {
+    testWidgets('fits compact screen, large text and dark theme', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 540));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 540),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: Scaffold(body: staticProfileView()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(DsAvatar), findsOneWidget);
+      expect(find.text('Test User'), findsOneWidget);
+      expect(find.text('Sign Out'), findsOneWidget);
+    });
+
+    testWidgets('loading skeleton fits compact screen and dark theme', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 540));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ProfileView(
+              profile: null,
+              avatarBytes: null,
+              avatarRevision: 0,
+              isLoading: true,
+              themeMode: ThemeMode.dark,
+              onThemeChanged: (_) {},
+              onSignOut: () {},
+              onEditProfile: () {},
+              onSecurity: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(DsSkeleton), findsWidgets);
+      expect(find.bySemanticsLabel('Loading profile…'), findsOneWidget);
     });
   });
 }

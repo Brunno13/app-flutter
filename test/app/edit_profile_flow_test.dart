@@ -172,6 +172,7 @@ void main() {
 
     // Signing out crosses the account boundary: the composition root
     // releases the shared view-model together with the display bridge.
+    await tester.ensureVisible(find.text('Sign Out'));
     await tester.tap(find.text('Sign Out'));
     await tester.pumpAndSettle();
     await tester.tap(

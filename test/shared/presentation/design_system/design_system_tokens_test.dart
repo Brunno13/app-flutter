@@ -210,6 +210,12 @@ void main() {
       expect(DsSizes.iconCompact, 18);
       expect(DsSizes.iconBoxSm, 36);
       expect(DsSizes.iconBoxHero, 64);
+      expect(DsSizes.avatarXs, 24);
+      expect(DsSizes.avatarSm, 32);
+      expect(DsSizes.avatarMd, 40);
+      expect(DsSizes.avatarLg, 48);
+      expect(DsSizes.avatarXl, 64);
+      expect(DsSizes.avatarXxl, 96);
       expect(DsBorderWidth.control, 1.25);
       expect(layout.dividerInsetLeading, 64);
       expect(DsTypography.monoFontFamily, 'JetBrains Mono');
