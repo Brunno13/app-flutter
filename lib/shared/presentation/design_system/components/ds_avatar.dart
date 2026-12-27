@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Size scale of [DsAvatar] (`xs: 24`, `sm: 32`, `md: 40`, `lg: 48`, `xl: 64`).
-enum DsAvatarSize { xs, sm, md, lg, xl }
+/// Size scale of [DsAvatar] (`xs: 24`, `sm: 32`, `md: 40`, `lg: 48`, `xl: 64`, `xxl: 96`).
+enum DsAvatarSize { xs, sm, md, lg, xl, xxl }
 
 /// Shape of [DsAvatar] (`circle` for people, `rounded` `8px` for entities).
 enum DsAvatarShape { circle, rounded }
@@ -65,12 +65,45 @@ class DsAvatar extends StatelessWidget {
   double get _diameter =>
       customDiameter ??
       switch (size) {
-        DsAvatarSize.xs => 24,
-        DsAvatarSize.sm => 32,
-        DsAvatarSize.md => 40,
-        DsAvatarSize.lg => 48,
-        DsAvatarSize.xl => 64,
+        DsAvatarSize.xs => DsSizes.avatarXs,
+        DsAvatarSize.sm => DsSizes.avatarSm,
+        DsAvatarSize.md => DsSizes.avatarMd,
+        DsAvatarSize.lg => DsSizes.avatarLg,
+        DsAvatarSize.xl => DsSizes.avatarXl,
+        DsAvatarSize.xxl => DsSizes.avatarXxl,
       };
+
+  double get _initialsFontSize => customDiameter != null
+      ? _diameter * 0.36
+      : switch (size) {
+          DsAvatarSize.xs => 10,
+          DsAvatarSize.sm => 12,
+          DsAvatarSize.md => 14,
+          DsAvatarSize.lg => 16,
+          DsAvatarSize.xl => 20,
+          DsAvatarSize.xxl => 30,
+        };
+
+  double get _initialsLetterSpacing {
+    if (customDiameter == null && size == DsAvatarSize.xxl) {
+      return -0.6;
+    }
+    return -0.01 * _initialsFontSize;
+  }
+
+  _AvatarStatusDotSpec get _statusDotSpec {
+    final diameter = _diameter;
+    if (diameter >= DsSizes.avatarXxl) {
+      return const _AvatarStatusDotSpec(size: 18, borderWidth: 3, offset: 4);
+    }
+    if (diameter >= DsSizes.avatarXl) {
+      return const _AvatarStatusDotSpec(size: 14, borderWidth: 2.5, offset: 2);
+    }
+    if (diameter >= DsSizes.avatarMd) {
+      return const _AvatarStatusDotSpec(size: 10, borderWidth: 2, offset: 0);
+    }
+    return const _AvatarStatusDotSpec(size: 8, borderWidth: 1.5, offset: 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +168,8 @@ class DsAvatar extends StatelessWidget {
           initials!.trim().toUpperCase(),
           style: typography.labelMd.copyWith(
             color: fg,
-            fontSize: diameter * 0.36,
+            fontSize: _initialsFontSize,
+            letterSpacing: _initialsLetterSpacing,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -186,7 +220,7 @@ class DsAvatar extends StatelessWidget {
       DsAvatarStatus.offline => colors.textDisabled,
     };
 
-    final double dotSize = diameter >= 48 ? 12 : 9;
+    final dotSpec = _statusDotSpec;
 
     return Semantics(
       label: semanticLabel,
@@ -201,15 +235,18 @@ class DsAvatar extends StatelessWidget {
                 children: [
                   frame,
                   Positioned(
-                    right: 0,
-                    bottom: 0,
+                    right: dotSpec.offset,
+                    bottom: dotSpec.offset,
                     child: Container(
-                      width: dotSize,
-                      height: dotSize,
+                      width: dotSpec.size,
+                      height: dotSpec.size,
                       decoration: BoxDecoration(
                         color: statusColor,
                         shape: BoxShape.circle,
-                        border: Border.all(color: colors.surface, width: 1.5),
+                        border: Border.all(
+                          color: colors.surface,
+                          width: dotSpec.borderWidth,
+                        ),
                       ),
                     ),
                   ),
@@ -218,4 +255,16 @@ class DsAvatar extends StatelessWidget {
             ),
     );
   }
+}
+
+class _AvatarStatusDotSpec {
+  const _AvatarStatusDotSpec({
+    required this.size,
+    required this.borderWidth,
+    required this.offset,
+  });
+
+  final double size;
+  final double borderWidth;
+  final double offset;
 }

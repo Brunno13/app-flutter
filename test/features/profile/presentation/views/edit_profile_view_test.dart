@@ -25,6 +25,23 @@ void main() {
     expect(field.controller?.text, 'Test User');
     expect(field.maxLength, ProfileRepository.maxNameLength);
     expect(find.byType(DsAvatar), findsOneWidget);
+    final avatar = tester.widget<DsAvatar>(find.byType(DsAvatar));
+    expect(avatar.size, DsAvatarSize.xxl);
+    expect(tester.getSize(find.byType(DsAvatar)), const Size(96, 96));
+    expect(
+      find.text('Saves when chosen · JPG or PNG up to 2 MB'),
+      findsOneWidget,
+    );
+    final photoCard = tester.widget<DsCard>(
+      find.ancestor(of: find.byType(DsAvatar), matching: find.byType(DsCard)),
+    );
+    expect(
+      photoCard.padding,
+      const EdgeInsets.symmetric(
+        vertical: DsSpacing.s5,
+        horizontal: DsSpacing.s4,
+      ),
+    );
     expect(find.text('TU'), findsOneWidget);
     expect(find.text('9/100'), findsNothing);
   });

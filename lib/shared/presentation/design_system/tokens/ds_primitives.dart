@@ -210,6 +210,13 @@ abstract final class DsSizes {
   static const double iconBoxSm = 36.0;
   static const double iconBoxHero = 64.0;
 
+  static const double avatarXs = 24.0;
+  static const double avatarSm = 32.0;
+  static const double avatarMd = 40.0;
+  static const double avatarLg = 48.0;
+  static const double avatarXl = 64.0;
+  static const double avatarXxl = 96.0;
+
   static const double touchTargetMin = 44.0;
   static const double touchTarget = 48.0;
 

@@ -139,11 +139,15 @@ class EditProfileView extends StatelessWidget {
               DsSectionHeader(title: l10n.editProfilePhotoSection),
               const SizedBox(height: DsSpacing.s3),
               DsCard(
+                padding: const EdgeInsets.symmetric(
+                  vertical: DsSpacing.s5,
+                  horizontal: DsSpacing.s4,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     DsAvatar(
-                      size: DsAvatarSize.xl,
+                      size: DsAvatarSize.xxl,
                       tone: DsAvatarTone.primary,
                       semanticLabel: l10n.profileAvatar,
                       imageBytes: avatarBytes,

@@ -64,39 +64,77 @@ class ProfileView extends StatelessWidget {
     final current = profile;
 
     if (isLoading && current == null) {
-      return AppContent(
-        centered: false,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: layout.gapSm),
-            Column(
-              children: [
-                DsSkeleton(
-                  variant: DsSkeletonVariant.rect,
-                  width: DsSizes.iconBoxHero,
-                  height: DsSizes.iconBoxHero,
-                  borderRadius: BorderRadius.circular(DsRadius.full),
+      return Semantics(
+        label: l10n.profileLoading,
+        child: AppContent(
+          centered: false,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(
+                  top: layout.gapSm,
+                  bottom: layout.gapXs,
                 ),
-                SizedBox(height: layout.gapMd),
-                const DsSkeleton(
-                  variant: DsSkeletonVariant.rect,
-                  width: 160,
-                  height: 20,
+                child: Column(
+                  children: [
+                    DsSkeleton(
+                      variant: DsSkeletonVariant.rect,
+                      width: DsSizes.avatarXxl,
+                      height: DsSizes.avatarXxl,
+                      borderRadius: BorderRadius.circular(DsRadius.full),
+                    ),
+                    SizedBox(height: layout.gapMd),
+                    const DsSkeleton(
+                      variant: DsSkeletonVariant.rect,
+                      width: 140,
+                      height: 20,
+                    ),
+                    SizedBox(height: layout.gapSm),
+                    const DsSkeleton(
+                      variant: DsSkeletonVariant.rect,
+                      width: 184,
+                      height: 14,
+                    ),
+                  ],
                 ),
-                SizedBox(height: layout.gapSm),
-                const DsSkeleton(
-                  variant: DsSkeletonVariant.rect,
-                  width: 210,
-                  height: 14,
+              ),
+              const SizedBox(height: DsSpacing.s5),
+              DsCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: layout.gapXs,
+                        horizontal: layout.insetLg,
+                      ),
+                      child: const DsSkeleton(variant: DsSkeletonVariant.row),
+                    ),
+                    DsDivider(
+                      variant: DsDividerVariant.inset,
+                      insetIndent: layout.dividerInsetLeading,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: layout.gapXs,
+                        horizontal: layout.insetLg,
+                      ),
+                      child: const DsSkeleton(variant: DsSkeletonVariant.row),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: DsSpacing.s5),
-            const DsSkeleton(variant: DsSkeletonVariant.card),
-            const SizedBox(height: DsSpacing.s5),
-            const DsSkeleton(variant: DsSkeletonVariant.card),
-          ],
+              ),
+              const SizedBox(height: DsSpacing.s5),
+              const DsSkeleton(variant: DsSkeletonVariant.card),
+              const SizedBox(height: DsSpacing.s5 + DsSpacing.s2),
+              DsSkeleton(
+                variant: DsSkeletonVariant.rect,
+                height: layout.controlMd,
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -112,30 +150,34 @@ class ProfileView extends StatelessWidget {
       builder: (context, metrics) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: layout.gapSm),
-          Column(
-            children: [
-              DsAvatar(
-                semanticLabel: l10n.profileAvatar,
-                size: DsAvatarSize.xl,
-                tone: DsAvatarTone.primary,
-                initials: DsAvatar.initialsFrom(current?.name),
-                imageBytes: avatarBytes,
-                imageRevision: avatarRevision,
-              ),
-              SizedBox(height: layout.gapMd),
-              Text(
-                current?.name ?? '',
-                textAlign: TextAlign.center,
-                style: typography.titleLg.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: DsSpacing.half),
-              Text(
-                current?.email ?? '',
-                textAlign: TextAlign.center,
-                style: typography.bodySm.copyWith(color: colors.textSecondary),
-              ),
-            ],
+          Padding(
+            padding: EdgeInsets.only(top: layout.gapSm, bottom: layout.gapXs),
+            child: Column(
+              children: [
+                DsAvatar(
+                  semanticLabel: l10n.profileAvatar,
+                  size: DsAvatarSize.xxl,
+                  tone: DsAvatarTone.primary,
+                  initials: DsAvatar.initialsFrom(current?.name),
+                  imageBytes: avatarBytes,
+                  imageRevision: avatarRevision,
+                ),
+                SizedBox(height: layout.gapMd),
+                Text(
+                  current?.name ?? '',
+                  textAlign: TextAlign.center,
+                  style: typography.titleLg.copyWith(color: colors.textPrimary),
+                ),
+                const SizedBox(height: DsSpacing.half),
+                Text(
+                  current?.email ?? '',
+                  textAlign: TextAlign.center,
+                  style: typography.bodySm.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: DsSpacing.s5),
           DsCard(
@@ -190,7 +232,7 @@ class ProfileView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: DsSpacing.s5),
+          const SizedBox(height: DsSpacing.s5 + DsSpacing.s2),
           DsButton(
             label: l10n.profileSignOut,
             variant: DsButtonVariant.destructive,
