@@ -198,6 +198,44 @@ void main() {
   });
 
   group('DS-2 Group 4 — Feedback', () {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('default toast reuses the Alert info icon in ${mode.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _harness(
+            Builder(
+              builder: (context) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const DsAlert(message: 'Information'),
+                  DsButton(
+                    label: 'Show toast',
+                    onPressed: () => showDsSnackBar(
+                      context,
+                      message: 'Link copied to clipboard',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            mode: mode,
+          ),
+        );
+        await tester.tap(find.text('Show toast'));
+        await tester.pumpAndSettle();
+
+        final iconFinder = find.descendant(
+          of: find.byType(DsSnackbarContent),
+          matching: find.byIcon(Icons.info_outline),
+        );
+        expect(iconFinder, findsOneWidget);
+        final colors = tester.element(iconFinder).dsColors;
+        expect(tester.widget<Icon>(iconFinder).color, colors.primaryInverse);
+        expect(find.text('Link copied to clipboard'), findsOneWidget);
+      });
+    }
+
     testWidgets(
       'DsAlert, DsSnackbar, DsLoadingIndicator, DsProgressIndicator, DsSkeleton, DsEmptyState and DsErrorState',
       (tester) async {
