@@ -115,7 +115,7 @@ void main() {
     // The display-name bridge announced the write to the home screen.
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Renamed User!'), findsOneWidget);
+    expect(find.text('Hello, Renamed User'), findsOneWidget);
 
     // Signing out cancels the session expiry timer before the test ends.
     await session.signOut();

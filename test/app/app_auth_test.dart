@@ -160,7 +160,7 @@ void main() {
 
     // Authenticated: home greets the person and the shell offers the tabs.
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
 
     // The Profile tab shows the session identity and the sign-out action.
     await openProfile(tester);

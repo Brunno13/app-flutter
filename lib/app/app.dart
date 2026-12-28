@@ -7,9 +7,11 @@ import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +35,13 @@ class App extends StatefulWidget {
     this.createAuthViewModel,
     this.createProfileViewModel,
     this.createSecurityViewModel,
+    this.createMenuViewModel,
+    this.createHomeViewModel,
+    this.installedVersion,
+    this.homeWidgetRegistry,
+    this.onOpenFeature,
+    this.onOpenHomeWidget,
+    this.onOpenStore,
     this.biometricGate,
     this.accountDisplayName,
     super.key,
@@ -61,6 +70,29 @@ class App extends StatefulWidget {
   /// in isolated containers that never configure biometric unlock.
   final SecurityViewModel Function()? createSecurityViewModel;
 
+  /// Optional factory of the session-scoped Menu ViewModel (`M2`).
+  final MenuViewModel Function()? createMenuViewModel;
+
+  /// Optional factory of the session-scoped Home ViewModel (`H1`).
+  final HomeViewModel Function(VoidCallback onCatalogInvalidated)?
+  createHomeViewModel;
+
+  /// Installed semantic app version (`MAJOR.MINOR.PATCH`) used for
+  /// `minAppVersion` enforcement on Menu and Home items.
+  final AppVersion? installedVersion;
+
+  /// Optional widget body renderer registry for Home (`H1`).
+  final HomeWidgetRendererRegistry? homeWidgetRegistry;
+
+  /// Optional handler invoked when tapping an available Menu item.
+  final Future<void> Function(MenuItem item)? onOpenFeature;
+
+  /// Optional handler invoked when tapping an available Home widget action.
+  final Future<void> Function(HomeWidget widget)? onOpenHomeWidget;
+
+  /// Optional callback invoked when the user accepts an app update dialog.
+  final VoidCallback? onOpenStore;
+
   /// Cold-start biometric gate; `null` while the feature is not
   /// configured. While locked it replaces the router content with the
   /// lock screen, blocking every private route.
@@ -88,15 +120,54 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 
   String? _boundUserId;
+  String? _boundSessionId;
+  bool _wasInBackground = false;
+  bool _refreshCatalogOnResume = false;
 
   /// Profile view-model shared by the profile and edit profile screens of
-  /// the current account. Created lazily on first access so a session
-  /// that never opens either screen resolves nothing, and released at
-  /// account boundaries together with the display-name bridge.
+  /// the current session. Home also reads the confirmed avatar from it.
   ProfileViewModel? _profileViewModel;
+  ProfileViewModel? _homeProfileModel;
+  MenuViewModel? _menuViewModel;
+  HomeViewModel? _homeViewModel;
 
   ProfileViewModel _sharedProfileViewModel() =>
       _profileViewModel ??= widget.createProfileViewModel!();
+
+  ProfileViewModel _profileForHome() {
+    final profile = _sharedProfileViewModel();
+    if (!identical(_homeProfileModel, profile)) {
+      _homeProfileModel = profile;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            identical(_profileViewModel, profile) &&
+            profile.profile == null) {
+          unawaited(profile.load());
+        }
+      });
+    }
+    return profile;
+  }
+
+  MenuViewModel _sharedMenuViewModel() =>
+      _menuViewModel ??= widget.createMenuViewModel!();
+
+  HomeViewModel _sharedHomeViewModel() =>
+      _homeViewModel ??= widget.createHomeViewModel!(_onHomeCatalogInvalidated);
+
+  void _onHomeCatalogInvalidated() {
+    final menuModel = _menuViewModel;
+    if (menuModel != null) {
+      unawaited(menuModel.invalidateAndReload());
+    }
+  }
+
+  void _onMenuCatalogInvalidated() {
+    final homeModel = _homeViewModel;
+    if (homeModel != null) {
+      unawaited(homeModel.invalidateAndReload());
+    }
+  }
 
   void _syncAccount() {
     final session = widget.session?.session;
@@ -106,15 +177,56 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (session == null) widget.biometricGate?.release();
     // Seed the display-name bridge at account boundaries only: a same-user
     // renewal must not overwrite a profile-confirmed name.
-    if (session?.user.id != _boundUserId) {
+    if (session?.user.id != _boundUserId ||
+        session?.sessionId != _boundSessionId) {
+      _refreshCatalogOnResume = false;
       _boundUserId = session?.user.id;
+      _boundSessionId = session?.sessionId;
       _accountDisplayName.syncFrom(session?.user.name);
-      // The profile view-model belongs to one account: release it at every
-      // boundary so the next account starts without stale data and late
+      // Session-scoped view-models belong to one account: release them at
+      // every boundary so the next account starts without stale data and late
       // responses of in-flight operations are discarded.
       _profileViewModel?.dispose();
       _profileViewModel = null;
+      _homeProfileModel = null;
+      _menuViewModel?.reset();
+      _menuViewModel?.dispose();
+      _menuViewModel = null;
+      _homeViewModel?.reset();
+      _homeViewModel?.dispose();
+      _homeViewModel = null;
     }
+    _refreshCatalogIfReady();
+  }
+
+  void _refreshCatalogIfReady() {
+    if (!_refreshCatalogOnResume) return;
+    final session = widget.session;
+    if (session == null ||
+        !session.isAuthenticated ||
+        widget.biometricGate?.isLocked == true) {
+      _refreshCatalogOnResume = false;
+      return;
+    }
+    if (session.isRenewing) return;
+
+    _refreshCatalogOnResume = false;
+    final home = _homeViewModel;
+    final menu = _menuViewModel;
+    if (home != null) unawaited(home.load(forceRefresh: true));
+    if (menu != null) unawaited(menu.load(forceRefresh: true));
+  }
+
+  void _openMenuTab() {
+    final router = _router;
+    if (router == null) return;
+    router.go(MenuRoute.path);
+  }
+
+  void _openProfileTab() {
+    final router = _router;
+    if (router == null) return;
+    router.go(ProfileRoute.path);
   }
 
   void _openEditProfile() {
@@ -169,7 +281,16 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.session?.revalidate();
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _wasInBackground = true;
+      _refreshCatalogOnResume = false;
+    } else if (state == AppLifecycleState.resumed) {
+      if (_wasInBackground) _refreshCatalogOnResume = true;
+      _wasInBackground = false;
+      // The session listener refreshes the catalog once the session is usable.
+      widget.session?.revalidate();
+    }
   }
 
   GoRouter? _router;
@@ -228,6 +349,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     widget.session?.removeListener(_syncAccount);
     WidgetsBinding.instance.removeObserver(this);
     _profileViewModel?.dispose();
+    _menuViewModel?.dispose();
+    _homeViewModel?.dispose();
     _router?.dispose();
     super.dispose();
   }
@@ -238,10 +361,62 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       homeBuilder: (_) => _withUser(
         (user) => ListenableBuilder(
           listenable: _accountDisplayName,
-          builder: (_, _) =>
-              HomeView(userName: _accountDisplayName.name ?? user.name),
+          builder: (_, _) {
+            final name = _accountDisplayName.name ?? user.name;
+            if (widget.createHomeViewModel == null) {
+              return HomeView(
+                userName: name,
+                installedVersion: widget.installedVersion,
+                onOpenProfile: _openProfileTab,
+                onExploreMenu: _openMenuTab,
+                onOpenStore: widget.onOpenStore,
+              );
+            }
+            return Observer(
+              builder: (_) {
+                final profile = _profileForHome();
+                return HomePage(
+                  userName: name,
+                  viewModel: _sharedHomeViewModel(),
+                  avatarBytes: profile.avatarBytes,
+                  avatarRevision: profile.avatarRevision,
+                  installedVersion: widget.installedVersion,
+                  rendererRegistry: widget.homeWidgetRegistry,
+                  onOpenWidget: widget.onOpenHomeWidget,
+                  onCatalogInvalidated: _onHomeCatalogInvalidated,
+                  onOpenProfile: _openProfileTab,
+                  onExploreMenu: _openMenuTab,
+                  onOpenStore: widget.onOpenStore,
+                );
+              },
+            );
+          },
         ),
       ),
+      menuBuilder: (_) => _withUser((_) {
+        if (widget.createMenuViewModel == null) {
+          return MenuView(
+            catalog: null,
+            filteredGroups: const [],
+            isLoading: false,
+            failure: null,
+            searchQuery: '',
+            installedVersion: widget.installedVersion,
+            onSearchChanged: (_) {},
+            onClearSearch: () {},
+            onRetry: () {},
+            onRefresh: () async {},
+            onOpenStore: widget.onOpenStore,
+          );
+        }
+        return MenuPage(
+          viewModel: _sharedMenuViewModel(),
+          installedVersion: widget.installedVersion,
+          onOpenFeature: widget.onOpenFeature,
+          onOpenStore: widget.onOpenStore,
+          onCatalogInvalidated: _onMenuCatalogInvalidated,
+        );
+      }),
       profileBuilder: (_) => _withUser(
         (_) => Observer(
           builder: (_) => ProfilePage(

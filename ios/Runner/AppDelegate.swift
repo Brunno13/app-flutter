@@ -18,33 +18,37 @@ import UIKit
         binaryMessenger: registrar.messenger()
       )
       channel.setMethodCallHandler { call, result in
-        guard call.method == "getDeviceInfo" else {
-          result(FlutterMethodNotImplemented)
-          return
-        }
-        let device = UIDevice.current
-        #if targetEnvironment(simulator)
-        let isSimulator = true
-        let simulatorName = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]
-        let deviceName: String? = (simulatorName?.isEmpty == false) ? simulatorName : device.name
-        #else
-        let isSimulator = false
-        let deviceName: String? = device.name
-        #endif
-        var systemInfo = utsname()
-        uname(&systemInfo)
-        let model = withUnsafePointer(to: &systemInfo.machine) {
-          $0.withMemoryRebound(to: CChar.self, capacity: 1) {
-            String(validatingUTF8: $0)
+        switch call.method {
+        case "getAppVersion":
+          let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+          result(version)
+        case "getDeviceInfo":
+          let device = UIDevice.current
+          #if targetEnvironment(simulator)
+          let isSimulator = true
+          let simulatorName = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]
+          let deviceName: String? = (simulatorName?.isEmpty == false) ? simulatorName : device.name
+          #else
+          let isSimulator = false
+          let deviceName: String? = device.name
+          #endif
+          var systemInfo = utsname()
+          uname(&systemInfo)
+          let model = withUnsafePointer(to: &systemInfo.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) {
+              String(validatingUTF8: $0)
+            }
           }
+          result([
+            "platform": device.systemName,
+            "osVersion": device.systemVersion,
+            "deviceName": deviceName as Any,
+            "model": model as Any,
+            "isSimulator": isSimulator,
+          ])
+        default:
+          result(FlutterMethodNotImplemented)
         }
-        result([
-          "platform": device.systemName,
-          "osVersion": device.systemVersion,
-          "deviceName": deviceName as Any,
-          "model": model as Any,
-          "isSimulator": isSimulator,
-        ])
       }
     }
   }

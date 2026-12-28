@@ -1,3 +1,5 @@
+import 'package:app_flutter/shared/data/network/feature_read_backoff.dart';
+
 import 'dart:io';
 
 import 'package:app_flutter/app/account/account_display_name.dart';
@@ -9,6 +11,12 @@ import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
 import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
+import 'package:app_flutter/features/home/data/repositories/home_call_credentials.dart';
+import 'package:app_flutter/features/home/data/repositories/quarkus_home_repository.dart';
+import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/menu/data/repositories/menu_call_credentials.dart';
+import 'package:app_flutter/features/menu/data/repositories/quarkus_menu_repository.dart';
+import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/note/data/objectbox/objectbox_notes_repository.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/features/profile/data/images/avatar_png_converter.dart';
@@ -174,6 +182,8 @@ Future<void> configureDependencies(
             baseUrl: endpoint,
           );
 
+    final featureReadBackoff = FeatureReadBackoff();
+
     // Profile image services: the platform picker lives in presentation
     // and the converter in Data; both are injected into the factory-scoped
     // profile view-model.
@@ -248,6 +258,7 @@ Future<void> configureDependencies(
         ),
         profileCache: cache,
         clearPreferences: () {
+          featureReadBackoff.reset();
           Object? failure;
           StackTrace? stackTrace;
           try {
@@ -264,6 +275,22 @@ Future<void> configureDependencies(
           }
           try {
             biometricPreferences?.clear();
+          } on Object catch (error, trace) {
+            failure ??= error;
+            stackTrace ??= trace;
+          }
+          try {
+            if (container.isRegistered<MenuRepository>()) {
+              container<MenuRepository>().clearCache();
+            }
+          } on Object catch (error, trace) {
+            failure ??= error;
+            stackTrace ??= trace;
+          }
+          try {
+            if (container.isRegistered<HomeRepository>()) {
+              container<HomeRepository>().clearCache();
+            }
           } on Object catch (error, trace) {
             failure ??= error;
             stackTrace ??= trace;
@@ -293,6 +320,34 @@ Future<void> configureDependencies(
           concrete,
           _ProfileSessionBridge(concrete),
           cache: profileCache,
+        );
+      }
+      throw StateError('Auth adapter is not the Quarkus implementation.');
+    });
+
+    // Dynamic Menu (M2) and Home Widgets (H1) adapters backed by API
+    // Quarkus v1.8.0 (AQK-28). In-memory caches are cleared on every
+    // session boundary through clearPreferences above.
+    container.registerLazySingleton<MenuRepository>(() {
+      final auth = container<AuthRepository>();
+      if (auth case final QuarkusAuthRepository concrete) {
+        return QuarkusMenuRepository(
+          container<HttpTransport>(),
+          concrete,
+          _MenuSessionBridge(concrete),
+          backoff: featureReadBackoff,
+        );
+      }
+      throw StateError('Auth adapter is not the Quarkus implementation.');
+    });
+    container.registerLazySingleton<HomeRepository>(() {
+      final auth = container<AuthRepository>();
+      if (auth case final QuarkusAuthRepository concrete) {
+        return QuarkusHomeRepository(
+          container<HttpTransport>(),
+          concrete,
+          _HomeSessionBridge(concrete),
+          backoff: featureReadBackoff,
         );
       }
       throw StateError('Auth adapter is not the Quarkus implementation.');
@@ -350,6 +405,30 @@ class _ProfileSessionBridge implements ProfileCallCredentials {
 
 class _SecuritySessionBridge implements SecurityCallCredentials {
   const _SecuritySessionBridge(this._auth);
+
+  final QuarkusAuthRepository _auth;
+
+  @override
+  String? get accessToken => _auth.sameApiAccessToken;
+
+  @override
+  String? get userId => _auth.sameApiUserId;
+}
+
+class _MenuSessionBridge implements MenuCallCredentials {
+  const _MenuSessionBridge(this._auth);
+
+  final QuarkusAuthRepository _auth;
+
+  @override
+  String? get accessToken => _auth.sameApiAccessToken;
+
+  @override
+  String? get userId => _auth.sameApiUserId;
+}
+
+class _HomeSessionBridge implements HomeCallCredentials {
+  const _HomeSessionBridge(this._auth);
 
   final QuarkusAuthRepository _auth;
 

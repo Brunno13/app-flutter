@@ -11,19 +11,32 @@ class DsBadge extends StatelessWidget {
     this.tone = DsBadgeTone.neutral,
     this.showDot = false,
     super.key,
-  }) : _isCounter = false,
+  }) : _isPill = false,
+       _isCounter = false,
        _isDot = false,
        count = null;
 
+  const DsBadge.pill({
+    required this.label,
+    this.tone = DsBadgeTone.neutral,
+    super.key,
+  }) : _isPill = true,
+       _isCounter = false,
+       _isDot = false,
+       showDot = false,
+       count = null;
+
   const DsBadge.counter({required int this.count, super.key})
-    : label = '',
+    : _isPill = false,
+      label = '',
       tone = DsBadgeTone.error,
       showDot = false,
       _isCounter = true,
       _isDot = false;
 
   const DsBadge.dot({this.tone = DsBadgeTone.error, super.key})
-    : label = '',
+    : _isPill = false,
+      label = '',
       showDot = false,
       _isCounter = false,
       _isDot = true,
@@ -32,6 +45,7 @@ class DsBadge extends StatelessWidget {
   final String label;
   final DsBadgeTone tone;
   final bool showDot;
+  final bool _isPill;
   final bool _isCounter;
   final bool _isDot;
   final int? count;
@@ -106,13 +120,18 @@ class DsBadge extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(
+      constraints: _isPill
+          ? const BoxConstraints(minWidth: 22, minHeight: 22)
+          : null,
+      padding: EdgeInsets.symmetric(
         horizontal: DsSpacing.s2,
-        vertical: DsSpacing.half,
+        vertical: _isPill ? 0 : DsSpacing.half,
       ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(DsRadius.xs),
+        borderRadius: BorderRadius.circular(
+          _isPill ? DsRadius.full : DsRadius.xs,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

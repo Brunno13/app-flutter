@@ -6,6 +6,10 @@
   "@navHome": {
     "description": "Destino da barra inferior para a tela inicial."
   },
+  "navMenu": "Menu",
+  "@navMenu": {
+    "description": "Destino da barra inferior para a tela dinâmica de funcionalidades."
+  },
   "navProfile": "Perfil",
   "@navProfile": {
     "description": "Destino da barra inferior para a tela de perfil."
@@ -23,7 +27,7 @@
     "description": "Ação na página de local desconhecido que retorna à rota inicial."
   },
 
-  "homeGreeting": "Boas-vindas, {name}!",
+  "homeGreeting": "Olá, {name}",
   "@homeGreeting": {
     "description": "Saudação na tela inicial. O nome é conteúdo do usuário e nunca é traduzido.",
     "placeholders": {
@@ -803,5 +807,159 @@
   "resetPasswordBackToLogin": "Voltar para entrar",
   "@resetPasswordBackToLogin": {
     "description": "Ação secundária na tela de redefinição de senha que retorna para entrar."
+  },
+  "homeOpenProfile": "Abrir Perfil",
+  "@homeOpenProfile": {
+    "description": "Rótulo de acessibilidade para o botão de avatar compacto na tela inicial que abre o Perfil."
+  },
+  "homeSummarySection": "Resumo",
+  "@homeSummarySection": {
+    "description": "Cabeçalho de seção acima dos cards de resumo na tela inicial."
+  },
+  "homeLoading": "Carregando início",
+  "@homeLoading": {
+    "description": "Rótulo de acessibilidade anunciando o carregamento da tela inicial."
+  },
+  "homeLoadErrorTitle": "Não foi possível carregar",
+  "@homeLoadErrorTitle": {
+    "description": "Título do estado de erro global quando o feed da tela inicial falha."
+  },
+  "homeLoadErrorDescription": "Verifique sua conexão com a internet e tente novamente.",
+  "@homeLoadErrorDescription": {
+    "description": "Descrição do estado de erro global quando o feed da tela inicial falha."
+  },
+  "homeEmptyTitle": "Nenhum resumo ativo ainda",
+  "@homeEmptyTitle": {
+    "description": "Título do estado vazio exibido quando não há widgets ativos na tela inicial."
+  },
+  "homeEmptyDescription": "Conforme você utilizar as funcionalidades no Menu, os resumos aparecerão aqui.",
+  "@homeEmptyDescription": {
+    "description": "Descrição do estado vazio exibido quando não há widgets ativos na tela inicial."
+  },
+  "homeExploreMenu": "Explorar Menu",
+  "@homeExploreMenu": {
+    "description": "Ação principal no estado vazio da tela inicial que abre a aba Menu."
+  },
+  "homeWidgetErrorMessage": "Não foi possível atualizar este resumo.",
+  "@homeWidgetErrorMessage": {
+    "description": "Mensagem de erro inline dentro de um card de widget indisponível na tela inicial."
+  },
+  "homeWidgetRetry": "Tentar",
+  "@homeWidgetRetry": {
+    "description": "Botão de nova tentativa inline dentro de um card de widget indisponível."
+  },
+  "homeWidgetNoData": "Nenhum resumo disponível ainda.",
+  "@homeWidgetNoData": {
+    "description": "Texto de reserva dentro de um widget ativo cujo summary veio nulo."
+  },
+  "homeWidgetSummaryFallback": "Nenhuma prévia disponível para este resumo.",
+  "@homeWidgetSummaryFallback": {
+    "description": "Fallback seguro para widget cujo featureId ou schemaVersion ainda não possui renderer registrado."
+  },
+  "menuTitle": "Menu",
+  "@menuTitle": {
+    "description": "Título principal da tela dinâmica de funcionalidades."
+  },
+  "menuSubtitle": "Acesse todas as funcionalidades disponíveis",
+  "@menuSubtitle": {
+    "description": "Subtítulo explicativo na tela dinâmica de funcionalidades."
+  },
+  "menuSearchPlaceholder": "Buscar funcionalidade...",
+  "@menuSearchPlaceholder": {
+    "description": "Texto de dica do campo de busca local na tela de Menu."
+  },
+  "menuLoading": "Carregando funcionalidades",
+  "@menuLoading": {
+    "description": "Rótulo de acessibilidade anunciando o carregamento do catálogo do Menu."
+  },
+  "menuLoadErrorTitle": "Não foi possível carregar o menu",
+  "@menuLoadErrorTitle": {
+    "description": "Título do estado de erro quando GET /app/menu falha."
+  },
+  "menuLoadErrorDescription": "Verifique sua conexão com a internet e tente novamente.",
+  "@menuLoadErrorDescription": {
+    "description": "Descrição do estado de erro quando GET /app/menu falha."
+  },
+  "menuEmptyTitle": "Nenhuma funcionalidade disponível",
+  "@menuEmptyTitle": {
+    "description": "Título exibido quando o catálogo do Menu não retorna grupos."
+  },
+  "menuEmptyDescription": "Não há funcionalidades habilitadas para sua conta no momento.",
+  "@menuEmptyDescription": {
+    "description": "Descrição exibida quando o catálogo do Menu não retorna grupos."
+  },
+  "menuSearchEmptyTitle": "Nenhuma funcionalidade encontrada",
+  "@menuSearchEmptyTitle": {
+    "description": "Título exibido quando a busca local do Menu não retorna resultados."
+  },
+  "menuSearchEmptyDescription": "Não encontramos resultados para \"{query}\". Tente outro termo.",
+  "@menuSearchEmptyDescription": {
+    "description": "Descrição exibida quando a busca local do Menu não retorna resultados.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "menuClearSearch": "Limpar busca",
+  "@menuClearSearch": {
+    "description": "Rótulo do botão que limpa o filtro de busca local na tela de Menu."
+  },
+  "menuUpdateBadge": "Atualizar",
+  "@menuUpdateBadge": {
+    "description": "Badge neutro discreto exibido em itens do Menu que exigem versão mais recente do app."
+  },
+  "featureUpdateRequiredTitle": "Atualização necessária",
+  "@featureUpdateRequiredTitle": {
+    "description": "Título do diálogo exibido quando minAppVersion é maior que a versão instalada."
+  },
+  "featureUpdateRequiredMessage": "Esta funcionalidade requer uma versão mais recente do aplicativo. Atualize para continuar.",
+  "@featureUpdateRequiredMessage": {
+    "description": "Mensagem do diálogo exibido quando minAppVersion é maior que a versão instalada."
+  },
+  "featureUpdateNotNow": "Agora não",
+  "@featureUpdateNotNow": {
+    "description": "Botão secundário de cancelar no diálogo de atualização necessária."
+  },
+  "featureUpdateAction": "Atualizar",
+  "@featureUpdateAction": {
+    "description": "Botão principal no diálogo de atualização necessária que abre a loja."
+  },
+  "featureAccessDeniedTitle": "Acesso não permitido",
+  "@featureAccessDeniedTitle": {
+    "description": "Título do diálogo para erros transitórios 403 FEATURE_ACCESS_DENIED."
+  },
+  "featureAccessDeniedMessage": "Você não tem mais permissão para acessar esta funcionalidade.",
+  "@featureAccessDeniedMessage": {
+    "description": "Mensagem do diálogo para erros transitórios 403 FEATURE_ACCESS_DENIED."
+  },
+  "featureDisabledTitle": "Funcionalidade indisponível",
+  "@featureDisabledTitle": {
+    "description": "Título do diálogo para erros transitórios 403 FEATURE_DISABLED."
+  },
+  "featureDisabledMessage": "Esta funcionalidade não está disponível no momento.",
+  "@featureDisabledMessage": {
+    "description": "Mensagem do diálogo para erros transitórios 403 FEATURE_DISABLED."
+  },
+  "featureModuleUnavailable": "Esta funcionalidade ainda não está disponível no app.",
+  "@featureModuleUnavailable": {
+    "description": "Notice when the catalog entry has no app module yet."
+  },
+  "featureDialogAcknowledge": "Entendi",
+  "@featureDialogAcknowledge": {
+    "description": "Ação única em largura total para fechar diálogos informativos."
+  },
+  "featureRateLimited": "Muitas solicitações. Aguarde um instante e tente novamente.",
+  "@featureRateLimited": {
+    "description": "Mensagem exibida quando 429 RATE_LIMIT_EXCEEDED não inclui Retry-After válido."
+  },
+  "featureRateLimitedSeconds": "{seconds, plural, one{Muitas solicitações. Tente novamente em 1 segundo.} other{Muitas solicitações. Tente novamente em {seconds} segundos.}}",
+  "@featureRateLimitedSeconds": {
+    "description": "Mensagem exibida quando 429 RATE_LIMIT_EXCEEDED informa Retry-After em segundos.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -115,15 +115,15 @@ void main() {
 
       // The session seeds the bridge with the account user name.
       expect(bridge.name, 'Test User');
-      expect(find.text('Welcome, Test User!'), findsOneWidget);
+      expect(find.text('Hello, Test User'), findsOneWidget);
 
       await confirmName(tester, 'Confirmed Name');
 
       // The home screen shows the confirmed name, not the session one.
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome, Confirmed Name!'), findsOneWidget);
-      expect(find.text('Welcome, Test User!'), findsNothing);
+      expect(find.text('Hello, Confirmed Name'), findsOneWidget);
+      expect(find.text('Hello, Test User'), findsNothing);
 
       // Signing out clears the session and cancels the expiry timer.
       await session.controller.signOut();
@@ -166,7 +166,7 @@ void main() {
       expect(bridge.name, 'Confirmed Name');
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome, Confirmed Name!'), findsOneWidget);
+      expect(find.text('Hello, Confirmed Name'), findsOneWidget);
 
       await session.controller.signOut();
       await tester.pumpAndSettle();

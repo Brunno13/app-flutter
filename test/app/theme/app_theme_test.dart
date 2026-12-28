@@ -48,8 +48,9 @@ void main() {
       await tester.pumpAndSettle();
       final bar = find.byType(DsBottomNavigation);
       expect(tester.getSize(bar).height, greaterThanOrEqualTo(60));
-      expect(tester.getCenter(find.text('Home')).dx, 97.5);
-      expect(tester.getCenter(find.text('Profile')).dx, 292.5);
+      expect(tester.getCenter(find.text('Home')).dx, 65.0);
+      expect(tester.getCenter(find.text('Menu')).dx, 195.0);
+      expect(tester.getCenter(find.text('Profile')).dx, 325.0);
       expect(
         tester.getBottomLeft(find.text('Profile')).dy,
         lessThanOrEqualTo(828),
@@ -61,7 +62,7 @@ void main() {
       }
 
       await tap('Profile');
-      expect(tester.widget<DsBottomNavigation>(bar).selectedIndex, 1);
+      expect(tester.widget<DsBottomNavigation>(bar).selectedIndex, 2);
       expect(brightness(ProfileView), Brightness.light);
       expect(
         tester.getBottomLeft(find.text('Sign Out')).dy,

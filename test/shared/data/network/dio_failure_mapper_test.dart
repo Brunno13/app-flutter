@@ -221,4 +221,71 @@ void main() {
     expect(oversized.errorCode, isNull);
     expect(oversized.isSessionRevoked, isFalse);
   });
+
+  test('extracts typed codes on 403 and 429 with Retry-After', () {
+    final disabled = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/app/home/tasks'),
+          statusCode: 403,
+          data: '{"code":"FEATURE_DISABLED","detail":"internal"}',
+        ),
+      ),
+    ) as HttpFailure;
+    expect(disabled.isFeatureDisabled, isTrue);
+    expect(disabled.isFeatureAccessDenied, isFalse);
+    expect(
+      disabled.toString(),
+      'HttpFailure(statusCode: 403, errorCode: FEATURE_DISABLED)',
+    );
+
+    final denied = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/app/home/tasks'),
+          statusCode: 403,
+          data: {'code': 'FEATURE_ACCESS_DENIED'},
+        ),
+      ),
+    ) as HttpFailure;
+    expect(denied.isFeatureAccessDenied, isTrue);
+    expect(denied.isFeatureDisabled, isFalse);
+    expect(
+      denied.toString(),
+      'HttpFailure(statusCode: 403, errorCode: FEATURE_ACCESS_DENIED)',
+    );
+
+    final limited = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/app/menu'),
+          statusCode: 429,
+          headers: Headers.fromMap({
+            'retry-after': ['55'],
+          }),
+          data: '{"code":"RATE_LIMIT_EXCEEDED","detail":"Too many requests"}',
+        ),
+      ),
+    ) as HttpFailure;
+    expect(limited.isRateLimitExceeded, isTrue);
+    expect(limited.retryAfter, const Duration(seconds: 55));
+    expect(limited.toString(), contains('RATE_LIMIT_EXCEEDED'));
+    expect(limited.toString(), isNot(contains('Too many requests')));
+
+    // Non 401/403/429 responses skip code extraction.
+    final notFound = mapDioFailure(
+      dioError(
+        DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/app/home/tasks'),
+          statusCode: 404,
+          data: '{"code":"NOT_FOUND"}',
+        ),
+      ),
+    ) as HttpFailure;
+    expect(notFound.errorCode, isNull);
+  });
 }

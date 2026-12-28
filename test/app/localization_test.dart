@@ -259,7 +259,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Boas-vindas, Test User!'), findsOneWidget);
+    expect(find.text('Olá, Test User'), findsOneWidget);
 
     await tester.pumpWidget(
       localizedApp(
@@ -268,7 +268,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
   });
 
   testWidgets('profile renders in pt-PT including disabled options', (
@@ -389,7 +389,7 @@ void main() {
       final bar = tester.widget<DsBottomNavigation>(
         find.byType(DsBottomNavigation),
       );
-      expect(bar.selectedIndex, 1);
+      expect(bar.selectedIndex, 2);
       expect(find.text('Tema do app'), findsOneWidget);
       expect(find.text('Escuro'), findsOneWidget);
       expect(find.text('Sair'), findsOneWidget);

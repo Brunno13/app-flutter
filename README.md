@@ -10,12 +10,22 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home-light.png" width="135" alt="Home screen (Light)" /><br /><sub>Home (Light)</sub></td>
-    <td align="center"><img src="docs/screenshots/profile-light.jpg" width="135" alt="Profile screen (Light)" /><br /><sub>Profile (Light)</sub></td>
-    <td align="center"><img src="docs/screenshots/security-light.jpg" width="135" alt="Security &amp; Sessions screen (Light)" /><br /><sub>Security (Light)</sub></td>
-    <td align="center"><img src="docs/screenshots/home-dark.png" width="135" alt="Home screen (Dark)" /><br /><sub>Home (Dark)</sub></td>
-    <td align="center"><img src="docs/screenshots/edit-profile-dark.jpg" width="135" alt="Edit Profile screen (Dark)" /><br /><sub>Edit Profile (Dark)</sub></td>
-    <td align="center"><img src="docs/screenshots/security-dark.jpg" width="135" alt="Security &amp; Sessions screen (Dark)" /><br /><sub>Security (Dark)</sub></td>
+    <td align="center">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" width="180" alt="Home with summary cards in dark mode" /></a><br />
+      <sub>Home (Dark)</sub>
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/menu-light.png"><img src="docs/screenshots/menu-light.png" width="180" alt="Menu with grouped features and an update badge in light mode" /></a><br />
+      <sub>Menu (Light)</sub>
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/profile-dark.png"><img src="docs/screenshots/profile-dark.png" width="180" alt="Profile with avatar and theme preferences in dark mode" /></a><br />
+      <sub>Profile (Dark)</sub>
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/security-light.png"><img src="docs/screenshots/security-light.png" width="180" alt="Security and Sessions with password, biometrics, and active sessions in light mode" /></a><br />
+      <sub>Security &amp; Sessions (Light)</sub>
+    </td>
   </tr>
 </table>
 
@@ -125,7 +135,7 @@ The table intentionally separates the **current implementation** from selected f
 
 ## 🏗️ Project Architecture
 
-The application uses **one Dart entrypoint** and a composition root. The Home feature is intentionally UI-only; the note feature implements the full Domain/Data/Presentation stack as the offline vertical slice.
+The application uses **one Dart entrypoint** and a composition root. Home and Menu read authenticated, session-scoped summaries and catalog entries from the configured API. The note feature implements the offline vertical slice.
 
 ```text
 lib/
@@ -390,7 +400,7 @@ Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appeara
 - Consume the centralized Design System via [`lib/shared/presentation/design_system/design_system.dart`](lib/shared/presentation/design_system/design_system.dart) (`context.dsColors`, `context.dsTypography`, `context.dsLayout`) and reuse its components (`DsButton`, `DsTextInput`, `DsPasswordInput`, `DsCard`, `DsListItem`, `DsAvatar`, `DsAlert`, `DsSnackbar`, `DsDialog`, `DsBottomSheet`, `DsTabs`, `DsAppBar`, `DsBottomNavigation`, `DsIconBox`, `DsSectionHeader`, `DsLink`, among others).
 - [AppTheme](lib/app/theme/app_theme.dart) composes `ThemeData.light` and `ThemeData.dark` from those typed tokens using the bundled `Inter` font (`assets/fonts/`). Forks can rebrand accents from a single swap point by passing a custom `DsBrandPalette` to `AppTheme.buildLight` and `AppTheme.buildDark`.
 - Use [AppLayout](lib/shared/presentation/app_layout.dart) and `AppContent` for safe areas, scrolling and width limits. Keep text scaling enabled, respect OS Reduce Motion (`DsMotion.resolve`), and verify narrow screens in both Light and Dark themes.
-- The shell owns the bottom divider and two equal destinations via `DsBottomNavigation`, keeping `44pt+` touch targets and platform-appropriate bottom safe-area padding.
+- The shell owns the bottom divider and three persistent destinations (Home, Menu, Profile) via `DsBottomNavigation`, keeping `44pt+` touch targets and platform-appropriate bottom safe-area padding.
 
 For future features, MobX stays in Presentation, Domain remains framework-independent, and shared data should generally be exposed via repositories rather than global feature ViewModels.
 

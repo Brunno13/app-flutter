@@ -32,10 +32,12 @@ NetworkFailure mapDioFailure(DioException error) {
     case DioExceptionType.badResponse:
       final statusCode = error.response?.statusCode;
       if (statusCode == null) return const UnknownFailure();
+      final shouldExtractCode =
+          statusCode == 401 || statusCode == 403 || statusCode == 429;
       return HttpFailure(
         statusCode,
         retryAfter: parseRetryAfter(error.response?.headers['retry-after']),
-        errorCode: statusCode == 401 ? _extractErrorCode(error.response) : null,
+        errorCode: shouldExtractCode ? _extractErrorCode(error.response) : null,
       );
     case DioExceptionType.unknown:
       // The native adapter wraps TLS negotiation failures as unknown.

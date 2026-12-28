@@ -81,31 +81,95 @@ class AppContent extends StatelessWidget {
     required this.builder,
     this.centered = true,
     this.narrow = false,
+    this.useScreenMargin = false,
+    this.headerBuilder,
+    this.onRefresh,
     super.key,
   });
   final Widget Function(BuildContext, ContentMetrics) builder;
   final bool centered;
   final bool narrow;
+  final bool useScreenMargin;
+
+  /// A header kept above the scrollable body and its refresh indicator.
+  final Widget Function(BuildContext context)? headerBuilder;
+  final RefreshCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     child: LayoutBuilder(
       builder: (context, constraints) {
         final metrics = ContentMetrics(constraints.biggest);
-        return Align(
-          alignment: centered ? Alignment.center : Alignment.topCenter,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: narrow ? metrics.columnGutter : metrics.gutter,
-              vertical: metrics.gap,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: narrow ? AppLayout.columnWidth : AppLayout.formWidth,
-              ),
-              child: builder(context, metrics),
-            ),
+        final header = headerBuilder;
+        final refresh = onRefresh;
+        final horizontalPadding = useScreenMargin
+            ? context.dsLayout.screenMargin
+            : (narrow ? metrics.columnGutter : metrics.gutter);
+        final columnConstraints = BoxConstraints(
+          maxWidth: narrow ? AppLayout.columnWidth : AppLayout.formWidth,
+        );
+        final content = ConstrainedBox(
+          constraints: columnConstraints,
+          child: builder(context, metrics),
+        );
+        final scrollView = SingleChildScrollView(
+          physics: refresh == null
+              ? null
+              : const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            header == null ? metrics.gap : 0,
+            horizontalPadding,
+            metrics.gap,
           ),
+          child: header == null && refresh == null
+              ? content
+              : Align(alignment: Alignment.topCenter, child: content),
+        );
+
+        final body = refresh == null
+            ? scrollView
+            : RefreshIndicator(
+                onRefresh: refresh,
+                child: SizedBox.expand(child: scrollView),
+              );
+        if (header == null) {
+          return refresh != null
+              ? body
+              : Align(
+                  alignment: centered ? Alignment.center : Alignment.topCenter,
+                  child: body,
+                );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Keep some space for the list with the keyboard or large text.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight * .75,
+              ),
+              child: SingleChildScrollView(
+                primary: false,
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  metrics.gap,
+                  horizontalPadding,
+                  0,
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: columnConstraints,
+                    child: header(context),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: body),
+          ],
         );
       },
     ),

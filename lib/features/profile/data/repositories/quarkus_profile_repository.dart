@@ -152,6 +152,7 @@ class QuarkusProfileRepository implements ProfileRepository {
       response = _asFailureResponse(failure);
     }
     if (response.statusCode != 401) return response;
+    if (!_ownsGeneration(generation)) throw const UnauthorizedFailure();
 
     auth.AuthSession? renewed;
     try {

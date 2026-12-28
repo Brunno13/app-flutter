@@ -1,5 +1,6 @@
 package com.brunno.app
 
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -38,30 +39,46 @@ class MainActivity : FlutterFragmentActivity() {
             messenger,
             "app_flutter/device_info",
         ).setMethodCallHandler { call, result ->
-            if (call.method != "getDeviceInfo") {
-                result.notImplemented()
-                return@setMethodCallHandler
-            }
-            val deviceName = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-                    Settings.Global.getString(
-                        context.contentResolver,
-                        Settings.Global.DEVICE_NAME,
-                    )
-                } else {
-                    null
+            when (call.method) {
+                "getAppVersion" -> {
+                    val versionName = runCatching {
+                        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            context.packageManager.getPackageInfo(
+                                context.packageName,
+                                PackageManager.PackageInfoFlags.of(0),
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            context.packageManager.getPackageInfo(context.packageName, 0)
+                        }
+                        packageInfo.versionName
+                    }.getOrNull()
+                    result.success(versionName)
                 }
-            }.getOrNull()
-            result.success(
-                mapOf(
-                    "platform" to "Android",
-                    "osVersion" to (Build.VERSION.RELEASE ?: ""),
-                    "deviceName" to deviceName,
-                    "manufacturer" to Build.MANUFACTURER,
-                    "model" to Build.MODEL,
-                    "isSimulator" to isAndroidEmulator(),
-                ),
-            )
+                "getDeviceInfo" -> {
+                    val deviceName = runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                            Settings.Global.getString(
+                                context.contentResolver,
+                                Settings.Global.DEVICE_NAME,
+                            )
+                        } else {
+                            null
+                        }
+                    }.getOrNull()
+                    result.success(
+                        mapOf(
+                            "platform" to "Android",
+                            "osVersion" to (Build.VERSION.RELEASE ?: ""),
+                            "deviceName" to deviceName,
+                            "manufacturer" to Build.MANUFACTURER,
+                            "model" to Build.MODEL,
+                            "isSimulator" to isAndroidEmulator(),
+                        ),
+                    )
+                }
+                else -> result.notImplemented()
+            }
         }
     }
 

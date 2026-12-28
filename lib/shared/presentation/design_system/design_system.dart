@@ -18,6 +18,8 @@ export 'components/ds_dialog.dart';
 export 'components/ds_divider.dart';
 export 'components/ds_empty_state.dart';
 export 'components/ds_error_state.dart';
+export 'components/ds_feature_icon.dart';
+export 'components/ds_feature_widget_card.dart';
 export 'components/ds_icon_box.dart';
 export 'components/ds_icon_button.dart';
 export 'components/ds_link.dart';

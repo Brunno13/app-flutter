@@ -22,6 +22,7 @@ void main() {
   }) async {
     final router = createAppRouter(
       homeBuilder: (_) => const HomeView(userName: 'Test User'),
+      menuBuilder: (_) => const Text('Menu route'),
       profileBuilder: (_) => staticProfileView(),
       editProfileBuilder: (_) => staticEditProfileView(),
       securityBuilder: (_) => staticSecurityView(),
@@ -55,7 +56,7 @@ void main() {
     await pumpRouter(tester);
 
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
   });
 
   testWidgets('the home route keeps its public path and name', (tester) async {
@@ -153,7 +154,7 @@ void main() {
     await tester.tap(find.text('Go home'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
   });
 
   testWidgets('the sign-in route keeps its public path and name', (
@@ -189,10 +190,10 @@ void main() {
           .selectedIndex,
       0,
     );
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
     expect(find.text('Test User'), findsNothing);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Menu'));
     await tester.pumpAndSettle();
 
     expect(
@@ -201,9 +202,21 @@ void main() {
           .selectedIndex,
       1,
     );
+    expect(find.text('Menu route'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsNothing);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<DsBottomNavigation>(find.byType(DsBottomNavigation))
+          .selectedIndex,
+      2,
+    );
     expect(find.text('Test User'), findsOneWidget);
     expect(find.text('tester@example.org'), findsOneWidget);
-    expect(find.text('Welcome, Test User!'), findsNothing);
+    expect(find.text('Hello, Test User'), findsNothing);
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
@@ -214,7 +227,7 @@ void main() {
           .selectedIndex,
       0,
     );
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
     expect(find.text('Test User'), findsNothing);
   });
 
@@ -229,7 +242,7 @@ void main() {
       tester
           .widget<DsBottomNavigation>(find.byType(DsBottomNavigation))
           .selectedIndex,
-      1,
+      2,
     );
   });
 
@@ -244,7 +257,7 @@ void main() {
     await pumpAuthRouter(tester, isAuthenticated: () => true);
 
     expect(find.byType(HomeView), findsOneWidget);
-    expect(find.text('Welcome, Test User!'), findsOneWidget);
+    expect(find.text('Hello, Test User'), findsOneWidget);
     expect(find.text('Sign in route'), findsNothing);
   });
 

@@ -13,6 +13,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
+  String get navMenu => 'Menu';
+
+  @override
   String get navProfile => 'Profile';
 
   @override
@@ -26,7 +29,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeGreeting(String name) {
-    return 'Welcome, $name!';
+    return 'Hello, $name';
   }
 
   @override
@@ -677,4 +680,131 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetPasswordBackToLogin => 'Back to Login';
+
+  @override
+  String get homeOpenProfile => 'Open Profile';
+
+  @override
+  String get homeSummarySection => 'Summary';
+
+  @override
+  String get homeLoading => 'Loading home…';
+
+  @override
+  String get homeLoadErrorTitle => 'Could not load';
+
+  @override
+  String get homeLoadErrorDescription =>
+      'Check your internet connection and try again.';
+
+  @override
+  String get homeEmptyTitle => 'No active summaries yet';
+
+  @override
+  String get homeEmptyDescription =>
+      'As you use features in the Menu, summaries will appear here.';
+
+  @override
+  String get homeExploreMenu => 'Explore Menu';
+
+  @override
+  String get homeWidgetErrorMessage => 'Could not refresh this summary.';
+
+  @override
+  String get homeWidgetRetry => 'Retry';
+
+  @override
+  String get homeWidgetNoData => 'No summary data available yet.';
+
+  @override
+  String get homeWidgetSummaryFallback =>
+      'No preview is available for this summary.';
+
+  @override
+  String get menuTitle => 'Menu';
+
+  @override
+  String get menuSubtitle => 'Access all available features';
+
+  @override
+  String get menuSearchPlaceholder => 'Search feature...';
+
+  @override
+  String get menuLoading => 'Loading features…';
+
+  @override
+  String get menuLoadErrorTitle => 'Could not load menu';
+
+  @override
+  String get menuLoadErrorDescription =>
+      'Check your internet connection and try again.';
+
+  @override
+  String get menuEmptyTitle => 'No features available';
+
+  @override
+  String get menuEmptyDescription =>
+      'There are no features enabled for your account right now.';
+
+  @override
+  String get menuSearchEmptyTitle => 'No feature found';
+
+  @override
+  String menuSearchEmptyDescription(String query) {
+    return 'We found no results for \"$query\". Try another term.';
+  }
+
+  @override
+  String get menuClearSearch => 'Clear search';
+
+  @override
+  String get menuUpdateBadge => 'Update';
+
+  @override
+  String get featureUpdateRequiredTitle => 'Update required';
+
+  @override
+  String get featureUpdateRequiredMessage =>
+      'This feature requires a newer version of the app. Update to continue.';
+
+  @override
+  String get featureUpdateNotNow => 'Not now';
+
+  @override
+  String get featureUpdateAction => 'Update';
+
+  @override
+  String get featureAccessDeniedTitle => 'Access not allowed';
+
+  @override
+  String get featureAccessDeniedMessage =>
+      'You no longer have permission to access this feature.';
+
+  @override
+  String get featureDisabledTitle => 'Feature unavailable';
+
+  @override
+  String get featureDisabledMessage => 'This feature is currently unavailable.';
+
+  @override
+  String get featureModuleUnavailable =>
+      'This feature is not available in the app yet.';
+
+  @override
+  String get featureDialogAcknowledge => 'Got it';
+
+  @override
+  String get featureRateLimited =>
+      'Too many requests. Wait a moment and try again.';
+
+  @override
+  String featureRateLimitedSeconds(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Too many requests. Try again in $seconds seconds.',
+      one: 'Too many requests. Try again in 1 second.',
+    );
+    return '$_temp0';
+  }
 }

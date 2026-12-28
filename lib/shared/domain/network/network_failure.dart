@@ -42,6 +42,18 @@ final class HttpFailure extends NetworkFailure {
   /// when the session bound to an access JWT is no longer active.
   static const String sessionRevokedCode = 'SESSION_REVOKED';
 
+  /// Standard error code returned by API Quarkus `v1.8.0` when a feature or
+  /// its parent group is disabled or missing.
+  static const String featureDisabledCode = 'FEATURE_DISABLED';
+
+  /// Standard error code returned by API Quarkus `v1.8.0` when the user lacks
+  /// permission to access a restricted feature.
+  static const String featureAccessDeniedCode = 'FEATURE_ACCESS_DENIED';
+
+  /// Standard error code returned by API Quarkus `v1.8.0` when the global
+  /// rate limit is exceeded.
+  static const String rateLimitExceededCode = 'RATE_LIMIT_EXCEEDED';
+
   /// Status code reported by the server.
   final int statusCode;
 
@@ -58,6 +70,21 @@ final class HttpFailure extends NetworkFailure {
   bool get isSessionRevoked =>
       statusCode == 401 && errorCode == sessionRevokedCode;
 
+  /// True when the server reported that the feature or its parent group is
+  /// disabled (`403` + `code: "FEATURE_DISABLED"`).
+  bool get isFeatureDisabled =>
+      statusCode == 403 && errorCode == featureDisabledCode;
+
+  /// True when the server reported that the user does not have access to the
+  /// feature (`403` + `code: "FEATURE_ACCESS_DENIED"`).
+  bool get isFeatureAccessDenied =>
+      statusCode == 403 && errorCode == featureAccessDeniedCode;
+
+  /// True when the server reported that the global rate limit was exceeded
+  /// (`429` + `code: "RATE_LIMIT_EXCEEDED"`).
+  bool get isRateLimitExceeded =>
+      statusCode == 429 && errorCode == rateLimitExceededCode;
+
   bool get isClientError => statusCode >= 400 && statusCode < 500;
 
   bool get isServerError => statusCode >= 500;
@@ -67,6 +94,12 @@ final class HttpFailure extends NetworkFailure {
     final parts = <String>['statusCode: $statusCode'];
     if (isSessionRevoked) {
       parts.add('errorCode: $sessionRevokedCode');
+    } else if (isFeatureDisabled) {
+      parts.add('errorCode: $featureDisabledCode');
+    } else if (isFeatureAccessDenied) {
+      parts.add('errorCode: $featureAccessDeniedCode');
+    } else if (isRateLimitExceeded) {
+      parts.add('errorCode: $rateLimitExceededCode');
     }
     if (retryAfter != null) {
       parts.add('retryAfter: $retryAfter');
