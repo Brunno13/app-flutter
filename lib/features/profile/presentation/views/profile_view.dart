@@ -66,8 +66,7 @@ class ProfileView extends StatelessWidget {
     if (isLoading && current == null) {
       return Semantics(
         label: l10n.profileLoading,
-        child: AppContent(
-          centered: false,
+        child: AppContent.account(
           builder: (context, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -139,15 +138,8 @@ class ProfileView extends StatelessWidget {
       );
     }
 
-    final chevron = Icon(
-      Icons.chevron_right_rounded,
-      size: DsSizes.iconSm,
-      color: colors.textSecondary,
-    );
-
-    return AppContent(
-      centered: false,
-      builder: (context, metrics) => Column(
+    return AppContent.account(
+      builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -185,20 +177,18 @@ class ProfileView extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DsListItem(
+                DsListItem.navigation(
                   leading: const DsIconBox(icon: Icons.edit_outlined),
                   title: l10n.profileEditProfileData,
-                  trailing: chevron,
                   onTap: onEditProfile,
                 ),
                 DsDivider(
                   variant: DsDividerVariant.inset,
                   insetIndent: layout.dividerInsetLeading,
                 ),
-                DsListItem(
+                DsListItem.navigation(
                   leading: const DsIconBox(icon: Icons.shield_outlined),
                   title: l10n.profileSecuritySessions,
-                  trailing: chevron,
                   onTap: onSecurity,
                 ),
               ],

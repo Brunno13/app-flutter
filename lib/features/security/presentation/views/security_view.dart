@@ -139,11 +139,9 @@ class SecurityView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.dsColors;
-    final typography = context.dsTypography;
     final layout = context.dsLayout;
     final l10n = AppLocalizations.of(context)!;
     final guidance = _availabilityGuidance(l10n, availability);
-    final disabledHint = !canToggle && guidance.isNotEmpty ? guidance : null;
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
     final hasOtherSessions = sessions.any((session) => !session.current);
     final passwordSectionEnabled = hasAccountActions && !isChangingPassword;
@@ -156,10 +154,8 @@ class SecurityView extends StatelessWidget {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: DsAppBar(title: l10n.securityTitle),
-      body: AppContent(
-        narrow: true,
-        centered: false,
-        builder: (context, metrics) {
+      body: AppContent.account(
+        builder: (context, _) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -176,47 +172,20 @@ class SecurityView extends StatelessWidget {
               DsSectionHeader(title: l10n.securityBiometricAuthentication),
               const SizedBox(height: DsSpacing.s3),
               DsCard(
-                child: Row(
-                  children: [
-                    DsIconBox(icon: Icons.lock_outline, muted: !canToggle),
-                    const SizedBox(width: DsSpacing.s3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.securityBiometricUnlock,
-                            style: typography.titleSm.copyWith(
-                              color: canToggle
-                                  ? colors.textPrimary
-                                  : colors.textDisabled,
-                            ),
-                          ),
-                          const SizedBox(height: DsSpacing.half),
-                          Text(
-                            biometricSubtitle,
-                            style: typography.caption.copyWith(
-                              color: canToggle
-                                  ? colors.textSecondary
-                                  : colors.textDisabled,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: DsSpacing.s3),
-                    Semantics(
-                      enabled: canToggle,
-                      hint: disabledHint,
-                      child: DsSwitchToggle(
-                        value: switchIsOn,
-                        semanticLabel: l10n.securityBiometricUnlock,
-                        onChanged: canToggle
-                            ? (enabled) => onToggle(enabled)
-                            : null,
-                      ),
-                    ),
-                  ],
+                padding: EdgeInsets.zero,
+                child: DsSwitch(
+                  value: switchIsOn,
+                  label: l10n.securityBiometricUnlock,
+                  description: biometricSubtitle,
+                  leading: DsIconBox(
+                    icon: Icons.lock_outline,
+                    muted: !canToggle,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: layout.insetLg,
+                    vertical: DsSpacing.s1 + DsSpacing.half,
+                  ),
+                  onChanged: canToggle ? onToggle : null,
                 ),
               ),
               if (feedback != null) ...[
@@ -549,7 +518,7 @@ class _SessionRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: DsSpacing.s4,
-        vertical: DsSpacing.s3,
+        vertical: DsSpacing.s3 + DsSpacing.half,
       ),
       child: Row(
         children: [

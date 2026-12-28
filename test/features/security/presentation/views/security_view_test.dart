@@ -14,10 +14,20 @@ import '../../../../helpers/static_security_view.dart';
 
 void main() {
   testWidgets('renders every section in English', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(localizedApp(home: staticSecurityView()));
     await tester.pumpAndSettle();
 
     expect(find.text('Security & Sessions'), findsOneWidget);
+    final passwordCard = find.byType(DsCard).first;
+    expect(tester.getTopLeft(passwordCard).dx, 16);
+    expect(tester.getTopRight(passwordCard).dx, 374);
+    expect(
+      tester.getTopLeft(find.byType(DsSectionHeader).first).dy -
+          tester.getBottomLeft(find.byType(DsAppBar)).dy,
+      20,
+    );
     expect(find.text('Change Password'), findsOneWidget);
     expect(find.text('Current Password'), findsOneWidget);
     expect(find.text('New Password'), findsOneWidget);
@@ -117,9 +127,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(entry.value), findsOneWidget, reason: entry.key.name);
-      final control = tester.widget<DsSwitchToggle>(
-        find.byType(DsSwitchToggle),
-      );
+      final control = tester.widget<DsSwitch>(find.byType(DsSwitch));
       expect(control.onChanged, isNull, reason: entry.key.name);
       expect(control.value, isFalse, reason: entry.key.name);
     }
@@ -145,8 +153,10 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('the switch forwards the toggle action', (tester) async {
-    var toggles = <bool>[];
+  testWidgets('the biometric row exposes one accessible toggle', (
+    tester,
+  ) async {
+    final toggles = <bool>[];
     await tester.pumpWidget(
       localizedApp(
         home: staticSecurityView(onToggle: (enabled) => toggles.add(enabled)),
@@ -154,10 +164,50 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DsSwitchToggle));
-    await tester.pumpAndSettle();
+    final toggle = find.bySemanticsLabel('Biometric Unlock');
+    expect(toggle, findsOneWidget);
+    expect(
+      tester.getSemantics(toggle),
+      matchesSemantics(
+        label: 'Biometric Unlock',
+        hint: 'Require fingerprint, face or other biometrics when opening the app',
+        hasEnabledState: true,
+        isEnabled: true,
+        hasToggledState: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+      ),
+    );
 
-    expect(toggles, [true]);
+    await tester.tap(find.text('Biometric Unlock'));
+    final row = tester.getRect(find.byType(DsSwitch));
+    await tester.tapAt(Offset(row.right - 40, row.center.dy));
+    await tester.pumpAndSettle();
+    expect(toggles, [true, true]);
+
+    await tester.pumpWidget(
+      localizedApp(
+        home: staticSecurityView(
+          canToggle: false,
+          availability: BiometricAvailability.notEnrolled,
+          onToggle: toggles.add,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Biometric Unlock'));
+    await tester.pumpAndSettle();
+    expect(toggles, [true, true]);
+    expect(
+      tester.getSemantics(toggle),
+      matchesSemantics(
+        label: 'Biometric Unlock',
+        hint: 'Set up a biometric on this device to enable unlock.',
+        hasEnabledState: true,
+        hasToggledState: true,
+      ),
+    );
   });
 
   testWidgets('fits compact screen, large text and dark theme', (tester) async {
@@ -233,7 +283,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DsSwitchToggle));
+      await tester.tap(find.byType(DsSwitch));
       await tester.pumpAndSettle();
 
       expect(auth.reasons, [

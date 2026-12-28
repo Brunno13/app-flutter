@@ -186,6 +186,33 @@ void main() {
   });
 
   group('layout and theme', () {
+    testWidgets('uses a 16dp screen margin and the shared navigation rows', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        localizedApp(home: Scaffold(body: staticProfileView())),
+      );
+
+      final card = find.byType(DsCard).first;
+      expect(tester.getTopLeft(card).dx, 16);
+      expect(tester.getTopRight(card).dx, 374);
+      expect(tester.getTopLeft(find.byType(DsAvatar)).dy, 28);
+      final row = find.widgetWithText(DsListItem, 'Edit Profile Data');
+      expect(
+        tester
+            .getSize(
+              find.descendant(
+                of: row,
+                matching: find.byIcon(Icons.chevron_right_rounded),
+              ),
+            )
+            .width,
+        DsSizes.iconXs,
+      );
+    });
+
     testWidgets('fits compact screen, large text and dark theme', (
       tester,
     ) async {
