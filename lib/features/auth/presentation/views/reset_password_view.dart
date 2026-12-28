@@ -61,7 +61,8 @@ class _ResetPasswordViewState extends State<ResetPasswordView> {
           children: [
             const AuthBackHeader(),
             Expanded(
-              child: AppContent(
+              child: AppContent.auth(
+                bottomPadding: DsSpacing.s10,
                 builder: (context, metrics) => Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

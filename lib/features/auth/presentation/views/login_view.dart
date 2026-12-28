@@ -87,7 +87,7 @@ class LoginView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.surface,
-      body: AppContent(
+      body: AppContent.auth(
         builder: (context, metrics) => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

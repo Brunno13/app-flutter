@@ -90,10 +90,8 @@ class EditProfileView extends StatelessWidget {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: DsAppBar(title: l10n.editProfileTitle),
-      body: AppContent(
-        narrow: true,
-        centered: false,
-        builder: (context, metrics) {
+      body: AppContent.account(
+        builder: (context, _) {
           if (current == null) {
             if (failure != null) {
               return Column(

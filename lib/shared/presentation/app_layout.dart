@@ -85,7 +85,35 @@ class AppContent extends StatelessWidget {
     this.headerBuilder,
     this.onRefresh,
     super.key,
-  });
+  }) : _horizontalPadding = null,
+       _topPadding = null,
+       _bottomPadding = null;
+
+  const AppContent.account({required this.builder, super.key})
+    : centered = false,
+      narrow = false,
+      useScreenMargin = true,
+      headerBuilder = null,
+      onRefresh = null,
+      _horizontalPadding = null,
+      _topPadding = DsSpacing.s5,
+      _bottomPadding = DsSpacing.s6;
+
+  const AppContent.auth({
+    required this.builder,
+    this._bottomPadding = DsSpacing.s8,
+    super.key,
+  }) : centered = true,
+       narrow = false,
+       useScreenMargin = false,
+       headerBuilder = null,
+       onRefresh = null,
+       _horizontalPadding = DsSpacing.s6,
+       _topPadding = 0;
+
+  final double? _horizontalPadding;
+  final double? _topPadding;
+  final double? _bottomPadding;
   final Widget Function(BuildContext, ContentMetrics) builder;
   final bool centered;
   final bool narrow;
@@ -102,9 +130,11 @@ class AppContent extends StatelessWidget {
         final metrics = ContentMetrics(constraints.biggest);
         final header = headerBuilder;
         final refresh = onRefresh;
-        final horizontalPadding = useScreenMargin
-            ? context.dsLayout.screenMargin
-            : (narrow ? metrics.columnGutter : metrics.gutter);
+        final horizontalPadding =
+            _horizontalPadding ??
+            (useScreenMargin
+                ? context.dsLayout.screenMargin
+                : (narrow ? metrics.columnGutter : metrics.gutter));
         final columnConstraints = BoxConstraints(
           maxWidth: narrow ? AppLayout.columnWidth : AppLayout.formWidth,
         );
@@ -118,9 +148,9 @@ class AppContent extends StatelessWidget {
               : const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
-            header == null ? metrics.gap : 0,
+            header == null ? (_topPadding ?? metrics.gap) : 0,
             horizontalPadding,
-            metrics.gap,
+            _bottomPadding ?? metrics.gap,
           ),
           child: header == null && refresh == null
               ? content

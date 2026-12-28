@@ -121,7 +121,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
           children: [
             const AuthBackHeader(),
             Expanded(
-              child: AppContent(
+              child: AppContent.auth(
                 builder: (context, metrics) => Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

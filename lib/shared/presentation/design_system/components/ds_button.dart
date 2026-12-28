@@ -125,7 +125,10 @@ class DsButton extends StatelessWidget {
       shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
       surfaceTintColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
       padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
-        EdgeInsets.symmetric(horizontal: horizontalPadding),
+        EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: layout.insetSm,
+        ),
       ),
       minimumSize: WidgetStatePropertyAll<Size>(
         Size(fullWidth ? double.infinity : 0, minHeight),
@@ -161,12 +164,7 @@ class DsButton extends StatelessWidget {
         Flexible(
           child: Opacity(
             opacity: isLoading ? 0.85 : 1.0,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
+            child: Text(label, textAlign: TextAlign.center),
           ),
         ),
         if (!isLoading && trailingIcon != null) ...[

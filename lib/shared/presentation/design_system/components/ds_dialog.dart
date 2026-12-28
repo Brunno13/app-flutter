@@ -106,26 +106,34 @@ class DsDialog extends StatelessWidget {
               ),
               SizedBox(height: layout.gapXl),
               if (secondaryLabel != null)
-                Row(
-                  children: [
-                    Expanded(
-                      child: DsButton(
-                        label: secondaryLabel!,
-                        variant: DsButtonVariant.secondary,
-                        fullWidth: true,
-                        onPressed: onSecondary,
-                      ),
-                    ),
-                    SizedBox(width: layout.gapMd),
-                    Expanded(
-                      child: DsButton(
-                        label: primaryLabel,
-                        variant: primaryVariant,
-                        fullWidth: true,
-                        onPressed: onPrimary,
-                      ),
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final actionWidth =
+                        (constraints.maxWidth - layout.gapMd) / 2;
+                    return OverflowBar(
+                      spacing: layout.gapMd,
+                      overflowSpacing: layout.gapSm,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(minWidth: actionWidth),
+                          child: DsButton(
+                            label: secondaryLabel!,
+                            variant: DsButtonVariant.secondary,
+                            onPressed: onSecondary,
+                          ),
+                        ),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(minWidth: actionWidth),
+                          child: DsButton(
+                            label: primaryLabel,
+                            variant: primaryVariant,
+                            onPressed: onPrimary,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 )
               else
                 DsButton(

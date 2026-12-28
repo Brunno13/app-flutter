@@ -12,6 +12,8 @@ void main() {
   testWidgets('renders the confirmed state and the edit actions', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(localizedApp(home: staticEditProfileView()));
     await tester.pumpAndSettle();
 
@@ -32,9 +34,18 @@ void main() {
       find.text('Saves when chosen · JPG or PNG up to 2 MB'),
       findsOneWidget,
     );
-    final photoCard = tester.widget<DsCard>(
-      find.ancestor(of: find.byType(DsAvatar), matching: find.byType(DsCard)),
+    final photoCardFinder = find.ancestor(
+      of: find.byType(DsAvatar),
+      matching: find.byType(DsCard),
     );
+    expect(tester.getTopLeft(photoCardFinder).dx, 16);
+    expect(tester.getTopRight(photoCardFinder).dx, 374);
+    expect(
+      tester.getTopLeft(find.byType(DsSectionHeader).first).dy -
+          tester.getBottomLeft(find.byType(DsAppBar)).dy,
+      20,
+    );
+    final photoCard = tester.widget<DsCard>(photoCardFinder);
     expect(
       photoCard.padding,
       const EdgeInsets.symmetric(
@@ -107,6 +118,54 @@ void main() {
 
       expect(saves, 1);
     });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets(
+        'can scroll to save with the compact keyboard on ${platform.name}',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(320, 540);
+          tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 16);
+          tester.view.padding = const FakeViewPadding(top: 24, bottom: 16);
+          tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+          final controller = TextEditingController(text: 'Test User');
+          addTearDown(controller.dispose);
+          var saves = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.dark.copyWith(platform: platform),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: staticEditProfileView(
+                nameController: controller,
+                onSaveChanges: () => saves++,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final name = find.byType(TextField);
+          await tester.ensureVisible(name);
+          await tester.enterText(name, 'Updated Test User');
+          tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+          tester.view.padding = const FakeViewPadding(top: 24);
+          await tester.pumpAndSettle();
+
+          final save = find.widgetWithText(DsButton, 'Save Name');
+          await tester.ensureVisible(save);
+          await tester.pumpAndSettle();
+
+          expect(save.hitTestable(), findsOneWidget);
+          expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(300));
+          await tester.tap(save);
+          expect(saves, 1);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
 
     testWidgets('the buttons are inert while busy and saving shows progress', (
       tester,

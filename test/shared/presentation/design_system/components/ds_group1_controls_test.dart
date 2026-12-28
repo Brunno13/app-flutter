@@ -1,6 +1,7 @@
 import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _harness(Widget child, {ThemeMode mode = ThemeMode.light}) =>
@@ -103,6 +104,46 @@ void main() {
         expect(rect.height, greaterThanOrEqualTo(48));
       }
     });
+  });
+
+  testWidgets('compact dialogs stack actions when labels need more space', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    const confirm = 'Encerrar outras sessões';
+    var confirmed = false;
+    await tester.pumpWidget(
+      _harness(
+        DsDialog(
+          title: 'Encerrar sessões?',
+          message: 'Os outros dispositivos precisarão entrar novamente.',
+          primaryLabel: confirm,
+          onPrimary: () => confirmed = true,
+          secondaryLabel: 'Cancelar',
+          onSecondary: () {},
+          tone: DsDialogTone.destructive,
+        ),
+        mode: ThemeMode.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final primary = find.text(confirm);
+    expect(
+      tester.getCenter(primary).dy,
+      greaterThan(tester.getCenter(find.text('Cancelar')).dy),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(primary).didExceedMaxLines,
+      isFalse,
+    );
+    await tester.tap(primary);
+    expect(confirmed, isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   group('DS-2 Group 1 — DsIconButton', () {
