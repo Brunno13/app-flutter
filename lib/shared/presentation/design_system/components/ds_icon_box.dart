@@ -6,7 +6,7 @@ enum DsIconBoxTone { neutral, primary, error, success, info }
 
 /// Visual size of [DsIconBox] (`sm: 36×36` for list/card leading icons,
 /// `md: 48×48` for empty/error states, `hero: 64×64` for lock/status screens).
-enum DsIconBoxSize { sm, md, hero }
+enum DsIconBoxSize { xs, sm, md, hero }
 
 /// Shape of [DsIconBox].
 enum DsIconBoxShape { rounded, circle }
@@ -43,12 +43,14 @@ class DsIconBox extends StatelessWidget {
     final layout = context.dsLayout;
 
     final double boxDimension = switch (size) {
+      DsIconBoxSize.xs => DsSizes.iconBoxXs,
       DsIconBoxSize.sm => DsSizes.iconBoxSm,
       DsIconBoxSize.md => DsSizes.iconHero,
       DsIconBoxSize.hero => DsSizes.iconBoxHero,
     };
 
     final double iconSize = switch (size) {
+      DsIconBoxSize.xs => DsSizes.iconXs,
       DsIconBoxSize.sm => DsSizes.iconCompact,
       DsIconBoxSize.md => DsSizes.iconMd,
       DsIconBoxSize.hero => 28,
@@ -74,7 +76,7 @@ class DsIconBox extends StatelessWidget {
 
     final BorderRadius? radius = shape == DsIconBoxShape.circle
         ? null
-        : size == DsIconBoxSize.sm
+        : (size == DsIconBoxSize.sm || size == DsIconBoxSize.xs)
         ? layout.controlBorderRadius
         : layout.containerBorderRadius;
 

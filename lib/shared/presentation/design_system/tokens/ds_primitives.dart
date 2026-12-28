@@ -207,6 +207,7 @@ abstract final class DsSizes {
   static const double iconLg = 32.0;
   static const double iconHero = 48.0;
 
+  static const double iconBoxXs = 28;
   static const double iconBoxSm = 36.0;
   static const double iconBoxHero = 64.0;
 

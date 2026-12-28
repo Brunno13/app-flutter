@@ -36,13 +36,13 @@ class DsDialog extends StatelessWidget {
 
     final Color? badgeBg = switch (tone) {
       DsDialogTone.neutral => null,
-      DsDialogTone.info => colors.primaryContainer,
+      DsDialogTone.info => colors.infoContainer,
       DsDialogTone.destructive => colors.errorContainer,
     };
 
     final Color? badgeFg = switch (tone) {
       DsDialogTone.neutral => null,
-      DsDialogTone.info => colors.primary,
+      DsDialogTone.info => colors.info,
       DsDialogTone.destructive => colors.error,
     };
 
@@ -69,7 +69,9 @@ class DsDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(DsSpacing.s6),
+          padding: EdgeInsets.all(
+            tone == DsDialogTone.info ? DsSpacing.s5 : DsSpacing.s6,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -13,6 +13,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navHome => 'Início';
 
   @override
+  String get navMenu => 'Menu';
+
+  @override
   String get navProfile => 'Perfil';
 
   @override
@@ -26,7 +29,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String homeGreeting(String name) {
-    return 'Boas-vindas, $name!';
+    return 'Olá, $name';
   }
 
   @override
@@ -683,4 +686,133 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetPasswordBackToLogin => 'Voltar para entrar';
+
+  @override
+  String get homeOpenProfile => 'Abrir Perfil';
+
+  @override
+  String get homeSummarySection => 'Resumo';
+
+  @override
+  String get homeLoading => 'Carregando início';
+
+  @override
+  String get homeLoadErrorTitle => 'Não foi possível carregar';
+
+  @override
+  String get homeLoadErrorDescription =>
+      'Verifique sua conexão com a internet e tente novamente.';
+
+  @override
+  String get homeEmptyTitle => 'Nenhum resumo ativo ainda';
+
+  @override
+  String get homeEmptyDescription =>
+      'Conforme você utilizar as funcionalidades no Menu, os resumos aparecerão aqui.';
+
+  @override
+  String get homeExploreMenu => 'Explorar Menu';
+
+  @override
+  String get homeWidgetErrorMessage =>
+      'Não foi possível atualizar este resumo.';
+
+  @override
+  String get homeWidgetRetry => 'Tentar';
+
+  @override
+  String get homeWidgetNoData => 'Nenhum resumo disponível ainda.';
+
+  @override
+  String get homeWidgetSummaryFallback =>
+      'Nenhuma prévia disponível para este resumo.';
+
+  @override
+  String get menuTitle => 'Menu';
+
+  @override
+  String get menuSubtitle => 'Acesse todas as funcionalidades disponíveis';
+
+  @override
+  String get menuSearchPlaceholder => 'Buscar funcionalidade...';
+
+  @override
+  String get menuLoading => 'Carregando funcionalidades';
+
+  @override
+  String get menuLoadErrorTitle => 'Não foi possível carregar o menu';
+
+  @override
+  String get menuLoadErrorDescription =>
+      'Verifique sua conexão com a internet e tente novamente.';
+
+  @override
+  String get menuEmptyTitle => 'Nenhuma funcionalidade disponível';
+
+  @override
+  String get menuEmptyDescription =>
+      'Não há funcionalidades habilitadas para sua conta no momento.';
+
+  @override
+  String get menuSearchEmptyTitle => 'Nenhuma funcionalidade encontrada';
+
+  @override
+  String menuSearchEmptyDescription(String query) {
+    return 'Não encontramos resultados para \"$query\". Tente outro termo.';
+  }
+
+  @override
+  String get menuClearSearch => 'Limpar busca';
+
+  @override
+  String get menuUpdateBadge => 'Atualizar';
+
+  @override
+  String get featureUpdateRequiredTitle => 'Atualização necessária';
+
+  @override
+  String get featureUpdateRequiredMessage =>
+      'Esta funcionalidade requer uma versão mais recente do aplicativo. Atualize para continuar.';
+
+  @override
+  String get featureUpdateNotNow => 'Agora não';
+
+  @override
+  String get featureUpdateAction => 'Atualizar';
+
+  @override
+  String get featureAccessDeniedTitle => 'Acesso não permitido';
+
+  @override
+  String get featureAccessDeniedMessage =>
+      'Você não tem mais permissão para acessar esta funcionalidade.';
+
+  @override
+  String get featureDisabledTitle => 'Funcionalidade indisponível';
+
+  @override
+  String get featureDisabledMessage =>
+      'Esta funcionalidade não está disponível no momento.';
+
+  @override
+  String get featureModuleUnavailable =>
+      'Esta funcionalidade ainda não está disponível no app.';
+
+  @override
+  String get featureDialogAcknowledge => 'Entendi';
+
+  @override
+  String get featureRateLimited =>
+      'Muitas solicitações. Aguarde um instante e tente novamente.';
+
+  @override
+  String featureRateLimitedSeconds(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Muitas solicitações. Tente novamente em $seconds segundos.',
+      one: 'Muitas solicitações. Tente novamente em 1 segundo.',
+    );
+    return '$_temp0';
+  }
 }

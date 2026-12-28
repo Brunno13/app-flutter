@@ -7,9 +7,13 @@ import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
+import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/shared/data/network/device_user_agent.dart';
+import 'package:app_flutter/shared/data/platform/app_version_reader.dart';
+import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:flutter/services.dart'
     show AssetManifest, appFlavor, rootBundle;
 import 'package:flutter/widgets.dart';
@@ -23,6 +27,7 @@ Future<void> bootstrap() async {
   final environment = AppEnvironment.fromFlavor(appFlavor);
   final documentsDirectory = await getApplicationDocumentsDirectory();
   final userAgent = await DeviceUserAgent.resolve();
+  final installedVersion = await DeviceAppVersion.resolve();
 
   await configureDependencies(
     GetIt.instance,
@@ -35,7 +40,7 @@ Future<void> bootstrap() async {
     objectBoxDirectory: p.join(documentsDirectory.path, 'objectbox'),
   );
 
-  runApp(await prepareApp(GetIt.instance));
+  runApp(await prepareApp(GetIt.instance, installedVersion: installedVersion));
 }
 
 /// Explicit build definitions (including an empty value) take precedence.
@@ -52,7 +57,7 @@ Future<String?> localProductionEndpoint(AppEnvironment environment) async {
 }
 
 /// Resolve the initial session before creating the router or any private page.
-Future<App> prepareApp(GetIt container) async {
+Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
   final themeViewModel = container<ThemeViewModel>();
 
   // Without an endpoint only the unavailable sign-in form is reachable.
@@ -100,6 +105,18 @@ Future<App> prepareApp(GetIt container) async {
         session == null || !container.isRegistered<SecurityViewModel>()
         ? null
         : () => container<SecurityViewModel>(),
+    createMenuViewModel:
+        session == null || !container.isRegistered<MenuRepository>()
+        ? null
+        : () => MenuViewModel(container<MenuRepository>()),
+    createHomeViewModel:
+        session == null || !container.isRegistered<HomeRepository>()
+        ? null
+        : (onCatalogInvalidated) => HomeViewModel(
+            container<HomeRepository>(),
+            onCatalogInvalidated: onCatalogInvalidated,
+          ),
+    installedVersion: installedVersion,
     biometricGate: biometricGate,
   );
 }

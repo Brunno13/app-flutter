@@ -258,3 +258,70 @@ class _ProfileIconPainter extends CustomPainter {
   bool shouldRepaint(_ProfileIconPainter oldDelegate) =>
       oldDelegate.color != color;
 }
+
+/// Vector 2x2 grid Menu icon matching Doop's `BottomNavigation` SVG
+/// (`icon-2="grid"`, `stroke-width: 1.7`).
+class DsNavMenuIcon extends StatelessWidget {
+  const DsNavMenuIcon({required this.color, this.size = 22, super.key});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _MenuIconPainter(color)),
+  );
+}
+
+class _MenuIconPainter extends CustomPainter {
+  const _MenuIconPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 24;
+    final sy = size.height / 24;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7 * sx
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final r = Radius.circular(1.8 * sx);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(3.5 * sx, 3.5 * sy, 7 * sx, 7 * sy),
+        r,
+      ),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(13.5 * sx, 3.5 * sy, 7 * sx, 7 * sy),
+        r,
+      ),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(3.5 * sx, 13.5 * sy, 7 * sx, 7 * sy),
+        r,
+      ),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(13.5 * sx, 13.5 * sy, 7 * sx, 7 * sy),
+        r,
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MenuIconPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

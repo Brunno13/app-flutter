@@ -1,6 +1,7 @@
 import 'package:app_flutter/app/navigation/route_error_view.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
@@ -11,6 +12,7 @@ import 'package:go_router/go_router.dart';
 /// All private routes require an active session, including deep links.
 GoRouter createAppRouter({
   required WidgetBuilder homeBuilder,
+  required WidgetBuilder menuBuilder,
   required WidgetBuilder profileBuilder,
   required WidgetBuilder editProfileBuilder,
   required WidgetBuilder securityBuilder,
@@ -39,6 +41,15 @@ GoRouter createAppRouter({
                 path: HomeRoute.path,
                 name: HomeRoute.name,
                 builder: (context, state) => homeBuilder(context),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: MenuRoute.path,
+                name: MenuRoute.name,
+                builder: (context, state) => menuBuilder(context),
               ),
             ],
           ),
@@ -108,6 +119,11 @@ class _AppShell extends StatelessWidget {
             iconBuilder: (color, size) =>
                 DsNavHomeIcon(color: color, size: size),
             label: l10n.navHome,
+          ),
+          DsNavDestination(
+            iconBuilder: (color, size) =>
+                DsNavMenuIcon(color: color, size: size),
+            label: l10n.navMenu,
           ),
           DsNavDestination(
             iconBuilder: (color, size) =>

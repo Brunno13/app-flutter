@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get navHome;
 
+  /// Bottom navigation destination for the dynamic features menu screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get navMenu;
+
   /// Bottom navigation destination for the profile screen.
   ///
   /// In en, this message translates to:
@@ -131,7 +137,7 @@ abstract class AppLocalizations {
   /// Greeting on the home screen. The name is user content and is never translated.
   ///
   /// In en, this message translates to:
-  /// **'Welcome, {name}!'**
+  /// **'Hello, {name}'**
   String homeGreeting(String name);
 
   /// Neutral supporting subtitle below the greeting on the home screen.
@@ -1249,6 +1255,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Login'**
   String get resetPasswordBackToLogin;
+
+  /// Accessibility label for the compact avatar button on the home screen that opens Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Profile'**
+  String get homeOpenProfile;
+
+  /// Section heading above the home summary widget cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get homeSummarySection;
+
+  /// Accessibility label announcing that the home screen is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading home…'**
+  String get homeLoading;
+
+  /// Title of the full-screen error state when the home feed fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load'**
+  String get homeLoadErrorTitle;
+
+  /// Description of the full-screen error state when the home feed fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection and try again.'**
+  String get homeLoadErrorDescription;
+
+  /// Title of the empty state shown when no home widgets are active.
+  ///
+  /// In en, this message translates to:
+  /// **'No active summaries yet'**
+  String get homeEmptyTitle;
+
+  /// Description of the empty state shown when no home widgets are active.
+  ///
+  /// In en, this message translates to:
+  /// **'As you use features in the Menu, summaries will appear here.'**
+  String get homeEmptyDescription;
+
+  /// Primary action in the home empty state that opens the Menu tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore Menu'**
+  String get homeExploreMenu;
+
+  /// Inline error message inside an unavailable home widget card.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh this summary.'**
+  String get homeWidgetErrorMessage;
+
+  /// Inline retry button inside an unavailable home widget card.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get homeWidgetRetry;
+
+  /// Fallback text inside an active home widget card with null summary.
+  ///
+  /// In en, this message translates to:
+  /// **'No summary data available yet.'**
+  String get homeWidgetNoData;
+
+  /// Safe fallback text for a home widget whose featureId or schemaVersion has no registered renderer yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No preview is available for this summary.'**
+  String get homeWidgetSummaryFallback;
+
+  /// Heading of the dynamic features menu screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menuTitle;
+
+  /// Supporting subtitle on the dynamic features menu screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Access all available features'**
+  String get menuSubtitle;
+
+  /// Placeholder text for the local search field in the Menu screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search feature...'**
+  String get menuSearchPlaceholder;
+
+  /// Accessibility label announcing that the Menu catalog is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading features…'**
+  String get menuLoading;
+
+  /// Title of the error state when GET /app/menu fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load menu'**
+  String get menuLoadErrorTitle;
+
+  /// Description of the error state when GET /app/menu fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection and try again.'**
+  String get menuLoadErrorDescription;
+
+  /// Title shown when the Menu catalog returns zero groups.
+  ///
+  /// In en, this message translates to:
+  /// **'No features available'**
+  String get menuEmptyTitle;
+
+  /// Description shown when the Menu catalog returns zero groups.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no features enabled for your account right now.'**
+  String get menuEmptyDescription;
+
+  /// Title shown when local Menu search yields no matching items.
+  ///
+  /// In en, this message translates to:
+  /// **'No feature found'**
+  String get menuSearchEmptyTitle;
+
+  /// Description shown when local Menu search yields no matching items.
+  ///
+  /// In en, this message translates to:
+  /// **'We found no results for \"{query}\". Try another term.'**
+  String menuSearchEmptyDescription(String query);
+
+  /// Button label that clears the local search query in the Menu screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get menuClearSearch;
+
+  /// Discreet neutral badge shown on Menu rows requiring a newer app version.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get menuUpdateBadge;
+
+  /// Dialog title shown when minAppVersion is newer than the installed app version.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get featureUpdateRequiredTitle;
+
+  /// Dialog message shown when minAppVersion is newer than the installed app version.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature requires a newer version of the app. Update to continue.'**
+  String get featureUpdateRequiredMessage;
+
+  /// Secondary cancel button on the update-required dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get featureUpdateNotNow;
+
+  /// Primary button on the update-required dialog that opens the app store.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get featureUpdateAction;
+
+  /// Dialog title for transient 403 FEATURE_ACCESS_DENIED responses.
+  ///
+  /// In en, this message translates to:
+  /// **'Access not allowed'**
+  String get featureAccessDeniedTitle;
+
+  /// Dialog message for transient 403 FEATURE_ACCESS_DENIED responses.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have permission to access this feature.'**
+  String get featureAccessDeniedMessage;
+
+  /// Dialog title for transient 403 FEATURE_DISABLED responses.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature unavailable'**
+  String get featureDisabledTitle;
+
+  /// Dialog message for transient 403 FEATURE_DISABLED responses.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is currently unavailable.'**
+  String get featureDisabledMessage;
+
+  /// Notice when the catalog entry has no app module yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is not available in the app yet.'**
+  String get featureModuleUnavailable;
+
+  /// Single full-width dismiss action for info dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get featureDialogAcknowledge;
+
+  /// Message shown when 429 RATE_LIMIT_EXCEEDED has no valid Retry-After duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get featureRateLimited;
+
+  /// Message shown when 429 RATE_LIMIT_EXCEEDED includes Retry-After in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, one{Too many requests. Try again in 1 second.} other{Too many requests. Try again in {seconds} seconds.}}'**
+  String featureRateLimitedSeconds(int seconds);
 }
 
 class _AppLocalizationsDelegate

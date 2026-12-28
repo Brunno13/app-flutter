@@ -12,10 +12,12 @@ class DsSkeleton extends StatelessWidget {
     this.width,
     this.height,
     this.borderRadius,
+    this.useDividerColor = false,
     super.key,
   });
 
   final DsSkeletonVariant variant;
+  final bool useDividerColor;
   final double? width;
   final double? height;
   final BorderRadius? borderRadius;
@@ -30,7 +32,7 @@ class DsSkeleton extends StatelessWidget {
           width: w,
           height: h,
           decoration: BoxDecoration(
-            color: colors.surfaceSubtle,
+            color: useDividerColor ? colors.divider : colors.surfaceSubtle,
             borderRadius: radius ?? BorderRadius.circular(DsRadius.xs),
           ),
         );

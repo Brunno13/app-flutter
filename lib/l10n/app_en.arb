@@ -6,6 +6,10 @@
   "@navHome": {
     "description": "Bottom navigation destination for the home screen."
   },
+  "navMenu": "Menu",
+  "@navMenu": {
+    "description": "Bottom navigation destination for the dynamic features menu screen."
+  },
   "navProfile": "Profile",
   "@navProfile": {
     "description": "Bottom navigation destination for the profile screen."
@@ -23,7 +27,7 @@
     "description": "Action on the unknown-location page that returns to the home route."
   },
 
-  "homeGreeting": "Welcome, {name}!",
+  "homeGreeting": "Hello, {name}",
   "@homeGreeting": {
     "description": "Greeting on the home screen. The name is user content and is never translated.",
     "placeholders": {
@@ -803,5 +807,159 @@
   "resetPasswordBackToLogin": "Back to Login",
   "@resetPasswordBackToLogin": {
     "description": "Secondary action on the password reset screen that returns to sign-in."
+  },
+  "homeOpenProfile": "Open Profile",
+  "@homeOpenProfile": {
+    "description": "Accessibility label for the compact avatar button on the home screen that opens Profile."
+  },
+  "homeSummarySection": "Summary",
+  "@homeSummarySection": {
+    "description": "Section heading above the home summary widget cards."
+  },
+  "homeLoading": "Loading home…",
+  "@homeLoading": {
+    "description": "Accessibility label announcing that the home screen is loading."
+  },
+  "homeLoadErrorTitle": "Could not load",
+  "@homeLoadErrorTitle": {
+    "description": "Title of the full-screen error state when the home feed fails to load."
+  },
+  "homeLoadErrorDescription": "Check your internet connection and try again.",
+  "@homeLoadErrorDescription": {
+    "description": "Description of the full-screen error state when the home feed fails to load."
+  },
+  "homeEmptyTitle": "No active summaries yet",
+  "@homeEmptyTitle": {
+    "description": "Title of the empty state shown when no home widgets are active."
+  },
+  "homeEmptyDescription": "As you use features in the Menu, summaries will appear here.",
+  "@homeEmptyDescription": {
+    "description": "Description of the empty state shown when no home widgets are active."
+  },
+  "homeExploreMenu": "Explore Menu",
+  "@homeExploreMenu": {
+    "description": "Primary action in the home empty state that opens the Menu tab."
+  },
+  "homeWidgetErrorMessage": "Could not refresh this summary.",
+  "@homeWidgetErrorMessage": {
+    "description": "Inline error message inside an unavailable home widget card."
+  },
+  "homeWidgetRetry": "Retry",
+  "@homeWidgetRetry": {
+    "description": "Inline retry button inside an unavailable home widget card."
+  },
+  "homeWidgetNoData": "No summary data available yet.",
+  "@homeWidgetNoData": {
+    "description": "Fallback text inside an active home widget card with null summary."
+  },
+  "homeWidgetSummaryFallback": "No preview is available for this summary.",
+  "@homeWidgetSummaryFallback": {
+    "description": "Safe fallback text for a home widget whose featureId or schemaVersion has no registered renderer yet."
+  },
+  "menuTitle": "Menu",
+  "@menuTitle": {
+    "description": "Heading of the dynamic features menu screen."
+  },
+  "menuSubtitle": "Access all available features",
+  "@menuSubtitle": {
+    "description": "Supporting subtitle on the dynamic features menu screen."
+  },
+  "menuSearchPlaceholder": "Search feature...",
+  "@menuSearchPlaceholder": {
+    "description": "Placeholder text for the local search field in the Menu screen."
+  },
+  "menuLoading": "Loading features…",
+  "@menuLoading": {
+    "description": "Accessibility label announcing that the Menu catalog is loading."
+  },
+  "menuLoadErrorTitle": "Could not load menu",
+  "@menuLoadErrorTitle": {
+    "description": "Title of the error state when GET /app/menu fails."
+  },
+  "menuLoadErrorDescription": "Check your internet connection and try again.",
+  "@menuLoadErrorDescription": {
+    "description": "Description of the error state when GET /app/menu fails."
+  },
+  "menuEmptyTitle": "No features available",
+  "@menuEmptyTitle": {
+    "description": "Title shown when the Menu catalog returns zero groups."
+  },
+  "menuEmptyDescription": "There are no features enabled for your account right now.",
+  "@menuEmptyDescription": {
+    "description": "Description shown when the Menu catalog returns zero groups."
+  },
+  "menuSearchEmptyTitle": "No feature found",
+  "@menuSearchEmptyTitle": {
+    "description": "Title shown when local Menu search yields no matching items."
+  },
+  "menuSearchEmptyDescription": "We found no results for \"{query}\". Try another term.",
+  "@menuSearchEmptyDescription": {
+    "description": "Description shown when local Menu search yields no matching items.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "menuClearSearch": "Clear search",
+  "@menuClearSearch": {
+    "description": "Button label that clears the local search query in the Menu screen."
+  },
+  "menuUpdateBadge": "Update",
+  "@menuUpdateBadge": {
+    "description": "Discreet neutral badge shown on Menu rows requiring a newer app version."
+  },
+  "featureUpdateRequiredTitle": "Update required",
+  "@featureUpdateRequiredTitle": {
+    "description": "Dialog title shown when minAppVersion is newer than the installed app version."
+  },
+  "featureUpdateRequiredMessage": "This feature requires a newer version of the app. Update to continue.",
+  "@featureUpdateRequiredMessage": {
+    "description": "Dialog message shown when minAppVersion is newer than the installed app version."
+  },
+  "featureUpdateNotNow": "Not now",
+  "@featureUpdateNotNow": {
+    "description": "Secondary cancel button on the update-required dialog."
+  },
+  "featureUpdateAction": "Update",
+  "@featureUpdateAction": {
+    "description": "Primary button on the update-required dialog that opens the app store."
+  },
+  "featureAccessDeniedTitle": "Access not allowed",
+  "@featureAccessDeniedTitle": {
+    "description": "Dialog title for transient 403 FEATURE_ACCESS_DENIED responses."
+  },
+  "featureAccessDeniedMessage": "You no longer have permission to access this feature.",
+  "@featureAccessDeniedMessage": {
+    "description": "Dialog message for transient 403 FEATURE_ACCESS_DENIED responses."
+  },
+  "featureDisabledTitle": "Feature unavailable",
+  "@featureDisabledTitle": {
+    "description": "Dialog title for transient 403 FEATURE_DISABLED responses."
+  },
+  "featureDisabledMessage": "This feature is currently unavailable.",
+  "@featureDisabledMessage": {
+    "description": "Dialog message for transient 403 FEATURE_DISABLED responses."
+  },
+  "featureModuleUnavailable": "This feature is not available in the app yet.",
+  "@featureModuleUnavailable": {
+    "description": "Notice when the catalog entry has no app module yet."
+  },
+  "featureDialogAcknowledge": "Got it",
+  "@featureDialogAcknowledge": {
+    "description": "Single full-width dismiss action for info dialogs."
+  },
+  "featureRateLimited": "Too many requests. Wait a moment and try again.",
+  "@featureRateLimited": {
+    "description": "Message shown when 429 RATE_LIMIT_EXCEEDED has no valid Retry-After duration."
+  },
+  "featureRateLimitedSeconds": "{seconds, plural, one{Too many requests. Try again in 1 second.} other{Too many requests. Try again in {seconds} seconds.}}",
+  "@featureRateLimitedSeconds": {
+    "description": "Message shown when 429 RATE_LIMIT_EXCEEDED includes Retry-After in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -13,7 +13,24 @@ class DsListItem extends StatelessWidget {
     this.onTap,
     this.padding,
     super.key,
-  });
+  }) : _navigation = false,
+       badge = null;
+
+  const DsListItem.navigation({
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.badge,
+    required this.onTap,
+    super.key,
+  }) : _navigation = true,
+       selected = false,
+       enabled = true,
+       padding = null,
+       trailing = null;
+
+  final bool _navigation;
+  final Widget? badge;
 
   final String title;
   final String? subtitle;
@@ -42,6 +59,21 @@ class DsListItem extends StatelessWidget {
         ? colors.onSelected
         : colors.textSecondary;
 
+    final badge = this.badge;
+    final tail = _navigation
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (badge != null) ...[badge, SizedBox(width: layout.gapSm)],
+              Icon(
+                Icons.chevron_right_rounded,
+                size: DsSizes.iconXs,
+                color: colors.textSecondary,
+              ),
+            ],
+          )
+        : trailing;
+
     final Widget row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -61,7 +93,12 @@ class DsListItem extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: typography.titleSm.copyWith(color: titleColor),
+                    style:
+                        (_navigation ? typography.bodyMd : typography.titleSm)
+                            .copyWith(
+                              color: titleColor,
+                              fontWeight: _navigation ? FontWeight.w500 : null,
+                            ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
                     const SizedBox(height: DsSpacing.half),
@@ -73,7 +110,7 @@ class DsListItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[SizedBox(width: layout.gapMd), trailing!],
+            if (tail != null) ...[SizedBox(width: layout.gapMd), tail],
           ],
         ),
       ),
