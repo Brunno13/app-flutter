@@ -1,11 +1,11 @@
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Semantic tone of [DsSnackbar] matching Doop's `Snackbar` component.
+/// Semantic tone of [DsSnackbarContent] matching Doop's `Snackbar` component.
 enum DsSnackbarTone { neutral, success, warning, error }
 
 /// Transient mobile snackbar content (`8px` radius, `surfaceInverse` /
-/// `textInverse`) with optional semantic icon and single action.
+/// `textInverse`) with a semantic icon and an optional action.
 class DsSnackbarContent extends StatelessWidget {
   const DsSnackbarContent({
     required this.message,
@@ -26,15 +26,15 @@ class DsSnackbarContent extends StatelessWidget {
     final typography = context.dsTypography;
     final layout = context.dsLayout;
 
-    final IconData? icon = switch (tone) {
-      DsSnackbarTone.neutral => null,
+    final IconData icon = switch (tone) {
+      DsSnackbarTone.neutral => Icons.info_outline,
       DsSnackbarTone.success => Icons.check_circle_outline,
       DsSnackbarTone.warning => Icons.warning_amber_rounded,
       DsSnackbarTone.error => Icons.cancel_outlined,
     };
 
     final Color iconColor = switch (tone) {
-      DsSnackbarTone.neutral => colors.textInverse,
+      DsSnackbarTone.neutral => colors.primaryInverse,
       DsSnackbarTone.success => colors.successInverse,
       DsSnackbarTone.warning => colors.warningInverse,
       DsSnackbarTone.error => colors.errorInverse,
@@ -42,10 +42,8 @@ class DsSnackbarContent extends StatelessWidget {
 
     return Row(
       children: [
-        if (icon != null) ...[
-          Icon(icon, size: DsSizes.iconCompact, color: iconColor),
-          SizedBox(width: layout.gapSm),
-        ],
+        Icon(icon, size: DsSizes.iconCompact, color: iconColor),
+        SizedBox(width: layout.gapSm),
         Expanded(
           child: Text(
             message,
