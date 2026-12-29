@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_flutter/app/account/account_display_name.dart';
+import 'package:app_flutter/app/localization/app_locale.dart';
 import 'package:app_flutter/app/navigation/app_router.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -18,20 +20,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:go_router/go_router.dart';
 
-// A later exact match must not outrank an earlier regional variant.
-Locale _resolveLocale(List<Locale>? preferred, Iterable<Locale> supported) {
-  for (final requested in preferred ?? const <Locale>[]) {
-    for (final locale in supported) {
-      if (locale.languageCode == requested.languageCode) return locale;
-    }
-  }
-  return supported.first;
-}
-
 class App extends StatefulWidget {
   const App({
     required this.themeViewModel,
     this.session,
+    this.appLanguage,
     this.createAuthViewModel,
     this.createProfileViewModel,
     this.createSecurityViewModel,
@@ -58,6 +51,10 @@ class App extends StatefulWidget {
 
   /// Session bridge for routing; `null` while authentication is disabled.
   final SessionController? session;
+
+  /// Application-scoped holder for the HTTP `Accept-Language` tag sent
+  /// centrally by `DioHttpTransport`.
+  final AppLanguage? appLanguage;
 
   /// Factory of the sign-in ViewModel; required together with [session].
   final AuthViewModel Function()? createAuthViewModel;
@@ -115,6 +112,12 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.appLanguage?.update(
+      apiLanguageForLocales(
+        WidgetsBinding.instance.platformDispatcher.locales,
+        AppLocalizations.supportedLocales,
+      ),
+    );
     widget.session?.addListener(_syncAccount);
     if (widget.session?.session != null) _syncAccount();
   }
@@ -199,6 +202,23 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     _refreshCatalogIfReady();
   }
 
+  void _invalidateCatalogs({bool pendingReload = false}) {
+    _homeViewModel?.invalidate(pendingReload: pendingReload);
+    _menuViewModel?.invalidate(pendingReload: pendingReload);
+  }
+
+  void _reloadCatalogs({bool invalidate = false}) {
+    final home = _homeViewModel;
+    final menu = _menuViewModel;
+    if (invalidate) {
+      if (home != null) unawaited(home.invalidateAndReload());
+      if (menu != null) unawaited(menu.invalidateAndReload());
+    } else {
+      if (home != null) unawaited(home.load(forceRefresh: true));
+      if (menu != null) unawaited(menu.load(forceRefresh: true));
+    }
+  }
+
   void _refreshCatalogIfReady() {
     if (!_refreshCatalogOnResume) return;
     final session = widget.session;
@@ -211,10 +231,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (session.isRenewing) return;
 
     _refreshCatalogOnResume = false;
-    final home = _homeViewModel;
-    final menu = _menuViewModel;
-    if (home != null) unawaited(home.load(forceRefresh: true));
-    if (menu != null) unawaited(menu.load(forceRefresh: true));
+    _reloadCatalogs();
   }
 
   void _openMenuTab() {
@@ -277,6 +294,29 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           ),
         );
     }
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final language = widget.appLanguage;
+    if (language == null) return;
+    final nextTag = apiLanguageForLocales(
+      locales,
+      AppLocalizations.supportedLocales,
+    );
+    if (!language.update(nextTag)) return;
+    final session = widget.session;
+    if (session == null || session.session == null) return;
+    if (widget.biometricGate?.isLocked == true || !session.isAuthenticated) {
+      _invalidateCatalogs();
+      return;
+    }
+    if (_wasInBackground || session.isRenewing) {
+      _invalidateCatalogs(pendingReload: true);
+      _refreshCatalogOnResume = true;
+      return;
+    }
+    _reloadCatalogs(invalidate: true);
   }
 
   @override
@@ -497,7 +537,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         },
         // No locale is forced: the device preference list decides, with
         // English as the template fallback when nothing is supported.
-        localeListResolutionCallback: _resolveLocale,
+        localeListResolutionCallback: resolveSupportedLocale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         scaffoldMessengerKey: _messenger,

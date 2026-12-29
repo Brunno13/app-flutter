@@ -6,19 +6,23 @@ import 'package:app_flutter/features/home/domain/models/home_feed.dart';
 import 'package:app_flutter/features/home/domain/repositories/home_repository.dart';
 import 'package:app_flutter/shared/data/network/feature_read_backoff.dart';
 import 'package:app_flutter/shared/domain/features/feature_badge.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
 
 class _HomeGeneration {
-  const _HomeGeneration(this.userId, this.sessionId);
+  const _HomeGeneration(this.userId, this.sessionId, this.language);
 
   final String userId;
   final String? sessionId;
+  final String language;
 
   bool matches(_HomeGeneration other) =>
-      userId == other.userId && sessionId == other.sessionId;
+      userId == other.userId &&
+      sessionId == other.sessionId &&
+      language == other.language;
 }
 
 /// Home summary repository backed by `GET /app/home` and
@@ -34,6 +38,7 @@ class QuarkusHomeRepository implements HomeRepository {
     this._credentials, {
     this.timeout,
     FeatureReadBackoff? backoff,
+    this._resolveAcceptLanguage,
   }) : _backoff = backoff ?? FeatureReadBackoff();
 
   static const String _homePath = '/app/home';
@@ -43,6 +48,7 @@ class QuarkusHomeRepository implements HomeRepository {
   final HomeCallCredentials _credentials;
   final Duration? timeout;
   final FeatureReadBackoff _backoff;
+  final String? Function()? _resolveAcceptLanguage;
   int _cacheRevision = 0;
 
   _HomeGeneration? _cachedGeneration;
@@ -55,7 +61,11 @@ class QuarkusHomeRepository implements HomeRepository {
       clearCache();
       throw const HomeUnauthorizedFailure();
     }
-    return _HomeGeneration(userId, session.sessionId);
+    return _HomeGeneration(
+      userId,
+      session.sessionId,
+      effectiveAcceptLanguage(_resolveAcceptLanguage),
+    );
   }
 
   bool _ownsGeneration(_HomeGeneration generation) {
@@ -144,7 +154,11 @@ class QuarkusHomeRepository implements HomeRepository {
 
   void _checkRequest(_HomeGeneration generation, int revision) {
     if (!_ownsGeneration(generation)) throw const HomeUnauthorizedFailure();
-    if (revision != _cacheRevision) throw const HomeCancelledFailure();
+    if (revision != _cacheRevision ||
+        generation.language !=
+            effectiveAcceptLanguage(_resolveAcceptLanguage)) {
+      throw const HomeCancelledFailure();
+    }
   }
 
   Future<HttpResponse> _sendGetProtected(

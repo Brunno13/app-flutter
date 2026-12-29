@@ -8,9 +8,12 @@ import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
+import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/note/note.dart';
 import 'package:app_flutter/features/profile/data/repositories/quarkus_profile_repository.dart';
 import 'package:app_flutter/features/profile/profile.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
@@ -401,5 +404,94 @@ void main() {
     // The composition still resolves the adapter: the display cache
     // degrades away instead of blocking sign-in.
     expect(container<AuthRepository>(), isA<QuarkusAuthRepository>());
+  });
+
+  test('wires AppLanguage centrally from initialAcceptLanguage through HttpTransport, MenuRepository and HomeRepository', () async {
+    final opaqueValue = List.filled(40, 'r').join();
+    final absolute = DateTime.now()
+        .toUtc()
+        .add(const Duration(days: 30))
+        .toIso8601String();
+    final userId = 'f2b4538e-fdb5-4a53-95b0-aa19e064ad55';
+    final observed = <MapEntry<String, List<String>?>>[];
+
+    final server = await LoopbackServer.start(
+      handler: (request) async {
+        observed.add(
+          MapEntry(request.uri.path, request.headers['accept-language']),
+        );
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/auth/login') {
+          final now = DateTime.now().toUtc();
+          request.response.write('''{
+              "accessToken":"fixture-token","tokenType":"Bearer","expiresIn":900,
+              "refreshToken":"$opaqueValue",
+              "refreshTokenExpiresAt":"${now.add(const Duration(days: 7)).toIso8601String()}",
+              "sessionExpiresAt":"$absolute",
+              "user":{"id":"$userId","email":"tester@example.org","name":"Test","roles":["USER"]}
+            }''');
+        } else if (request.uri.path == '/auth/session') {
+          request.response.write('''{
+              "user":{"id":"$userId","email":"tester@example.org","name":"Test","roles":["USER"]},
+              "sessionId":"22222222-2222-4222-8222-222222222221","expiresAt":"$absolute"
+            }''');
+        } else if (request.uri.path == '/app/menu') {
+          request.response.write(
+            '{"generatedAt":"2026-12-29T12:00:00Z","groups":[]}',
+          );
+        } else if (request.uri.path == '/app/home') {
+          request.response.write(
+            '{"generatedAt":"2026-12-29T12:00:00Z","widgets":[]}',
+          );
+        } else {
+          request.response.statusCode = 404;
+        }
+        await request.response.close();
+      },
+    );
+    addTearDown(server.stop);
+
+    final container = GetIt.asNewInstance();
+    addTearDown(container.reset);
+    await configureDependencies(
+      container,
+      environment: AppEnvironment.staging,
+      apiBaseUrl: server.origin,
+      secureStorage: MemorySecureStorage(),
+      initialAcceptLanguage: 'pt-BR',
+    );
+
+    final appLanguage = container<AppLanguage>();
+    expect(appLanguage.tag, 'pt-BR');
+
+    // Initial login carries pt-BR before any widget builds.
+    await container<AuthRepository>().login(
+      email: 'tester@example.org',
+      password: 'fixture',
+    );
+    await container<MenuRepository>().loadMenu();
+    await container<HomeRepository>().loadHome();
+
+    // Cached reads in the same language do not hit the server again.
+    final countBeforeCacheHit = observed.length;
+    await container<MenuRepository>().loadMenu();
+    await container<HomeRepository>().loadHome();
+    expect(observed.length, countBeforeCacheHit);
+
+    for (final call in observed) {
+      expect(call.value, ['pt-BR'], reason: 'path=${call.key}');
+    }
+
+    // Live language change updates the transport header and bypasses stale
+    // Menu/Home caches.
+    expect(appLanguage.update('en'), isTrue);
+    observed.clear();
+    await container<MenuRepository>().loadMenu();
+    await container<HomeRepository>().loadHome();
+
+    expect(observed.map((c) => c.key), ['/app/menu', '/app/home']);
+    for (final call in observed) {
+      expect(call.value, ['en'], reason: 'path=${call.key}');
+    }
   });
 }

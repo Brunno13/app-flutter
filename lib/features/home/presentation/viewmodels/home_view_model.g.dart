@@ -137,6 +137,18 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
   );
 
   @override
+  void invalidate({bool pendingReload = false}) {
+    final _$actionInfo = _$HomeViewModelBaseActionController.startAction(
+      name: 'HomeViewModelBase.invalidate',
+    );
+    try {
+      return super.invalidate(pendingReload: pendingReload);
+    } finally {
+      _$HomeViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void reset() {
     final _$actionInfo = _$HomeViewModelBaseActionController.startAction(
       name: 'HomeViewModelBase.reset',

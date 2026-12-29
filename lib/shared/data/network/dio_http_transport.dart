@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:app_flutter/shared/data/network/device_user_agent.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
@@ -24,6 +25,7 @@ class DioHttpTransport implements HttpTransport {
     required Uri baseUrl,
     Duration timeout = const Duration(seconds: 30),
     String? userAgent,
+    String? Function()? resolveAcceptLanguage,
     Future<void> Function(String? bearerToken)? onSessionRevoked,
   }) {
     _validateBaseUrl(baseUrl);
@@ -51,13 +53,19 @@ class DioHttpTransport implements HttpTransport {
           receiveTimeout: timeout,
         ),
       ),
+      resolveAcceptLanguage: resolveAcceptLanguage,
       onSessionRevoked: onSessionRevoked,
     );
   }
 
-  DioHttpTransport._(this._dio, {this._onSessionRevoked});
+  DioHttpTransport._(
+    this._dio, {
+    this._resolveAcceptLanguage,
+    this._onSessionRevoked,
+  });
 
   final Dio _dio;
+  final String? Function()? _resolveAcceptLanguage;
   final Future<void> Function(String? bearerToken)? _onSessionRevoked;
   Future<void>? _revocationInFlight;
   String? _revocationInFlightToken;
@@ -108,6 +116,7 @@ class DioHttpTransport implements HttpTransport {
 
     try {
       final bodyBytes = request.bodyBytes;
+      final headers = _headersFor(request.headers);
       final response = await _dio.request<List<int>>(
         request.path,
         // Dio only bypasses its text transformer for Uint8List; a plain
@@ -123,7 +132,7 @@ class DioHttpTransport implements HttpTransport {
         cancelToken: cancelToken,
         options: Options(
           method: request.method.name.toUpperCase(),
-          headers: Map<String, dynamic>.of(request.headers),
+          headers: headers,
           contentType: _contentTypeFor(request),
           connectTimeout: request.timeout,
           sendTimeout: request.timeout,
@@ -216,6 +225,31 @@ class DioHttpTransport implements HttpTransport {
         _revocationInFlightToken = null;
       }
     }
+  }
+
+  /// Builds per-request headers with a single canonical `Accept-Language`
+  /// entry, honoring a validated explicit override or falling back to the
+  /// centralized provider.
+  Map<String, dynamic> _headersFor(Map<String, String> requestHeaders) {
+    final headers = <String, dynamic>{};
+    String? explicitOverride;
+    for (final entry in requestHeaders.entries) {
+      if (entry.key.toLowerCase() == 'accept-language') {
+        final sanitized = sanitizeAcceptLanguageHeader(entry.value);
+        if (sanitized != null) {
+          explicitOverride = sanitized;
+        }
+        continue;
+      }
+      headers[entry.key] = entry.value;
+    }
+    final acceptLanguage =
+        explicitOverride ??
+        sanitizeAcceptLanguage(_resolveAcceptLanguage?.call());
+    if (acceptLanguage != null) {
+      headers['Accept-Language'] = acceptLanguage;
+    }
+    return headers;
   }
 
   /// Content type applied by the adapter. Text bodies default to JSON when

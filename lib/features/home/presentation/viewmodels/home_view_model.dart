@@ -135,27 +135,38 @@ abstract class HomeViewModelBase with Store {
     }
   }
 
+  void _clearState({required bool isLoading}) {
+    _requestId++;
+    _widgetRequestIds.clear();
+    _repository.clearCache();
+    feed = null;
+    this.isLoading = isLoading;
+    failure = null;
+    retryingFeatureIds.clear();
+    widgetErrors.clear();
+  }
+
+  /// Invalidates cached and displayed widgets without issuing a network
+  /// request, discarding any in-flight responses from prior revisions.
+  ///
+  /// Set [pendingReload] to `true` when the caller will reload immediately
+  /// after the session is ready so the view stays in its loading state.
+  @action
+  void invalidate({bool pendingReload = false}) {
+    if (_disposed) return;
+    _clearState(isLoading: pendingReload);
+  }
+
   @action
   Future<void> invalidateAndReload() async {
     if (_disposed) return;
-    _repository.clearCache();
-    feed = null;
-    retryingFeatureIds.clear();
-    _widgetRequestIds.clear();
-    widgetErrors.clear();
+    _clearState(isLoading: true);
     await load(forceRefresh: true);
   }
 
   @action
   void reset() {
-    _requestId++;
-    _widgetRequestIds.clear();
-    _repository.clearCache();
-    feed = null;
-    isLoading = false;
-    failure = null;
-    retryingFeatureIds.clear();
-    widgetErrors.clear();
+    _clearState(isLoading: false);
   }
 
   void dispose() {

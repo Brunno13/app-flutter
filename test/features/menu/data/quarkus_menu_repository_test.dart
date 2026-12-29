@@ -297,6 +297,57 @@ void main() {
       expect(transport.requests.length, 2);
     });
 
+    test('invalidates cache when active language changes', () async {
+      var lang = 'en';
+      final transport = _FakeTransport()
+        ..handler = (_) async => HttpResponse(
+          statusCode: 200,
+          headers: const {},
+          bodyBytes: utf8.encode(_sampleMenuJson),
+        );
+      final repo = QuarkusMenuRepository(
+        transport,
+        _FakeAuth(),
+        _FakeCredentials(),
+        resolveAcceptLanguage: () => lang,
+      );
+
+      await repo.loadMenu();
+      await repo.loadMenu();
+      expect(transport.requests.length, 1);
+
+      lang = 'pt-BR';
+      await repo.loadMenu();
+      expect(transport.requests.length, 2);
+    });
+
+    test(
+      'cancels in-flight menu response when active language changes',
+      () async {
+        var lang = 'en';
+        final transport = _FakeTransport()
+          ..handler = (_) async {
+            lang = 'pt-BR';
+            return HttpResponse(
+              statusCode: 200,
+              headers: const {},
+              bodyBytes: utf8.encode(_sampleMenuJson),
+            );
+          };
+        final repo = QuarkusMenuRepository(
+          transport,
+          _FakeAuth(),
+          _FakeCredentials(),
+          resolveAcceptLanguage: () => lang,
+        );
+
+        await expectLater(
+          repo.loadMenu(),
+          throwsA(isA<MenuCancelledFailure>()),
+        );
+      },
+    );
+
     test('does not renew on 401 SESSION_REVOKED and clears cache', () async {
       final transport = _FakeTransport()
         ..handler = (_) async => throw const net.HttpFailure(

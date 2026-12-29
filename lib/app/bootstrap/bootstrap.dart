@@ -4,6 +4,7 @@ import 'package:app_flutter/app/app.dart';
 import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
+import 'package:app_flutter/app/localization/app_locale.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
@@ -11,8 +12,10 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/data/network/device_user_agent.dart';
 import 'package:app_flutter/shared/data/platform/app_version_reader.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:flutter/services.dart'
     show AssetManifest, appFlavor, rootBundle;
@@ -28,12 +31,17 @@ Future<void> bootstrap() async {
   final documentsDirectory = await getApplicationDocumentsDirectory();
   final userAgent = await DeviceUserAgent.resolve();
   final installedVersion = await DeviceAppVersion.resolve();
+  final initialAcceptLanguage = apiLanguageForLocales(
+    WidgetsBinding.instance.platformDispatcher.locales,
+    AppLocalizations.supportedLocales,
+  );
 
   await configureDependencies(
     GetIt.instance,
     environment: environment,
     apiBaseUrl: await localProductionEndpoint(environment),
     userAgent: userAgent,
+    initialAcceptLanguage: initialAcceptLanguage,
     invalidationDirectory: Directory(
       p.join((await getApplicationSupportDirectory()).path, 'session-blocks'),
     ),
@@ -94,6 +102,9 @@ Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
   return App(
     themeViewModel: themeViewModel,
     session: session,
+    appLanguage: container.isRegistered<AppLanguage>()
+        ? container<AppLanguage>()
+        : null,
     accountDisplayName: container<AccountDisplayName>(),
     createAuthViewModel: session == null
         ? null
