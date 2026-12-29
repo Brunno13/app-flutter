@@ -5,19 +5,23 @@ import 'package:app_flutter/features/menu/domain/errors/menu_failure.dart';
 import 'package:app_flutter/features/menu/domain/models/menu_catalog.dart';
 import 'package:app_flutter/features/menu/domain/repositories/menu_repository.dart';
 import 'package:app_flutter/shared/data/network/feature_read_backoff.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
 
 class _MenuGeneration {
-  const _MenuGeneration(this.userId, this.sessionId);
+  const _MenuGeneration(this.userId, this.sessionId, this.language);
 
   final String userId;
   final String? sessionId;
+  final String language;
 
   bool matches(_MenuGeneration other) =>
-      userId == other.userId && sessionId == other.sessionId;
+      userId == other.userId &&
+      sessionId == other.sessionId &&
+      language == other.language;
 }
 
 /// Menu repository backed by `GET /app/menu` (API Quarkus `v1.8.0` / AQK-28).
@@ -32,6 +36,7 @@ class QuarkusMenuRepository implements MenuRepository {
     this._credentials, {
     this.timeout,
     FeatureReadBackoff? backoff,
+    this._resolveAcceptLanguage,
   }) : _backoff = backoff ?? FeatureReadBackoff();
 
   static const String _menuPath = '/app/menu';
@@ -41,6 +46,7 @@ class QuarkusMenuRepository implements MenuRepository {
   final MenuCallCredentials _credentials;
   final Duration? timeout;
   final FeatureReadBackoff _backoff;
+  final String? Function()? _resolveAcceptLanguage;
   int _cacheRevision = 0;
 
   _MenuGeneration? _cachedGeneration;
@@ -53,7 +59,11 @@ class QuarkusMenuRepository implements MenuRepository {
       clearCache();
       throw const MenuUnauthorizedFailure();
     }
-    return _MenuGeneration(userId, session.sessionId);
+    return _MenuGeneration(
+      userId,
+      session.sessionId,
+      effectiveAcceptLanguage(_resolveAcceptLanguage),
+    );
   }
 
   bool _ownsGeneration(_MenuGeneration generation) {
@@ -111,7 +121,11 @@ class QuarkusMenuRepository implements MenuRepository {
 
   void _checkRequest(_MenuGeneration generation, int revision) {
     if (!_ownsGeneration(generation)) throw const MenuUnauthorizedFailure();
-    if (revision != _cacheRevision) throw const MenuCancelledFailure();
+    if (revision != _cacheRevision ||
+        generation.language !=
+            effectiveAcceptLanguage(_resolveAcceptLanguage)) {
+      throw const MenuCancelledFailure();
+    }
   }
 
   Future<HttpResponse> _sendGetProtected(

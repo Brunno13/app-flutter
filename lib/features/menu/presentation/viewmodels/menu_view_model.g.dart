@@ -142,6 +142,18 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
   }
 
   @override
+  void invalidate({bool pendingReload = false}) {
+    final _$actionInfo = _$MenuViewModelBaseActionController.startAction(
+      name: 'MenuViewModelBase.invalidate',
+    );
+    try {
+      return super.invalidate(pendingReload: pendingReload);
+    } finally {
+      _$MenuViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void reset() {
     final _$actionInfo = _$MenuViewModelBaseActionController.startAction(
       name: 'MenuViewModelBase.reset',

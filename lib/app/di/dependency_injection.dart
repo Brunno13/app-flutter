@@ -39,6 +39,7 @@ import 'package:app_flutter/features/security/presentation/viewmodels/security_v
 import 'package:app_flutter/objectbox.g.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
 import 'package:app_flutter/shared/data/security/flutter_secure_storage_adapter.dart';
+import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -76,10 +77,13 @@ Future<void> configureDependencies(
   String? objectBoxDirectory,
   String? apiBaseUrl,
   String? userAgent,
+  String? initialAcceptLanguage,
   SecureStorage? secureStorage,
   Directory? invalidationDirectory,
 }) async {
   container.registerSingleton<AppEnvironment>(environment);
+  final appLanguage = AppLanguage(initialAcceptLanguage);
+  container.registerSingleton<AppLanguage>(appLanguage);
   // Bootstrap can supply a local deployment URL when no define is present.
   final appConfig = apiBaseUrl != null
       ? AppConfig(environment: environment, apiBaseUrl: apiBaseUrl)
@@ -149,6 +153,7 @@ Future<void> configureDependencies(
       () => DioHttpTransport(
         baseUrl: endpoint,
         userAgent: userAgent,
+        resolveAcceptLanguage: () => appLanguage.tag,
         // Resolved lazily at failure time to avoid a circular dependency
         // between HttpTransport and AuthRepository while keeping shared/
         // independent of app/ and features/ (ARCH002).
@@ -336,6 +341,7 @@ Future<void> configureDependencies(
           concrete,
           _MenuSessionBridge(concrete),
           backoff: featureReadBackoff,
+          resolveAcceptLanguage: () => appLanguage.tag,
         );
       }
       throw StateError('Auth adapter is not the Quarkus implementation.');
@@ -348,6 +354,7 @@ Future<void> configureDependencies(
           concrete,
           _HomeSessionBridge(concrete),
           backoff: featureReadBackoff,
+          resolveAcceptLanguage: () => appLanguage.tag,
         );
       }
       throw StateError('Auth adapter is not the Quarkus implementation.');

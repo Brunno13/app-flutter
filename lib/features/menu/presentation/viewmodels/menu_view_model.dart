@@ -101,21 +101,36 @@ abstract class MenuViewModelBase with Store {
     }
   }
 
+  void _clearCatalog({required bool isLoading}) {
+    _requestId++;
+    _repository.clearCache();
+    catalog = null;
+    this.isLoading = isLoading;
+    failure = null;
+  }
+
+  /// Invalidates cached and displayed catalog data without issuing a network
+  /// request, preserving [searchQuery] and discarding any in-flight responses
+  /// from prior revisions.
+  ///
+  /// Set [pendingReload] to `true` when the caller will reload immediately
+  /// after the session is ready so the view stays in its loading state.
+  @action
+  void invalidate({bool pendingReload = false}) {
+    if (_disposed) return;
+    _clearCatalog(isLoading: pendingReload);
+  }
+
   @action
   Future<void> invalidateAndReload() async {
     if (_disposed) return;
-    _repository.clearCache();
-    catalog = null;
+    _clearCatalog(isLoading: true);
     await load(forceRefresh: true);
   }
 
   @action
   void reset() {
-    _requestId++;
-    _repository.clearCache();
-    catalog = null;
-    isLoading = false;
-    failure = null;
+    _clearCatalog(isLoading: false);
     searchQuery = '';
   }
 

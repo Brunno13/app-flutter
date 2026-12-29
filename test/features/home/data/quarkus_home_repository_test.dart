@@ -237,4 +237,44 @@ void main() {
       );
     },
   );
+
+  test(
+    'invalidates cache and cancels stale home responses on language change',
+    () async {
+      var lang = 'en';
+      final transport = _FakeTransport()
+        ..handler = (_) async => HttpResponse(
+          statusCode: 200,
+          headers: const {},
+          bodyBytes: utf8.encode(_sampleFeedJson),
+        );
+      final repo = QuarkusHomeRepository(
+        transport,
+        _FakeAuth(),
+        _FakeCredentials(),
+        resolveAcceptLanguage: () => lang,
+      );
+
+      await repo.loadHome();
+      await repo.loadHome();
+      expect(transport.requests.length, 1);
+
+      lang = 'pt-BR';
+      await repo.loadHome();
+      expect(transport.requests.length, 2);
+
+      transport.handler = (_) async {
+        lang = 'en';
+        return HttpResponse(
+          statusCode: 200,
+          headers: const {},
+          bodyBytes: utf8.encode(_sampleFeedJson),
+        );
+      };
+      await expectLater(
+        repo.loadHome(forceRefresh: true),
+        throwsA(isA<HomeCancelledFailure>()),
+      );
+    },
+  );
 }

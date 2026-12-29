@@ -801,4 +801,95 @@ void main() {
       expect(calls, ['stale-token-1', 'current-token-2']);
     });
   });
+
+  group('centralized Accept-Language header', () {
+    test('injects dynamic Accept-Language, honors validated overrides, deduplicates casing and drops invalid tags', () async {
+      final server = await LoopbackServer.start();
+      addTearDown(server.stop);
+      String? currentTag = 'en';
+      final transport = DioHttpTransport(
+        baseUrl: Uri.parse(server.origin),
+        resolveAcceptLanguage: () => currentTag,
+      );
+      addTearDown(transport.dispose);
+
+      // 1. Default dynamic value (`en`).
+      await transport.send(
+        HttpRequest(method: HttpMethod.get, path: '/app/menu'),
+      );
+      expect(server.requests.last.headers['accept-language'], ['en']);
+
+      // 2. Dynamic update (`pt-BR`) applies without recreating the transport.
+      currentTag = 'pt-BR';
+      await transport.send(
+        HttpRequest(method: HttpMethod.get, path: '/app/home'),
+      );
+      expect(server.requests.last.headers['accept-language'], ['pt-BR']);
+
+      // 3. Explicit case-insensitive override is preserved without duplication.
+      await transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/app/home',
+          headers: const {'accept-language': 'en-US'},
+        ),
+      );
+      expect(server.requests.last.headers['accept-language'], ['en-US']);
+
+      // 4. Valid RFC 9110 language-range override is preserved.
+      await transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/app/home',
+          headers: const {'Accept-Language': 'en-US, pt-BR;q=0.8'},
+        ),
+      );
+      expect(server.requests.last.headers['accept-language'], [
+        'en-US, pt-BR;q=0.8',
+      ]);
+
+      // 5. Empty or whitespace override falls back to the central language.
+      await transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/app/home',
+          headers: const {'accept-language': '   '},
+        ),
+      );
+      expect(server.requests.last.headers['accept-language'], ['pt-BR']);
+
+      // 6. Malformed/CRLF override falls back to the central language.
+      await transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/app/home',
+          headers: const {'accept-language': 'en\r\nX-Injected: 1'},
+        ),
+      );
+      expect(server.requests.last.headers['accept-language'], ['pt-BR']);
+
+      // 7. Duplicate keys with different casing collapse to one canonical value.
+      await transport.send(
+        HttpRequest(
+          method: HttpMethod.get,
+          path: '/app/home',
+          headers: const {'Accept-Language': 'en', 'accept-language': 'pt-BR'},
+        ),
+      );
+      expect(server.requests.last.headers['accept-language'], ['pt-BR']);
+
+      // 8. Invalid or null central value is safely omitted.
+      currentTag = 'pt-BR\r\nX-Injected: 1';
+      await transport.send(
+        HttpRequest(method: HttpMethod.get, path: '/status'),
+      );
+      expect(server.requests.last.headers['accept-language'], isNull);
+
+      currentTag = null;
+      await transport.send(
+        HttpRequest(method: HttpMethod.get, path: '/status'),
+      );
+      expect(server.requests.last.headers['accept-language'], isNull);
+    });
+  });
 }
