@@ -6,11 +6,24 @@
 /// diagnostics through them.
 sealed class NetworkFailure implements Exception {
   const NetworkFailure();
+
+  /// True when the failure occurred before any HTTP request bytes were
+  /// transmitted to the server (offline, DNS failure, refused connection,
+  /// TLS handshake failure, or connection timeout). Single-use tokens such
+  /// as refresh tokens are guaranteed unconsumed in these cases.
+  bool get isPreTransmission => false;
 }
 
 /// The request exceeded its time budget (connection, send or receive).
 final class TimeoutFailure extends NetworkFailure {
-  const TimeoutFailure();
+  const TimeoutFailure({this.beforeSend = false});
+
+  /// True only for connection-phase timeouts (`connectTimeout`), before
+  /// the HTTP request payload was transmitted.
+  final bool beforeSend;
+
+  @override
+  bool get isPreTransmission => beforeSend;
 
   @override
   String toString() => 'TimeoutFailure';
@@ -28,7 +41,13 @@ final class CancelledFailure extends NetworkFailure {
 /// failure, or a TLS verification failure. Transport security is never
 /// downgraded, so certificate failures land here and callers fail closed.
 final class UnavailableFailure extends NetworkFailure {
-  const UnavailableFailure();
+  const UnavailableFailure({this.beforeSend = false});
+
+  /// Set only when the adapter can prove that it never sent the body.
+  final bool beforeSend;
+
+  @override
+  bool get isPreTransmission => beforeSend;
 
   @override
   String toString() => 'UnavailableFailure';

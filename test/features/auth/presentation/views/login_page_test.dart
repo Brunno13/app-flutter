@@ -85,10 +85,16 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Service unavailable'), findsOneWidget);
     expect(
-      find.text('Could not reach the service. Check your connection.'),
+      find.text(
+        'The service is not responding right now. Check your connection and try again.',
+      ),
       findsOneWidget,
     );
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Service unavailable'), findsNothing);
   });
 
   testWidgets('the done action submits the form', (tester) async {

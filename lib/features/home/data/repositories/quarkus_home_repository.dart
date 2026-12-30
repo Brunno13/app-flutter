@@ -1,36 +1,22 @@
 import 'package:app_flutter/features/auth/auth.dart' as auth;
 import 'package:app_flutter/features/home/data/mappers/home_response_mapper.dart';
+import 'package:app_flutter/features/home/data/persistence/home_feed_cache.dart';
 import 'package:app_flutter/features/home/data/repositories/home_call_credentials.dart';
 import 'package:app_flutter/features/home/domain/errors/home_failure.dart';
 import 'package:app_flutter/features/home/domain/models/home_feed.dart';
 import 'package:app_flutter/features/home/domain/repositories/home_repository.dart';
 import 'package:app_flutter/shared/data/network/feature_read_backoff.dart';
+import 'package:app_flutter/shared/data/network/protected_request.dart';
+import 'package:app_flutter/shared/data/persistence/catalog_snapshots.dart';
 import 'package:app_flutter/shared/domain/features/feature_badge.dart';
 import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
+import 'package:app_flutter/shared/domain/network/session_generation.dart';
 
-class _HomeGeneration {
-  const _HomeGeneration(this.userId, this.sessionId, this.language);
-
-  final String userId;
-  final String? sessionId;
-  final String language;
-
-  bool matches(_HomeGeneration other) =>
-      userId == other.userId &&
-      sessionId == other.sessionId &&
-      language == other.language;
-}
-
-/// Home summary repository backed by `GET /app/home` and
-/// `GET /app/home/{featureId}` (API Quarkus `v1.8.0` / AQK-28).
-///
-/// Honors `Cache-Control: private, no-store` by keeping at most a strictly
-/// session-scoped in-memory snapshot cleared on logout, account change,
-/// `401 SESSION_REVOKED`, or explicit invalidation.
+/// Synchronizes a localized, account-scoped display snapshot.
 class QuarkusHomeRepository implements HomeRepository {
   QuarkusHomeRepository(
     this._transport,
@@ -39,7 +25,10 @@ class QuarkusHomeRepository implements HomeRepository {
     this.timeout,
     FeatureReadBackoff? backoff,
     this._resolveAcceptLanguage,
-  }) : _backoff = backoff ?? FeatureReadBackoff();
+    HomeFeedCache? cache,
+    this._invalidateRelated,
+  }) : _snapshots = CatalogSnapshots<HomeFeed>(cache),
+       _backoff = backoff ?? FeatureReadBackoff();
 
   static const String _homePath = '/app/home';
 
@@ -49,60 +38,84 @@ class QuarkusHomeRepository implements HomeRepository {
   final Duration? timeout;
   final FeatureReadBackoff _backoff;
   final String? Function()? _resolveAcceptLanguage;
-  int _cacheRevision = 0;
+  final CatalogSnapshots<HomeFeed> _snapshots;
+  final void Function()? _invalidateRelated;
 
-  _HomeGeneration? _cachedGeneration;
-  HomeFeed? _cachedFeed;
-
-  _HomeGeneration _requireGeneration() {
+  SessionGeneration? _generation() {
     final session = _auth.currentSession;
-    final userId = _credentials.userId;
-    if (session == null || userId == null || session.user.id != userId) {
-      clearCache();
-      throw const HomeUnauthorizedFailure();
-    }
-    return _HomeGeneration(
-      userId,
-      session.sessionId,
-      effectiveAcceptLanguage(_resolveAcceptLanguage),
+    return SessionGeneration.capture(
+      session?.user.id,
+      session?.sessionId,
+      _credentials.userId,
     );
   }
 
-  bool _ownsGeneration(_HomeGeneration generation) {
-    final session = _auth.currentSession;
-    return session != null &&
-        session.user.id == generation.userId &&
-        session.sessionId == generation.sessionId &&
-        _credentials.userId == generation.userId;
+  CatalogScope? _activeScope() {
+    final generation = _generation();
+    return generation == null
+        ? null
+        : CatalogScope(
+            generation,
+            effectiveAcceptLanguage(_resolveAcceptLanguage),
+          );
   }
 
-  Map<String, String> _headers(String token) => <String, String>{
-    'Accept': 'application/json',
-    'Cache-Control': 'no-store',
-    'Pragma': 'no-cache',
-    'Authorization': 'Bearer $token',
-  };
+  @override
+  HomeFeed? readCachedHome() {
+    final scope = _activeScope();
+    return scope == null ? null : _snapshots.read(scope);
+  }
+
+  @override
+  Stream<HomeFeed?> watchHome() {
+    final scope = _activeScope();
+    if (scope == null) return Stream.value(null);
+    return _snapshots
+        .watch(scope)
+        .map((value) => scope.matches(_activeScope()) ? value : null);
+  }
+
+  CatalogScope _requireGeneration() =>
+      _activeScope() ?? (throw const HomeUnauthorizedFailure());
+
+  bool _ownsGeneration(CatalogScope scope) =>
+      scope.generation.matches(_generation());
+
+  @override
+  void cancelPending() => _snapshots.revision++;
+
+  void clearLocal() => _snapshots.clear(_credentials.userId);
+
+  void clearSession() => _snapshots.clear();
 
   @override
   void clearCache() {
-    _cacheRevision++;
-    _cachedGeneration = null;
-    _cachedFeed = null;
+    try {
+      clearLocal();
+    } finally {
+      _invalidateRelated?.call();
+    }
+  }
+
+  void dispose() => _snapshots.dispose();
+
+  HomeFeed _persist(CatalogScope scope, HomeFeed snapshot) {
+    try {
+      return _snapshots.write(scope, snapshot);
+    } on Object {
+      throw const HomeUnexpectedFailure();
+    }
   }
 
   @override
   Future<HomeFeed> loadHome({bool forceRefresh = false}) async {
     final generation = _requireGeneration();
-    final cached = _cachedFeed;
-    final cachedGen = _cachedGeneration;
-    if (!forceRefresh &&
-        cached != null &&
-        cachedGen != null &&
-        cachedGen.matches(generation)) {
-      return cached;
+    if (!forceRefresh) {
+      final cached = _snapshots.read(generation);
+      if (cached != null) return cached;
     }
 
-    final revision = ++_cacheRevision;
+    final revision = ++_snapshots.revision;
     final response = await _sendGetProtected(_homePath, generation, revision);
     _checkRequest(generation, revision);
     if (response.statusCode != 200) {
@@ -116,9 +129,7 @@ class QuarkusHomeRepository implements HomeRepository {
       throw const HomeUnexpectedFailure();
     }
     final feed = HomeResponseMapper.parseFeed(rawBody);
-    _cachedGeneration = generation;
-    _cachedFeed = feed;
-    return feed;
+    return _persist(generation, feed);
   }
 
   @override
@@ -129,7 +140,7 @@ class QuarkusHomeRepository implements HomeRepository {
       throw const HomeUnexpectedFailure();
     }
     final path = '$_homePath/${Uri.encodeComponent(trimmed)}';
-    final revision = _cacheRevision;
+    final revision = _snapshots.revision;
     final response = await _sendGetProtected(path, generation, revision);
     _checkRequest(generation, revision);
     if (response.statusCode != 200) {
@@ -144,17 +155,28 @@ class QuarkusHomeRepository implements HomeRepository {
     }
     final widget = HomeResponseMapper.parseWidget(rawBody);
     if (widget.featureId != trimmed) throw const HomeUnexpectedFailure();
-    final cached = _cachedFeed;
-    final cachedGen = _cachedGeneration;
-    if (cached != null && cachedGen != null && cachedGen.matches(generation)) {
-      _cachedFeed = cached.replaceWidget(widget);
+    final cached = _snapshots.read(generation);
+    if (cached == null ||
+        !cached.widgets.any((item) => item.featureId == trimmed)) {
+      return widget;
     }
-    return widget;
+    final persisted = _persist(generation, cached.replaceWidget(widget));
+    return persisted.widgets.firstWhere((item) => item.featureId == trimmed);
   }
 
-  void _checkRequest(_HomeGeneration generation, int revision) {
+  void _removeDeniedWidget(CatalogScope scope, String featureId) {
+    final remaining = _snapshots.read(scope)?.removeWidget(featureId);
+    // Drop the revoked item across all translations. Keep allowed siblings
+    // for the visible locale even if the next network request fails.
+    clearCache();
+    if (remaining != null && remaining.widgets.isNotEmpty) {
+      _persist(scope, remaining);
+    }
+  }
+
+  void _checkRequest(CatalogScope generation, int revision) {
     if (!_ownsGeneration(generation)) throw const HomeUnauthorizedFailure();
-    if (revision != _cacheRevision ||
+    if (revision != _snapshots.revision ||
         generation.language !=
             effectiveAcceptLanguage(_resolveAcceptLanguage)) {
       throw const HomeCancelledFailure();
@@ -163,40 +185,17 @@ class QuarkusHomeRepository implements HomeRepository {
 
   Future<HttpResponse> _sendGetProtected(
     String path,
-    _HomeGeneration generation,
+    CatalogScope generation,
     int revision,
   ) async {
-    final token = _credentials.accessToken;
-    if (token == null) throw const HomeUnauthorizedFailure();
     try {
-      return await _request(path, token, generation, revision);
-    } on net.HttpFailure catch (failure) {
-      // The transport handles SESSION_REVOKED for the exact token that sent
-      // the request. A previous session must never renew the current one.
-      if (failure.statusCode != 401 || failure.isSessionRevoked) {
-        throw _mapNetworkFailure(failure);
-      }
-      _checkRequest(generation, revision);
-      if (_credentials.accessToken == token) {
-        try {
-          await _auth.renew();
-        } on Exception {
-          _checkRequest(generation, revision);
-          clearCache();
-          throw const HomeUnauthorizedFailure();
-        }
-        _checkRequest(generation, revision);
-      }
-      final nextToken = _credentials.accessToken;
-      if (nextToken == null || nextToken == token) {
-        clearCache();
-        throw const HomeUnauthorizedFailure();
-      }
-      try {
-        return await _request(path, nextToken, generation, revision);
-      } on net.NetworkFailure catch (error) {
-        throw _mapNetworkFailure(error);
-      }
+      return await sendProtected(
+        method: HttpMethod.get,
+        accessToken: () => _credentials.accessToken,
+        checkCurrent: () => _checkRequest(generation, revision),
+        renew: _auth.renew,
+        send: (token) => _request(path, token, generation, revision),
+      );
     } on net.NetworkFailure catch (failure) {
       throw _mapNetworkFailure(failure);
     }
@@ -205,7 +204,7 @@ class QuarkusHomeRepository implements HomeRepository {
   Future<HttpResponse> _request(
     String path,
     String token,
-    _HomeGeneration generation,
+    CatalogScope generation,
     int revision,
   ) async {
     _checkRequest(generation, revision);
@@ -219,7 +218,7 @@ class QuarkusHomeRepository implements HomeRepository {
         HttpRequest(
           method: HttpMethod.get,
           path: path,
-          headers: _headers(token),
+          headers: protectedHeaders(token),
           timeout: timeout,
         ),
       );
@@ -243,6 +242,15 @@ class QuarkusHomeRepository implements HomeRepository {
         );
       }
       _checkRequest(generation, revision);
+      if (failure.isFeatureDisabled ||
+          failure.isFeatureAccessDenied ||
+          (path != _homePath && failure.statusCode == 404)) {
+        if (path != _homePath) {
+          _removeDeniedWidget(generation, path.split('/').last);
+        } else {
+          clearCache();
+        }
+      }
       rethrow;
     }
   }

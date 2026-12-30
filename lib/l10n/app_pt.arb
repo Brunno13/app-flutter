@@ -244,6 +244,10 @@
   "@profileCancelled": {
     "description": "Orientação quando a ação foi cancelada."
   },
+  "profileSyncFailed": "Não foi possível sincronizar o perfil neste dispositivo. Recarregue para conferir as alterações.",
+  "@profileSyncFailed": {
+    "description": "Profile snapshot sync failure after a server response."
+  },
   "profileUnexpected": "A ação de perfil falhou. Tente novamente mais tarde.",
   "@profileUnexpected": {
     "description": "Orientação para qualquer outra falha de perfil."
@@ -715,6 +719,14 @@
   "serviceUnavailableTitle": "Serviço indisponível",
   "@serviceUnavailableTitle": {
     "description": "Título do alerta de erro quando um serviço do backend está indisponível."
+  },
+  "serviceUnavailableMessage": "O serviço não está respondendo no momento. Verifique sua conexão e tente novamente.",
+  "@serviceUnavailableMessage": {
+    "description": "Mensagem unificada de alerta exibida em todas as telas quando o serviço do backend não responde, expira ou está sem conexão."
+  },
+  "actionTryAgain": "Tentar novamente",
+  "@actionTryAgain": {
+    "description": "Rótulo padrão da ação inline dentro dos alertas de erro para repetir uma solicitação que falhou."
   },
   "loginNoAccountPrompt": "Não tem uma conta?",
   "@loginNoAccountPrompt": {

@@ -210,6 +210,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCancelled => 'The action was cancelled.';
 
   @override
+  String get profileSyncFailed =>
+      'Could not sync the profile on this device. Reload to check the latest changes.';
+
+  @override
   String get profileUnexpected => 'The profile action failed. Try again later.';
 
   @override
@@ -609,6 +613,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceUnavailableTitle => 'Service unavailable';
+
+  @override
+  String get serviceUnavailableMessage =>
+      'The service is not responding right now. Check your connection and try again.';
+
+  @override
+  String get actionTryAgain => 'Try again';
 
   @override
   String get loginNoAccountPrompt => 'Don\'t have an account?';

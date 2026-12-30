@@ -8,6 +8,7 @@ import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:mobx/mobx.dart';
 
 /// Edit profile screen page: owns the name draft and the photo sheet.
 ///
@@ -25,10 +26,16 @@ class EditProfilePage extends StatefulWidget {
   State<EditProfilePage> createState() => _EditProfilePageState();
 }
 
+enum _EditProfileRetryAction { reload, saveName, changePhoto, removePhoto }
+
 class _EditProfilePageState extends State<EditProfilePage> {
   late final ProfileViewModel _model;
   late final TextEditingController _nameController;
+  ReactionDisposer? _profileNameReaction;
   bool _isSeeding = false;
+  bool _hasUserEditedName = false;
+  _EditProfileRetryAction _lastFailedAction = _EditProfileRetryAction.reload;
+  AvatarImageOrigin? _lastPhotoOrigin;
 
   @override
   void initState() {
@@ -36,9 +43,23 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _model = widget.viewModel;
     _nameController = TextEditingController(text: _model.profile?.name ?? '');
     _nameController.addListener(_onDraftChanged);
+    _profileNameReaction = reaction<String?>((_) => _model.profile?.name, (_) {
+      if (mounted && !_hasUserEditedName) {
+        _seedNameField();
+      }
+    });
     if (_model.profile == null) {
       // Deep link without a prior confirmed read: load and seed the field.
       unawaited(_reload());
+    } else if (!_model.isServerConfirmed) {
+      // Cached profile exists from ObjectBox, but live connectivity has not
+      // been confirmed yet. Reuse an in-flight verification or existing
+      // service-unavailable failure, or start a live check so write controls
+      // stay locked until the server confirms.
+      if (!_model.isLoading &&
+          !isProfileServiceUnavailableFailure(_model.failure)) {
+        unawaited(_reload());
+      }
     } else if (_model.failure != null && !_model.avatarLoadFailed) {
       // Clear stale edit/validation errors left in the shared view-model
       // from a previous visit while preserving active avatar-load failures.
@@ -53,6 +74,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   void dispose() {
+    _profileNameReaction?.call();
+    _profileNameReaction = null;
     _nameController.removeListener(_onDraftChanged);
     _nameController.dispose();
     super.dispose();
@@ -60,6 +83,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   void _onDraftChanged() {
     if (_isSeeding) return;
+    _hasUserEditedName = true;
     if (_model.failure is InvalidNameFailure) {
       _model.clearFailure();
     }
@@ -75,14 +99,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
       _nameController
         ..text = confirmed
         ..selection = TextSelection.collapsed(offset: confirmed.length);
+      _hasUserEditedName = false;
     } finally {
       _isSeeding = false;
     }
   }
 
   Future<void> _reload() async {
+    _lastFailedAction = _EditProfileRetryAction.reload;
     await _model.load();
-    if (!mounted) return;
+    if (!mounted || _hasUserEditedName) return;
     _seedNameField();
   }
 
@@ -93,6 +119,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     // a conflict shows the latest server data so the draft can be reviewed.
     // Any other failure keeps the draft open for correction.
     if (saved) {
+      _lastFailedAction = _EditProfileRetryAction.reload;
       _seedNameField();
       final l10n = AppLocalizations.of(context)!;
       showDsSnackBar(
@@ -101,7 +128,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
         tone: DsSnackbarTone.success,
       );
     } else if (_model.failure is ConflictFailure) {
+      _lastFailedAction = _EditProfileRetryAction.reload;
       _seedNameField();
+    } else if (_model.failure != null &&
+        _model.failure is! InvalidNameFailure) {
+      _lastFailedAction = _EditProfileRetryAction.saveName;
     }
   }
 
@@ -110,12 +141,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
     await _model.changePhoto(origin);
     if (!mounted) return;
     if (_model.avatarRevision != beforeRevision && _model.failure == null) {
+      _lastFailedAction = _EditProfileRetryAction.reload;
       final l10n = AppLocalizations.of(context)!;
       showDsSnackBar(
         context,
         message: l10n.editProfilePhotoUpdated,
         tone: DsSnackbarTone.success,
       );
+    } else if (_model.failure != null) {
+      _lastFailedAction = _EditProfileRetryAction.changePhoto;
+      _lastPhotoOrigin = origin;
     }
   }
 
@@ -124,13 +159,37 @@ class _EditProfilePageState extends State<EditProfilePage> {
     await _model.removePhoto();
     if (!mounted) return;
     if (_model.avatarRevision != beforeRevision && _model.failure == null) {
+      _lastFailedAction = _EditProfileRetryAction.reload;
       final l10n = AppLocalizations.of(context)!;
       showDsSnackBar(
         context,
         message: l10n.editProfilePhotoRemoved,
         tone: DsSnackbarTone.success,
       );
+    } else if (_model.failure != null) {
+      _lastFailedAction = _EditProfileRetryAction.removePhoto;
     }
+  }
+
+  Future<void> _handleRetry() {
+    if (_model.profile == null ||
+        _model.avatarLoadFailed ||
+        _model.failure is ProfileSyncFailure) {
+      return _reload();
+    }
+    return switch (_lastFailedAction) {
+      _EditProfileRetryAction.saveName => _saveChanges(),
+      _EditProfileRetryAction.changePhoto => _handleChangePhoto(
+        _lastPhotoOrigin ?? AvatarImageOrigin.gallery,
+      ),
+      _EditProfileRetryAction.removePhoto => _handleRemovePhoto(),
+      _EditProfileRetryAction.reload => _reload(),
+    };
+  }
+
+  void _dismissFailure() {
+    _lastFailedAction = _EditProfileRetryAction.reload;
+    _model.clearFailure();
   }
 
   Future<void> _showPhotoActions() async {
@@ -192,6 +251,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
         profile: _model.profile,
         avatarBytes: _model.avatarBytes,
         avatarRevision: _model.avatarRevision,
+        isLoading: _model.isLoading,
+        isServerConfirmed: _model.isServerConfirmed,
         isBusy: _model.isBusy,
         isSavingName: _model.isSavingName,
         isUpdatingPhoto: _model.isChangingPhoto || _model.isRemovingPhoto,
@@ -200,7 +261,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
         nameController: _nameController,
         onChangePhoto: () => unawaited(_showPhotoActions()),
         onSaveChanges: () => unawaited(_saveChanges()),
-        onRetry: () => unawaited(_reload()),
+        onRetry: () => unawaited(_handleRetry()),
+        onDismissFailure: _dismissFailure,
       ),
     );
   }

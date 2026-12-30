@@ -1,3 +1,5 @@
+export 'package:app_flutter/shared/domain/network/renewal_outcome.dart';
+
 export 'domain/errors/auth_failure.dart';
 export 'domain/models/auth_session.dart';
 export 'domain/models/auth_user.dart';

@@ -1,6 +1,7 @@
 import 'package:app_flutter/app/theme/data/theme_preference_entity.dart';
 import 'package:app_flutter/app/theme/domain/theme_preferences.dart';
 import 'package:app_flutter/objectbox.g.dart';
+import 'package:app_flutter/shared/data/persistence/account_scope.dart';
 
 /// Only one active account per deployment, as in the secure session store.
 /// Synchronous transactions finish before logout or another login can run.
@@ -9,8 +10,7 @@ class ObjectBoxThemePreferences implements ThemePreferences {
     this._open, {
     required String environment,
     required Uri baseUrl,
-  }) : _scope =
-           '$environment:${baseUrl.toString().replaceFirst(RegExp(r'/$'), '')}';
+  }) : _scope = accountScope(environment, baseUrl);
 
   final Store Function() _open;
   final String _scope;

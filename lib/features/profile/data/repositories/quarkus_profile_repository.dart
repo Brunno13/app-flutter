@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,15 +10,12 @@ import 'package:app_flutter/features/profile/data/repositories/profile_call_cred
 import 'package:app_flutter/features/profile/domain/errors/profile_failure.dart';
 import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/features/profile/domain/repositories/profile_repository.dart';
+import 'package:app_flutter/shared/data/network/protected_request.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
-
-/// The session generation an operation started under: the holder identity
-/// and the server-side session that authorized it. A late response that no
-/// longer matches is discarded instead of applied.
-typedef _Generation = ({String userId, String? sessionId});
+import 'package:app_flutter/shared/domain/network/session_generation.dart';
 
 /// Profile repository backed by the published profile contract of API
 /// Quarkus v1.3.0: `/profile/me` and `/profile/me/avatar`.
@@ -30,7 +28,7 @@ typedef _Generation = ({String userId, String? sessionId});
 /// checked against the session that authorized the call, and transport
 /// failures map onto [ProfileFailure]. A 401 spends one serialized renewal
 /// of the session contract: reads repeat once with the successor, writes
-/// never repeat automatically. Cache writes are best-effort and scoped to
+/// never repeat automatically. Snapshot writes are scoped to
 /// the captured generation, so a late response never touches another
 /// account's data.
 class QuarkusProfileRepository implements ProfileRepository {
@@ -47,8 +45,7 @@ class QuarkusProfileRepository implements ProfileRepository {
   final ProfileCallCredentials _credentials;
 
   /// Display cache of the confirmed profile and photo; `null` without
-  /// ObjectBox. Optional by design: the cache never authorizes access and
-  /// never blocks a confirmed operation.
+  /// ObjectBox. A failed write requires a reload, never a mutation replay.
   final ProfileCache? cache;
 
   /// Per-request time budget; the transport default applies when null.
@@ -56,15 +53,104 @@ class QuarkusProfileRepository implements ProfileRepository {
 
   // Tracks the latest confirmed avatar metadata per generation in memory so
   // a failed cache.saveProfile never lets downloadAvatar serve stale bytes.
-  _Generation? _lastMetadataGeneration;
+  SessionGeneration? _lastMetadataGeneration;
   AvatarMetadata? _lastConfirmedAvatar;
   bool _profileCacheSyncFailed = false;
+  ProfileSnapshot? _memorySnapshot;
+  final StreamController<ProfileSnapshot?> _memoryChanges =
+      StreamController<ProfileSnapshot?>.broadcast();
+
+  void resetSession() {
+    _lastMetadataGeneration = null;
+    _lastConfirmedAvatar = null;
+    _profileCacheSyncFailed = false;
+    _memorySnapshot = null;
+    if (cache == null) _memoryChanges.add(null);
+  }
+
+  void dispose() => _memoryChanges.close();
+
+  @override
+  ProfileSnapshot? readCachedProfile() {
+    final userId = _generation()?.userId;
+    if (userId == null) {
+      return null;
+    }
+    final store = cache;
+    if (store != null) {
+      try {
+        return store.loadSnapshot(userId);
+      } on Object {
+        return null;
+      }
+    }
+    final memory = _memorySnapshot;
+    return memory != null && memory.profile.id == userId ? memory : null;
+  }
+
+  @override
+  Stream<ProfileSnapshot?> watchProfile() {
+    final userId = _generation()?.userId;
+    if (userId == null) {
+      return Stream<ProfileSnapshot?>.value(null);
+    }
+    final store = cache;
+    if (store != null) {
+      return store.watch(userId);
+    }
+    return _watchMemory(userId);
+  }
+
+  Stream<ProfileSnapshot?> _watchMemory(String userId) async* {
+    final forwarder = StreamController<ProfileSnapshot?>();
+    final sub = _memoryChanges.stream.listen((snapshot) {
+      if (snapshot == null || snapshot.profile.id == userId) {
+        forwarder.add(snapshot);
+      }
+    }, onDone: forwarder.close);
+    try {
+      forwarder.add(readCachedProfile());
+      yield* forwarder.stream;
+    } finally {
+      await sub.cancel();
+      await forwarder.close();
+    }
+  }
+
+  void _updateMemoryProfile(Profile profile, {Uint8List? avatarBytes}) {
+    if (cache != null) return;
+    final bytes = profile.avatar == null
+        ? null
+        : (avatarBytes ??
+              (_memorySnapshot?.profile.id == profile.id &&
+                      _memorySnapshot?.profile.avatar?.updatedAt ==
+                          profile.avatar?.updatedAt &&
+                      _memorySnapshot?.profile.avatar?.sizeBytes ==
+                          profile.avatar?.sizeBytes
+                  ? _memorySnapshot?.avatarBytes
+                  : null));
+    _memorySnapshot = ProfileSnapshot(profile: profile, avatarBytes: bytes);
+    if (!_memoryChanges.isClosed) _memoryChanges.add(_memorySnapshot);
+  }
+
+  void _updateMemoryAvatar(String userId, Uint8List? bytes) {
+    if (cache != null) return;
+    final current = _memorySnapshot;
+    if (current == null || current.profile.id != userId) return;
+    final nextProfile = bytes == null
+        ? Profile(
+            id: current.profile.id,
+            name: current.profile.name,
+            email: current.profile.email,
+            avatar: null,
+          )
+        : current.profile;
+    _memorySnapshot = ProfileSnapshot(profile: nextProfile, avatarBytes: bytes);
+    if (!_memoryChanges.isClosed) _memoryChanges.add(_memorySnapshot);
+  }
 
   static const String _profilePath = '/profile/me';
   static const String _avatarPath = '/profile/me/avatar';
-
-  /// The authorization scheme of the published contract.
-  static const String _tokenScheme = 'Bearer';
 
   /// The PNG signature every stored avatar starts with.
   static const List<int> _pngSignature = [
@@ -78,39 +164,19 @@ class QuarkusProfileRepository implements ProfileRepository {
     0x0A,
   ];
 
-  /// Headers of a protected operation: the no-store policy of the profile
-  /// routes plus the Bearer credential of the current session.
-  static Map<String, String> _headersFor(
-    String accessToken, {
-    String? accept,
-    String? contentType,
-  }) {
-    final headers = <String, String>{
-      'Accept': accept ?? 'application/json',
-      'Cache-Control': 'no-store',
-      'Pragma': 'no-cache',
-      'Authorization': '$_tokenScheme $accessToken',
-    };
-    if (contentType != null) headers['Content-Type'] = contentType;
-    return headers;
+  SessionGeneration? _generation() {
+    final session = _auth.currentSession;
+    return SessionGeneration.capture(
+      session?.user.id,
+      session?.sessionId,
+      _credentials.userId,
+    );
   }
 
-  _Generation _requireGeneration() {
-    final session = _auth.currentSession;
-    final userId = _credentials.userId;
-    if (session == null || userId == null || session.user.id != userId) {
-      throw const UnauthorizedFailure();
-    }
-    return (userId: userId, sessionId: session.sessionId);
-  }
-
-  bool _ownsGeneration(_Generation generation) {
-    final session = _auth.currentSession;
-    return session != null &&
-        session.user.id == generation.userId &&
-        session.sessionId == generation.sessionId &&
-        _credentials.userId == generation.userId;
-  }
+  SessionGeneration _requireGeneration() =>
+      _generation() ?? (throw const UnauthorizedFailure());
+  bool _ownsGeneration(SessionGeneration generation) =>
+      generation.matches(_generation());
 
   /// Sends a protected request. A 401 spends one serialized renewal of the
   /// session contract; reads repeat once with the successor token, writes
@@ -124,70 +190,40 @@ class QuarkusProfileRepository implements ProfileRepository {
   Future<HttpResponse> _sendProtected(
     HttpMethod method,
     String path, {
-    required _Generation generation,
-    required bool retryOnRenewal,
+    required SessionGeneration generation,
     String? accept,
     String? contentType,
     String? body,
     List<int>? bodyBytes,
   }) async {
-    var token = _credentials.accessToken;
-    if (token == null) throw const UnauthorizedFailure();
-    HttpResponse response;
     try {
-      response = await _transport.send(
-        HttpRequest(
-          method: method,
-          path: path,
-          headers: _headersFor(token, accept: accept, contentType: contentType),
-          body: body,
-          bodyBytes: bodyBytes,
-          timeout: timeout,
+      return await sendProtected(
+        method: method,
+        accessToken: () => _credentials.accessToken,
+        checkCurrent: () {
+          if (!_ownsGeneration(generation)) throw const CancelledFailure();
+        },
+        renew: _auth.renew,
+        send: (token) => _transport.send(
+          HttpRequest(
+            method: method,
+            path: path,
+            headers: protectedHeaders(
+              token,
+              accept: accept,
+              contentType: contentType,
+            ),
+            body: body,
+            bodyBytes: bodyBytes,
+            timeout: timeout,
+          ),
         ),
       );
-    } on net.NetworkFailure catch (failure) {
-      if (failure is net.HttpFailure && failure.isSessionRevoked) {
-        throw const UnauthorizedFailure();
-      }
-      response = _asFailureResponse(failure);
-    }
-    if (response.statusCode != 401) return response;
-    if (!_ownsGeneration(generation)) throw const UnauthorizedFailure();
-
-    auth.AuthSession? renewed;
-    try {
-      renewed = await _auth.renew();
-    } on Object {
-      renewed = null;
-    }
-    if (renewed == null || !_ownsGeneration(generation)) {
-      throw const UnauthorizedFailure();
-    }
-    token = _credentials.accessToken;
-    if (token == null) {
-      throw const UnauthorizedFailure();
-    }
-    if (!retryOnRenewal) {
+    } on ManualRetryRequired {
       throw const SessionRenewedRetryFailure();
-    }
-    try {
-      response = await _transport.send(
-        HttpRequest(
-          method: method,
-          path: path,
-          headers: _headersFor(token, accept: accept, contentType: contentType),
-          body: body,
-          bodyBytes: bodyBytes,
-          timeout: timeout,
-        ),
-      );
     } on net.NetworkFailure catch (failure) {
-      if (failure is net.HttpFailure && failure.isSessionRevoked) {
-        throw const UnauthorizedFailure();
-      }
-      response = _asFailureResponse(failure);
+      return _asFailureResponse(failure);
     }
-    return response;
   }
 
   /// Carries a [net.HttpFailure] status forward; any other transport
@@ -232,7 +268,6 @@ class QuarkusProfileRepository implements ProfileRepository {
       HttpMethod.get,
       _profilePath,
       generation: generation,
-      retryOnRenewal: true,
     );
     switch (response.statusCode) {
       case 200:
@@ -246,9 +281,8 @@ class QuarkusProfileRepository implements ProfileRepository {
     final profile = _parse(response);
     if (profile.id != generation.userId) throw const CancelledFailure();
     _recordConfirmedMetadata(generation, profile.avatar);
-    final profileSaved = _cacheProfile(profile);
-    if (!profileSaved) _clearCachedAvatar(generation.userId);
-    if (profile.avatar == null) _clearCachedAvatar(generation.userId);
+    _cacheProfile(profile);
+    _updateMemoryProfile(profile);
     return profile;
   }
 
@@ -265,7 +299,6 @@ class QuarkusProfileRepository implements ProfileRepository {
       HttpMethod.put,
       _profilePath,
       generation: generation,
-      retryOnRenewal: false,
       contentType: 'application/json',
       body: jsonEncode({'name': trimmed}),
     );
@@ -283,7 +316,8 @@ class QuarkusProfileRepository implements ProfileRepository {
     final profile = _parse(response);
     if (profile.id != generation.userId) throw const CancelledFailure();
     _recordConfirmedMetadata(generation, profile.avatar);
-    if (!_cacheProfile(profile)) _clearCachedAvatar(generation.userId);
+    _cacheProfile(profile);
+    _updateMemoryProfile(profile);
     return profile;
   }
 
@@ -299,7 +333,6 @@ class QuarkusProfileRepository implements ProfileRepository {
       HttpMethod.put,
       _avatarPath,
       generation: generation,
-      retryOnRenewal: false,
       contentType: multipart.contentType,
       bodyBytes: multipart.bytes,
     );
@@ -325,19 +358,15 @@ class QuarkusProfileRepository implements ProfileRepository {
       throw const UnexpectedResponseFailure();
     }
     _recordConfirmedMetadata(generation, metadata);
-    if (!_cacheProfile(profile)) _clearCachedAvatar(generation.userId);
-    _cacheAvatar(
-      userId: generation.userId,
-      bytes: pngBytes,
-      metadata: metadata,
-    );
+    _cacheProfile(profile, avatarBytes: pngBytes);
+    _updateMemoryProfile(profile, avatarBytes: pngBytes);
     return profile;
   }
 
   @override
   Future<Uint8List?> downloadAvatar() async {
     final generation = _requireGeneration();
-    final hasInMemoryMetadata = _lastMetadataGeneration == generation;
+    final hasInMemoryMetadata = generation.matches(_lastMetadataGeneration);
     final cached = _profileCacheSyncFailed
         ? null
         : _loadCachedAvatar(generation.userId);
@@ -357,12 +386,12 @@ class QuarkusProfileRepository implements ProfileRepository {
       HttpMethod.get,
       _avatarPath,
       generation: generation,
-      retryOnRenewal: true,
       accept: 'image/png',
     );
     if (response.statusCode == 404) {
       // The contract treats 404 on the avatar route as absence of photo.
-      if (_ownsGeneration(generation)) _clearCachedAvatar(generation.userId);
+      if (!_ownsGeneration(generation)) throw const CancelledFailure();
+      _removeAvatar(generation);
       return null;
     }
     switch (response.statusCode) {
@@ -391,6 +420,7 @@ class QuarkusProfileRepository implements ProfileRepository {
         metadata: cachedMetadata,
       );
     }
+    _updateMemoryAvatar(generation.userId, bytes);
     return bytes;
   }
 
@@ -401,7 +431,6 @@ class QuarkusProfileRepository implements ProfileRepository {
       HttpMethod.delete,
       _avatarPath,
       generation: generation,
-      retryOnRenewal: false,
     );
     switch (response.statusCode) {
       case 204:
@@ -412,10 +441,18 @@ class QuarkusProfileRepository implements ProfileRepository {
         throw _mapStatus(response.statusCode);
     }
     if (!_ownsGeneration(generation)) throw const CancelledFailure();
-    // The removal is confirmed: erase the cached photo immediately.
+    _removeAvatar(generation);
+  }
+
+  void _removeAvatar(SessionGeneration generation) {
     _recordConfirmedMetadata(generation, null);
-    _clearCachedAvatar(generation.userId);
-    _markNoAvatar(generation.userId);
+    try {
+      cache?.markNoAvatar(generation.userId);
+    } on Object {
+      _profileCacheSyncFailed = true;
+      throw const ProfileSyncFailure();
+    }
+    _updateMemoryAvatar(generation.userId, null);
   }
 
   Profile _parse(HttpResponse response) {
@@ -435,23 +472,20 @@ class QuarkusProfileRepository implements ProfileRepository {
   }
 
   void _recordConfirmedMetadata(
-    _Generation generation,
+    SessionGeneration generation,
     AvatarMetadata? metadata,
   ) {
     _lastMetadataGeneration = generation;
     _lastConfirmedAvatar = metadata;
   }
 
-  // Display cache only: a storage failure never blocks a confirmed
-  // operation. Returns whether the cache write succeeded.
-  bool _cacheProfile(Profile profile) {
+  void _cacheProfile(Profile profile, {Uint8List? avatarBytes}) {
     try {
-      cache?.saveProfile(profile);
+      cache?.saveProfile(profile, avatarBytes: avatarBytes);
       _profileCacheSyncFailed = false;
-      return true;
     } on Object {
       _profileCacheSyncFailed = true;
-      return false;
+      throw const ProfileSyncFailure();
     }
   }
 
@@ -463,7 +497,7 @@ class QuarkusProfileRepository implements ProfileRepository {
     try {
       cache?.saveAvatar(userId: userId, bytes: bytes, metadata: metadata);
     } on Object {
-      // Fail open.
+      throw const ProfileSyncFailure();
     }
   }
 
@@ -480,22 +514,6 @@ class QuarkusProfileRepository implements ProfileRepository {
       return cache?.loadAvatar(userId);
     } on Object {
       return null;
-    }
-  }
-
-  void _clearCachedAvatar(String userId) {
-    try {
-      cache?.clearAvatar(userId);
-    } on Object {
-      // Fail open.
-    }
-  }
-
-  void _markNoAvatar(String userId) {
-    try {
-      cache?.markNoAvatar(userId);
-    } on Object {
-      // Fail open.
     }
   }
 }

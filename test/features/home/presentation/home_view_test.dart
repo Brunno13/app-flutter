@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show SemanticsAction;
 
 import 'package:app_flutter/app/theme/app_theme.dart';
@@ -10,20 +11,51 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeHomeRepository implements HomeRepository {
+  HomeFeed? cachedFeed;
   HomeFeed? nextFeed;
+  HomeFailure? nextFeedFailure;
+  Completer<void>? loadGate;
   HomeWidget? nextWidget;
   HomeFailure? nextWidgetFailure;
+  int loadCalls = 0;
   int cleared = 0;
 
   @override
-  Future<HomeFeed> loadHome({bool forceRefresh = false}) async => nextFeed!;
+  HomeFeed? readCachedHome() => cachedFeed;
+
+  @override
+  Stream<HomeFeed?> watchHome() => const Stream.empty();
+
+  @override
+  Future<HomeFeed> loadHome({bool forceRefresh = false}) async {
+    loadCalls++;
+    final gate = loadGate;
+    if (gate != null) {
+      await gate.future;
+    }
+    final failure = nextFeedFailure;
+    if (failure != null) throw failure;
+    return cachedFeed = nextFeed!;
+  }
 
   @override
   Future<HomeWidget> loadWidget(String featureId) async {
     final failure = nextWidgetFailure;
-    if (failure != null) throw failure;
+    if (failure != null) {
+      if (failure is HomeFeatureAccessDeniedFailure ||
+          failure is HomeFeatureDisabledFailure ||
+          failure is HomeNotFoundFailure) {
+        cachedFeed = cachedFeed?.removeWidget(featureId);
+        clearCache();
+      }
+      throw failure;
+    }
+    cachedFeed = cachedFeed?.replaceWidget(nextWidget!);
     return nextWidget!;
   }
+
+  @override
+  void cancelPending() {}
 
   @override
   void clearCache() {
@@ -217,4 +249,66 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'HomePage stays silent on initial offline load when cached and shows dismissible Doop alert on pull-to-refresh',
+    (tester) async {
+      final repo = _FakeHomeRepository()
+        ..cachedFeed = _sampleFeed()
+        ..nextFeedFailure = const HomeUnavailableFailure();
+      final vm = HomeViewModel(repo);
+      addTearDown(vm.dispose);
+
+      await tester.pumpWidget(_app(HomePage(userName: 'Alex', viewModel: vm)));
+      await tester.pumpAndSettle();
+
+      // Cached feed stays visible and automatic offline sync does NOT display
+      // the red banner.
+      expect(repo.loadCalls, 1);
+      expect(find.text('Scheduled tasks'), findsOneWidget);
+      expect(find.byType(DsAlert), findsNothing);
+      expect(find.text('Service unavailable'), findsNothing);
+
+      // Manual pull-to-refresh shows the unified Doop error alert with title,
+      // underlined Try again inside the alert, and an X dismiss button.
+      await tester.drag(find.text('Scheduled tasks'), const Offset(0, 320));
+      await tester.pumpAndSettle();
+
+      expect(repo.loadCalls, 2);
+      expect(find.byType(DsAlert), findsOneWidget);
+      expect(find.text('Service unavailable'), findsOneWidget);
+      expect(
+        find.text(
+          'The service is not responding right now. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      final retryInsideAlert = find.descendant(
+        of: find.byType(DsAlert),
+        matching: find.text('Try again'),
+      );
+      expect(retryInsideAlert, findsOneWidget);
+
+      // Tapping Try again inside the alert triggers the RefreshIndicator
+      // loading spinner while retrying manually.
+      final retryGate = Completer<void>();
+      repo.loadGate = retryGate;
+      await tester.tap(retryInsideAlert);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(repo.loadCalls, 3);
+
+      repo.loadGate = null;
+      retryGate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(DsAlert), findsOneWidget);
+
+      // Tapping X dismisses the alert cleanly.
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DsAlert), findsNothing);
+      expect(find.text('Scheduled tasks'), findsOneWidget);
+    },
+  );
 }

@@ -20,10 +20,13 @@ import 'dio_failure_mapper.dart';
 /// in the URL are rejected, and TLS verification is never disabled.
 class DioHttpTransport implements HttpTransport {
   /// Creates a transport pinned to [baseUrl] with a default per-phase
-  /// [timeout] budget applied to connection, send and receive.
+  /// [timeout] budget applied to send and receive, and a bounded
+  /// [connectTimeout] (defaulting to at most 10 seconds) so unreachable hosts
+  /// fail promptly when offline or without VPN.
   factory DioHttpTransport({
     required Uri baseUrl,
     Duration timeout = const Duration(seconds: 30),
+    Duration? connectTimeout,
     String? userAgent,
     String? Function()? resolveAcceptLanguage,
     Future<void> Function(String? bearerToken)? onSessionRevoked,
@@ -32,6 +35,18 @@ class DioHttpTransport implements HttpTransport {
     if (timeout <= Duration.zero) {
       throw ArgumentError.value(timeout, 'timeout', 'must be positive');
     }
+    if (connectTimeout != null && connectTimeout <= Duration.zero) {
+      throw ArgumentError.value(
+        connectTimeout,
+        'connectTimeout',
+        'must be positive',
+      );
+    }
+    final defaultConnectTimeout =
+        connectTimeout ??
+        (timeout < const Duration(seconds: 10)
+            ? timeout
+            : const Duration(seconds: 10));
     final normalized = baseUrl.toString();
     final withoutTrailingSlash = normalized.endsWith('/')
         ? normalized.substring(0, normalized.length - 1)
@@ -48,7 +63,7 @@ class DioHttpTransport implements HttpTransport {
           // Surface 3xx as HttpFailure before another destination is contacted.
           followRedirects: false,
           responseType: ResponseType.bytes,
-          connectTimeout: timeout,
+          connectTimeout: defaultConnectTimeout,
           sendTimeout: timeout,
           receiveTimeout: timeout,
         ),

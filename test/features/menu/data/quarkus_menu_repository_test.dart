@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/menu/data/mappers/menu_response_mapper.dart';
+import 'package:app_flutter/features/menu/data/persistence/menu_cache.dart';
 import 'package:app_flutter/features/menu/data/repositories/menu_call_credentials.dart';
 import 'package:app_flutter/features/menu/data/repositories/quarkus_menu_repository.dart';
 import 'package:app_flutter/features/menu/domain/errors/menu_failure.dart';
@@ -15,6 +16,8 @@ import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
 import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/load_objectbox_library.dart';
 
 class _FakeCredentials implements MenuCallCredentials {
   _FakeCredentials({this.accessToken = 'token-1'});
@@ -51,10 +54,10 @@ class _FakeAuth implements AuthRepository {
   Stream<AuthSession?> watchSession() => const Stream.empty();
 
   @override
-  Future<AuthSession?> renew() async {
+  Future<RenewalOutcome> renew() async {
     renewals++;
     onRenew?.call();
-    return renewResult;
+    return renewResult == null ? RenewalOutcome.ended : RenewalOutcome.renewed;
   }
 
   @override
@@ -65,6 +68,9 @@ class _FakeAuth implements AuthRepository {
 
   @override
   Future<LogoutOutcome> logout() => throw UnimplementedError();
+
+  @override
+  Future<RestoreOutcome> restoreLocal() => throw UnimplementedError();
 
   @override
   Future<RestoreOutcome> restore() => throw UnimplementedError();
@@ -140,6 +146,34 @@ const String _sampleMenuJson = '''
 ''';
 
 void main() {
+  test('a failed ObjectBox write cannot publish the HTTP catalog', () async {
+    loadObjectBoxLibraryForTests();
+    final transport = _FakeTransport()
+      ..handler = (_) async => HttpResponse(
+        statusCode: 200,
+        headers: const {},
+        bodyBytes: utf8.encode(_sampleMenuJson),
+      );
+    final repo = QuarkusMenuRepository(
+      transport,
+      _FakeAuth(),
+      _FakeCredentials(),
+      cache: MenuCache.lazy(
+        () => throw StateError('storage unavailable'),
+        environment: 'test',
+        baseUrl: Uri.parse('https://api.example.org'),
+      ),
+    );
+    addTearDown(repo.dispose);
+    await expectLater(
+      repo.loadMenu(forceRefresh: true),
+      throwsA(isA<MenuUnexpectedFailure>()),
+    );
+    expect(transport.requests, hasLength(1));
+    expect(repo.readCachedMenu(), isNull);
+    await expectLater(repo.watchMenu(), emitsError(isA<StateError>()));
+  });
+
   group('MenuResponseMapper', () {
     test('preserves exact server order and parses badges and versions', () {
       final catalog = MenuResponseMapper.parseCatalog(_sampleMenuJson);

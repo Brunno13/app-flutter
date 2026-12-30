@@ -72,6 +72,24 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
     });
   }
 
+  late final _$showInlineFailureAtom = Atom(
+    name: 'MenuViewModelBase.showInlineFailure',
+    context: context,
+  );
+
+  @override
+  bool get showInlineFailure {
+    _$showInlineFailureAtom.reportRead();
+    return super.showInlineFailure;
+  }
+
+  @override
+  set showInlineFailure(bool value) {
+    _$showInlineFailureAtom.reportWrite(value, super.showInlineFailure, () {
+      super.showInlineFailure = value;
+    });
+  }
+
   late final _$searchQueryAtom = Atom(
     name: 'MenuViewModelBase.searchQuery',
     context: context,
@@ -96,8 +114,16 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
   );
 
   @override
-  Future<void> load({bool forceRefresh = false}) {
-    return _$loadAsyncAction.run(() => super.load(forceRefresh: forceRefresh));
+  Future<void> load({
+    bool forceRefresh = true,
+    bool reportFailureWhenCached = false,
+  }) {
+    return _$loadAsyncAction.run(
+      () => super.load(
+        forceRefresh: forceRefresh,
+        reportFailureWhenCached: reportFailureWhenCached,
+      ),
+    );
   }
 
   late final _$invalidateAndReloadAsyncAction = AsyncAction(
@@ -106,9 +132,9 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
   );
 
   @override
-  Future<void> invalidateAndReload() {
+  Future<void> invalidateAndReload({bool discard = true}) {
     return _$invalidateAndReloadAsyncAction.run(
-      () => super.invalidateAndReload(),
+      () => super.invalidateAndReload(discard: discard),
     );
   }
 
@@ -136,6 +162,18 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
     );
     try {
       return super.clearSearch();
+    } finally {
+      _$MenuViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void dismissFailure() {
+    final _$actionInfo = _$MenuViewModelBaseActionController.startAction(
+      name: 'MenuViewModelBase.dismissFailure',
+    );
+    try {
+      return super.dismissFailure();
     } finally {
       _$MenuViewModelBaseActionController.endAction(_$actionInfo);
     }
@@ -171,6 +209,7 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
 catalog: ${catalog},
 isLoading: ${isLoading},
 failure: ${failure},
+showInlineFailure: ${showInlineFailure},
 searchQuery: ${searchQuery},
 filteredGroups: ${filteredGroups}
     ''';

@@ -244,6 +244,10 @@
   "@profileCancelled": {
     "description": "Guidance when the action was cancelled."
   },
+  "profileSyncFailed": "Could not sync the profile on this device. Reload to check the latest changes.",
+  "@profileSyncFailed": {
+    "description": "Profile snapshot sync failure after a server response."
+  },
   "profileUnexpected": "The profile action failed. Try again later.",
   "@profileUnexpected": {
     "description": "Guidance for any other profile failure."
@@ -715,6 +719,14 @@
   "serviceUnavailableTitle": "Service unavailable",
   "@serviceUnavailableTitle": {
     "description": "Title of the inline error alert when a backend service is unavailable."
+  },
+  "serviceUnavailableMessage": "The service is not responding right now. Check your connection and try again.",
+  "@serviceUnavailableMessage": {
+    "description": "Unified inline error message shown across screens when the backend service is unreachable, times out, or fails to respond."
+  },
+  "actionTryAgain": "Try again",
+  "@actionTryAgain": {
+    "description": "Standard inline action label used inside error alerts to repeat a failed request."
   },
   "loginNoAccountPrompt": "Don't have an account?",
   "@loginNoAccountPrompt": {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record.dart';
+import 'package:app_flutter/shared/data/persistence/account_scope.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 
 /// Erasure failed but the independent block was written.
@@ -22,15 +23,10 @@ class AuthSessionRecordStore {
     required Uri baseUrl,
     Directory? invalidationDirectory,
   }) : _directory = invalidationDirectory,
-       _key = 'auth-session:$environment:${_normalize(baseUrl)}';
+       _key = 'auth-session:${accountScope(environment, baseUrl)}';
 
   final SecureStorage _storage;
   final String _key;
-
-  static String _normalize(Uri baseUrl) {
-    final text = baseUrl.toString();
-    return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
-  }
 
   final Directory? _directory;
   Future<void> _tail = Future.value();

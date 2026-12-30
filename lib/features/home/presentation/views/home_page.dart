@@ -50,14 +50,14 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    unawaited(widget.viewModel.load());
+    unawaited(widget.viewModel.load(forceRefresh: true));
   }
 
   @override
   void didUpdateWidget(covariant HomePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.viewModel != widget.viewModel) {
-      unawaited(widget.viewModel.load());
+      unawaited(widget.viewModel.load(forceRefresh: true));
     }
   }
 
@@ -104,15 +104,21 @@ class _HomePageState extends State<HomePage> {
         userName: widget.userName,
         feed: model.feed,
         isLoading: model.isLoading,
-        failure: model.failure,
+        failure: model.feed == null || model.showInlineFailure
+            ? model.failure
+            : null,
         avatarBytes: widget.avatarBytes,
         avatarRevision: widget.avatarRevision,
         retryingFeatureIds: Set<String>.unmodifiable(model.retryingFeatureIds),
         widgetErrors: Map<String, HomeFailure>.unmodifiable(model.widgetErrors),
         installedVersion: widget.installedVersion,
         rendererRegistry: widget.rendererRegistry,
-        onRetry: () => unawaited(model.load(forceRefresh: true)),
-        onRefresh: () => model.load(forceRefresh: true),
+        onRetry: () => unawaited(
+          model.load(forceRefresh: true, reportFailureWhenCached: true),
+        ),
+        onRefresh: () =>
+            model.load(forceRefresh: true, reportFailureWhenCached: true),
+        onDismissFailure: model.dismissFailure,
         onRetryWidget: (featureId) => unawaited(model.retryWidget(featureId)),
         onOpenWidget: widget.onOpenWidget == null
             ? null

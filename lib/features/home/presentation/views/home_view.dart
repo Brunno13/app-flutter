@@ -10,8 +10,13 @@ import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:app_flutter/shared/presentation/feature_dialogs.dart';
+import 'package:app_flutter/shared/presentation/service_unavailable_alert.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
+/// Returns `true` when [failure] indicates the backend service did not respond.
+bool isHomeServiceUnavailableFailure(HomeFailure? failure) =>
+    failure is HomeUnavailableFailure || failure is HomeTimedOutFailure;
 
 /// Maps a [HomeFailure] onto localized user guidance without leaking raw
 /// transport details.
@@ -27,9 +32,10 @@ String describeHomeFailure(AppLocalizations l10n, HomeFailure? failure) {
     return l10n.featureRateLimited;
   }
   if (failure is HomeUnauthorizedFailure) return l10n.profileSessionExpired;
-  if (failure is HomeTimedOutFailure) return l10n.profileTimedOut;
+  if (isHomeServiceUnavailableFailure(failure)) {
+    return l10n.serviceUnavailableMessage;
+  }
   if (failure is HomeCancelledFailure) return l10n.profileCancelled;
-  if (failure is HomeUnavailableFailure) return l10n.homeLoadErrorDescription;
   return l10n.profileUnexpected;
 }
 
@@ -47,7 +53,7 @@ String _formatHeaderDate(BuildContext context, DateTime date) {
 
 /// Home screen view matching Doop Flow 2 Layout `H1` (`SaDw7i7nuE`,
 /// `escLsVZwcW`, `MZ_w-fkPXi`, `GqWteVoWS_`, `sAmIrbnAwM`, `TDH3HhOAxF`).
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({
     required this.userName,
     this.feed,
@@ -61,6 +67,7 @@ class HomeView extends StatelessWidget {
     this.rendererRegistry,
     this.onRetry,
     this.onRefresh,
+    this.onDismissFailure,
     this.onRetryWidget,
     this.onOpenWidget,
     this.onOpenProfile,
@@ -82,6 +89,7 @@ class HomeView extends StatelessWidget {
   final HomeWidgetRendererRegistry? rendererRegistry;
   final VoidCallback? onRetry;
   final Future<void> Function()? onRefresh;
+  final VoidCallback? onDismissFailure;
   final ValueChanged<String>? onRetryWidget;
   final ValueChanged<HomeWidget>? onOpenWidget;
   final VoidCallback? onOpenProfile;
@@ -89,38 +97,59 @@ class HomeView extends StatelessWidget {
   final VoidCallback? onOpenStore;
   final DateTime? now;
 
-  void _handleWidgetAction(BuildContext context, HomeWidget widget) {
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  final GlobalKey<RefreshIndicatorState> _refreshKey =
+      GlobalKey<RefreshIndicatorState>();
+
+  void _handleInlineRetry() {
+    final refreshState = _refreshKey.currentState;
+    if (refreshState != null && widget.onRefresh != null) {
+      unawaited(refreshState.show());
+      return;
+    }
+    widget.onRetry?.call();
+  }
+
+  void _handleWidgetAction(BuildContext context, HomeWidget item) {
     final l10n = AppLocalizations.of(context)!;
-    if (widget.requiresUpdate(installedVersion)) {
+    if (item.requiresUpdate(widget.installedVersion)) {
       unawaited(
         showFeatureUpdateRequiredDialog(
           context,
           title: l10n.featureUpdateRequiredTitle,
           message: l10n.featureUpdateRequiredMessage,
           acknowledgeLabel: l10n.featureDialogAcknowledge,
-          cancelLabel: onOpenStore == null ? null : l10n.featureUpdateNotNow,
-          updateLabel: onOpenStore == null ? null : l10n.featureUpdateAction,
-          onUpdate: onOpenStore,
+          cancelLabel: widget.onOpenStore == null
+              ? null
+              : l10n.featureUpdateNotNow,
+          updateLabel: widget.onOpenStore == null
+              ? null
+              : l10n.featureUpdateAction,
+          onUpdate: widget.onOpenStore,
         ),
       );
       return;
     }
-    onOpenWidget?.call(widget);
+    widget.onOpenWidget?.call(item);
   }
 
   Widget _buildHeader(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.dsColors;
     final typography = context.dsTypography;
-    final dateText = _formatHeaderDate(context, now ?? DateTime.now());
+    final dateText = _formatHeaderDate(context, widget.now ?? DateTime.now());
 
     final avatar = DsAvatar(
       semanticLabel: l10n.profileAvatar,
       size: DsAvatarSize.sm,
       tone: DsAvatarTone.primary,
-      initials: DsAvatar.initialsFrom(userName),
-      imageBytes: avatarBytes,
-      imageRevision: avatarRevision,
+      initials: DsAvatar.initialsFrom(widget.userName),
+      imageBytes: widget.avatarBytes,
+      imageRevision: widget.avatarRevision,
     );
 
     return Row(
@@ -135,7 +164,7 @@ class HomeView extends StatelessWidget {
               ),
               const SizedBox(height: DsSpacing.half),
               Text(
-                l10n.homeGreeting(userName),
+                l10n.homeGreeting(widget.userName),
                 style: typography.headlineMd.copyWith(
                   color: colors.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -146,15 +175,15 @@ class HomeView extends StatelessWidget {
         ),
         const SizedBox(width: DsSpacing.s3),
         Semantics(
-          button: onOpenProfile != null,
+          button: widget.onOpenProfile != null,
           excludeSemantics: true,
-          onTap: onOpenProfile,
+          onTap: widget.onOpenProfile,
           label: l10n.homeOpenProfile,
           child: Material(
             color: Colors.transparent,
             shape: const CircleBorder(),
             child: InkWell(
-              onTap: onOpenProfile,
+              onTap: widget.onOpenProfile,
               customBorder: const CircleBorder(),
               child: SizedBox(
                 width: context.dsLayout.touchTargetMin,
@@ -241,17 +270,17 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildWidgetBody(BuildContext context, HomeWidget widget) {
+  Widget _buildWidgetBody(BuildContext context, HomeWidget item) {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.dsColors;
     final typography = context.dsTypography;
 
-    final builder = rendererRegistry?.lookup(widget);
-    if (builder != null && widget.summary != null) {
-      return builder(context, widget);
+    final builder = widget.rendererRegistry?.lookup(item);
+    if (builder != null && item.summary != null) {
+      return builder(context, item);
     }
 
-    if (widget.summary == null) {
+    if (item.summary == null) {
       return Text(
         l10n.homeWidgetNoData,
         style: typography.bodySm.copyWith(color: colors.textSecondary),
@@ -266,27 +295,27 @@ class HomeView extends StatelessWidget {
             style: typography.bodySm.copyWith(color: colors.textSecondary),
           ),
         ),
-        if (widget.badgeCount != null) ...[
+        if (item.badgeCount != null) ...[
           const SizedBox(width: DsSpacing.s2),
           DsBadge(
-            label: '${widget.badgeCount}',
-            tone: dsToneForFeatureBadge(widget.badgeTone),
+            label: '${item.badgeCount}',
+            tone: dsToneForFeatureBadge(item.badgeTone),
           ),
         ],
       ],
     );
   }
 
-  Widget _buildWidgetCard(BuildContext context, HomeWidget widget) {
+  Widget _buildWidgetCard(BuildContext context, HomeWidget item) {
     final l10n = AppLocalizations.of(context)!;
-    final isRetrying = retryingFeatureIds.contains(widget.featureId);
-    final widgetError = widgetErrors[widget.featureId];
+    final isRetrying = widget.retryingFeatureIds.contains(item.featureId);
+    final widgetError = widget.widgetErrors[item.featureId];
     final isUnavailable =
-        widget.status == HomeWidgetStatus.unavailable || widgetError != null;
+        item.status == HomeWidgetStatus.unavailable || widgetError != null;
 
     if (isRetrying) {
       return DsFeatureWidgetCard(
-        title: widget.title,
+        title: item.title,
         state: DsFeatureWidgetState.loading,
         loadingLabel: l10n.homeLoading,
       );
@@ -297,25 +326,27 @@ class HomeView extends StatelessWidget {
           ? describeHomeFailure(l10n, widgetError)
           : l10n.homeWidgetErrorMessage;
       return DsFeatureWidgetCard(
-        title: widget.title,
-        icon: dsFeatureIconForSlug(widget.icon),
+        title: item.title,
+        icon: dsFeatureIconForSlug(item.icon),
         state: DsFeatureWidgetState.error,
         errorMessage: errorText,
         retryLabel: l10n.homeWidgetRetry,
-        onRetry: onRetryWidget == null
+        onRetry: widget.onRetryWidget == null
             ? null
-            : () => onRetryWidget!(widget.featureId),
+            : () => widget.onRetryWidget!(item.featureId),
       );
     }
 
     return DsFeatureWidgetCard(
-      title: widget.title,
-      icon: dsFeatureIconForSlug(widget.icon),
-      actionLabel: widget.actionLabel,
-      onAction: onOpenWidget == null && !widget.requiresUpdate(installedVersion)
+      title: item.title,
+      icon: dsFeatureIconForSlug(item.icon),
+      actionLabel: item.actionLabel,
+      onAction:
+          widget.onOpenWidget == null &&
+              !item.requiresUpdate(widget.installedVersion)
           ? null
-          : () => _handleWidgetAction(context, widget),
-      body: _buildWidgetBody(context, widget),
+          : () => _handleWidgetAction(context, item),
+      body: _buildWidgetBody(context, item),
     );
   }
 
@@ -324,31 +355,33 @@ class HomeView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final layout = context.dsLayout;
 
-    if (isLoading && feed == null) {
+    if (widget.isLoading && widget.feed == null) {
       return _buildLoadingView(context);
     }
 
-    if (failure != null && feed == null) {
+    if (widget.failure != null && widget.feed == null) {
       return AppContent(
         builder: (context, _) => DsErrorState(
           icon: Icons.wifi_off_rounded,
           title: l10n.homeLoadErrorTitle,
-          description: describeHomeFailure(l10n, failure),
+          description: describeHomeFailure(l10n, widget.failure),
           code: 'ERR_LOAD_HOME',
           actions: DsButton(
             label: l10n.profileRetry,
             variant: DsButtonVariant.primary,
             fullWidth: true,
-            onPressed: onRetry,
+            onPressed: widget.onRetry,
           ),
         ),
       );
     }
 
-    final widgets = feed?.widgets ?? const <HomeWidget>[];
+    final widgets = widget.feed?.widgets ?? const <HomeWidget>[];
+    final canRetryInline = widget.onRefresh != null || widget.onRetry != null;
     return AppContent(
       useScreenMargin: true,
-      onRefresh: onRefresh,
+      onRefresh: widget.onRefresh,
+      refreshIndicatorKey: _refreshKey,
       headerBuilder: (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -362,13 +395,23 @@ class HomeView extends StatelessWidget {
       ),
       builder: (context, _) {
         final children = <Widget>[
-          if (failure != null) ...[
-            DsAlert(
-              tone: DsAlertTone.error,
-              message: describeHomeFailure(l10n, failure),
-              actionLabel: l10n.profileRetry,
-              onAction: onRetry,
-            ),
+          if (widget.failure != null) ...[
+            if (isHomeServiceUnavailableFailure(widget.failure))
+              buildServiceUnavailableAlert(
+                context,
+                onRetry: canRetryInline ? _handleInlineRetry : null,
+                onDismiss: widget.onDismissFailure,
+              )
+            else
+              DsAlert(
+                tone: DsAlertTone.error,
+                title: l10n.homeLoadErrorTitle,
+                message: describeHomeFailure(l10n, widget.failure),
+                actionLabel: canRetryInline ? l10n.actionTryAgain : null,
+                onAction: canRetryInline ? _handleInlineRetry : null,
+                onDismiss: widget.onDismissFailure,
+                dismissTooltip: l10n.actionClose,
+              ),
             SizedBox(height: layout.gapLg),
           ],
         ];
@@ -383,13 +426,13 @@ class HomeView extends StatelessWidget {
                   icon: Icons.inbox_outlined,
                   title: l10n.homeEmptyTitle,
                   description: l10n.homeEmptyDescription,
-                  actions: onExploreMenu == null
+                  actions: widget.onExploreMenu == null
                       ? null
                       : DsButton(
                           label: l10n.homeExploreMenu,
                           variant: DsButtonVariant.primary,
                           fullWidth: true,
-                          onPressed: onExploreMenu,
+                          onPressed: widget.onExploreMenu,
                         ),
                 ),
               ),

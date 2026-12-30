@@ -231,10 +231,96 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "7:7118740615221735006",
+      "lastPropertyId": "6:7676446488824504896",
+      "name": "HomeFeedCacheEntity",
+      "properties": [
+        {
+          "id": "1:4073429578790873503",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:1937825561988497101",
+          "name": "scope",
+          "indexId": "1:427470396261532429",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:7270858711194197290",
+          "name": "userId",
+          "indexId": "2:7000959950169060012",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:4456609718843052302",
+          "name": "language",
+          "type": 9
+        },
+        {
+          "id": "5:8127714850478391452",
+          "name": "rawJson",
+          "type": 9
+        },
+        {
+          "id": "6:7676446488824504896",
+          "name": "updatedAt",
+          "type": 10
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "8:5688632692952799985",
+      "lastPropertyId": "6:1027372195480919969",
+      "name": "MenuCacheEntity",
+      "properties": [
+        {
+          "id": "1:3689665877094812062",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:2890231913989779996",
+          "name": "scope",
+          "indexId": "3:8663089597483963623",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:1893177515645154527",
+          "name": "userId",
+          "indexId": "4:1719840498795849545",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:8853378223127086747",
+          "name": "language",
+          "type": 9
+        },
+        {
+          "id": "5:8593272194410371179",
+          "name": "rawJson",
+          "type": 9
+        },
+        {
+          "id": "6:1027372195480919969",
+          "name": "updatedAt",
+          "type": 10
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "6:5279585774893674322",
-  "lastIndexId": "0:0",
+  "lastEntityId": "8:5688632692952799985",
+  "lastIndexId": "4:1719840498795849545",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

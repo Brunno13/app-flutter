@@ -55,6 +55,7 @@ class _LoginPageState extends State<LoginPage> {
         canSubmit: _model.canSubmit,
         isSubmitting: _model.isSubmitting,
         failure: _model.failure,
+        onDismissFailure: _model.clearFailure,
         onEmailChanged: _model.setEmail,
         onPasswordChanged: _model.setPassword,
         passwordController: _password,

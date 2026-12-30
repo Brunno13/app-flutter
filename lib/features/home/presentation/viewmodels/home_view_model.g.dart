@@ -63,6 +63,24 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
     });
   }
 
+  late final _$showInlineFailureAtom = Atom(
+    name: 'HomeViewModelBase.showInlineFailure',
+    context: context,
+  );
+
+  @override
+  bool get showInlineFailure {
+    _$showInlineFailureAtom.reportRead();
+    return super.showInlineFailure;
+  }
+
+  @override
+  set showInlineFailure(bool value) {
+    _$showInlineFailureAtom.reportWrite(value, super.showInlineFailure, () {
+      super.showInlineFailure = value;
+    });
+  }
+
   late final _$retryingFeatureIdsAtom = Atom(
     name: 'HomeViewModelBase.retryingFeatureIds',
     context: context,
@@ -105,8 +123,16 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
   );
 
   @override
-  Future<void> load({bool forceRefresh = false}) {
-    return _$loadAsyncAction.run(() => super.load(forceRefresh: forceRefresh));
+  Future<void> load({
+    bool forceRefresh = true,
+    bool reportFailureWhenCached = false,
+  }) {
+    return _$loadAsyncAction.run(
+      () => super.load(
+        forceRefresh: forceRefresh,
+        reportFailureWhenCached: reportFailureWhenCached,
+      ),
+    );
   }
 
   late final _$retryWidgetAsyncAction = AsyncAction(
@@ -125,9 +151,9 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
   );
 
   @override
-  Future<void> invalidateAndReload() {
+  Future<void> invalidateAndReload({bool discard = true}) {
     return _$invalidateAndReloadAsyncAction.run(
-      () => super.invalidateAndReload(),
+      () => super.invalidateAndReload(discard: discard),
     );
   }
 
@@ -135,6 +161,18 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
     name: 'HomeViewModelBase',
     context: context,
   );
+
+  @override
+  void dismissFailure() {
+    final _$actionInfo = _$HomeViewModelBaseActionController.startAction(
+      name: 'HomeViewModelBase.dismissFailure',
+    );
+    try {
+      return super.dismissFailure();
+    } finally {
+      _$HomeViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
 
   @override
   void invalidate({bool pendingReload = false}) {
@@ -166,6 +204,7 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
 feed: ${feed},
 isLoading: ${isLoading},
 failure: ${failure},
+showInlineFailure: ${showInlineFailure},
 retryingFeatureIds: ${retryingFeatureIds},
 widgetErrors: ${widgetErrors}
     ''';

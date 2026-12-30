@@ -88,6 +88,9 @@ abstract class SecurityViewModelBase with Store {
   bool isLoadingSessions = false;
 
   @observable
+  bool hasLoadedSessions = false;
+
+  @observable
   bool isChangingPassword = false;
 
   @observable
@@ -205,6 +208,12 @@ abstract class SecurityViewModelBase with Store {
     passwordFailure = null;
   }
 
+  @action
+  void clearSessionsFailure() {
+    if (_disposed || sessionsFailure == null) return;
+    sessionsFailure = null;
+  }
+
   /// Validates the password policy locally before opening a confirmation
   /// dialog or issuing a network request.
   @action
@@ -233,6 +242,7 @@ abstract class SecurityViewModelBase with Store {
       final result = await account.listSessions();
       if (_disposed || loadToken != _sessionsLoadToken) return;
       runInAction(() {
+        hasLoadedSessions = true;
         sessions
           ..clear()
           ..addAll(result);

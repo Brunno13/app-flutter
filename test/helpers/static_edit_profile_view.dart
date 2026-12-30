@@ -12,6 +12,7 @@ EditProfileView staticEditProfileView({
   bool noProfile = false,
   String name = 'Test User',
   Uint8List? avatarBytes,
+  bool isLoading = false,
   bool isBusy = false,
   bool isSavingName = false,
   bool isUpdatingPhoto = false,
@@ -22,6 +23,7 @@ EditProfileView staticEditProfileView({
   VoidCallback? onChangePhoto,
   VoidCallback? onSaveChanges,
   VoidCallback? onRetry,
+  VoidCallback? onDismissFailure,
 }) => EditProfileView(
   profile: noProfile
       ? null
@@ -34,6 +36,7 @@ EditProfileView staticEditProfileView({
             ),
   avatarBytes: avatarBytes,
   avatarRevision: 0,
+  isLoading: isLoading,
   isBusy: isBusy,
   isSavingName: isSavingName,
   isUpdatingPhoto: isUpdatingPhoto,
@@ -45,4 +48,5 @@ EditProfileView staticEditProfileView({
   onChangePhoto: onChangePhoto ?? () {},
   onSaveChanges: onSaveChanges ?? () {},
   onRetry: onRetry ?? () {},
+  onDismissFailure: onDismissFailure,
 );

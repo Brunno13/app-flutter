@@ -267,7 +267,9 @@ void main() {
   group('read states', () {
     testWidgets('the loading state renders progress guidance', (tester) async {
       await tester.pumpWidget(
-        localizedApp(home: staticEditProfileView(noProfile: true)),
+        localizedApp(
+          home: staticEditProfileView(noProfile: true, isLoading: true),
+        ),
       );
       await tester.pump();
 
@@ -291,15 +293,26 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Service unavailable'), findsOneWidget);
       expect(
-        find.text('The service is temporarily unavailable. Try again later.'),
+        find.text(
+          'The service is not responding right now. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(DsAlert),
+          matching: find.text('Try again'),
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(retries, 1);
 
-      // With a confirmed profile the guidance stays but the retry leaves.
+      // With a confirmed profile a non-service failure keeps guidance without
+      // the retry action.
       await tester.pumpWidget(
         localizedApp(
           home: staticEditProfileView(
@@ -319,23 +332,42 @@ void main() {
       expect(find.text('Try again'), findsNothing);
       expect(retries, 1);
 
-      // An avatar download failure with a confirmed profile keeps the form
-      // visible and still offers a retry button.
+      // Service unavailable alert with a confirmed profile appears between
+      // Profile Photo heading and the photo card, with Try again and X inside.
+      var dismissed = 0;
       await tester.pumpWidget(
         localizedApp(
           home: staticEditProfileView(
             failure: const ServiceUnavailableFailure(),
             canRetryAvatar: true,
             onRetry: () => retries++,
+            onDismissFailure: () => dismissed++,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Save Name'), findsOneWidget);
-      await tester.tap(find.text('Try again'));
+      final photoHeaderRect = tester.getRect(find.text('Profile Photo'));
+      final alertRect = tester.getRect(find.byType(DsAlert));
+      final photoCardRect = tester.getRect(
+        find.ancestor(of: find.byType(DsAvatar), matching: find.byType(DsCard)),
+      );
+      expect(alertRect.top, greaterThan(photoHeaderRect.bottom));
+      expect(alertRect.bottom, lessThan(photoCardRect.top));
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DsAlert),
+          matching: find.text('Try again'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(retries, 2);
+
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      expect(dismissed, 1);
     });
 
     testWidgets('a name validation error stays scoped to the field', (
@@ -418,15 +450,15 @@ void main() {
           localizations,
           const ServiceUnavailableFailure(),
         ),
-        localizations.profileServiceUnavailable,
+        localizations.serviceUnavailableMessage,
       );
       expect(
         describeProfileFailure(localizations, const ConnectionFailedFailure()),
-        localizations.profileConnectionFailed,
+        localizations.serviceUnavailableMessage,
       );
       expect(
         describeProfileFailure(localizations, const TimedOutFailure()),
-        localizations.profileTimedOut,
+        localizations.serviceUnavailableMessage,
       );
       expect(
         describeProfileFailure(localizations, const CancelledFailure()),

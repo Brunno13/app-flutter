@@ -142,9 +142,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (!identical(_homeProfileModel, profile)) {
       _homeProfileModel = profile;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            identical(_profileViewModel, profile) &&
-            profile.profile == null) {
+        if (mounted && identical(_profileViewModel, profile)) {
           unawaited(profile.load());
         }
       });
@@ -161,14 +159,14 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void _onHomeCatalogInvalidated() {
     final menuModel = _menuViewModel;
     if (menuModel != null) {
-      unawaited(menuModel.invalidateAndReload());
+      unawaited(menuModel.invalidateAndReload(discard: false));
     }
   }
 
   void _onMenuCatalogInvalidated() {
     final homeModel = _homeViewModel;
     if (homeModel != null) {
-      unawaited(homeModel.invalidateAndReload());
+      unawaited(homeModel.invalidateAndReload(discard: false));
     }
   }
 
@@ -211,8 +209,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     final home = _homeViewModel;
     final menu = _menuViewModel;
     if (invalidate) {
-      if (home != null) unawaited(home.invalidateAndReload());
-      if (menu != null) unawaited(menu.invalidateAndReload());
+      if (home != null) unawaited(home.invalidateAndReload(discard: false));
+      if (menu != null) unawaited(menu.invalidateAndReload(discard: false));
     } else {
       if (home != null) unawaited(home.load(forceRefresh: true));
       if (menu != null) unawaited(menu.load(forceRefresh: true));
@@ -232,6 +230,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
     _refreshCatalogOnResume = false;
     _reloadCatalogs();
+    final profile = _profileViewModel;
+    if (profile != null && profile.failure != null) {
+      unawaited(profile.load());
+    }
   }
 
   void _openMenuTab() {
@@ -416,7 +418,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
               builder: (_) {
                 final profile = _profileForHome();
                 return HomePage(
-                  userName: name,
+                  userName: profile.displayName ?? user.name,
                   viewModel: _sharedHomeViewModel(),
                   avatarBytes: profile.avatarBytes,
                   avatarRevision: profile.avatarRevision,

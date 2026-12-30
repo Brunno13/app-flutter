@@ -31,6 +31,55 @@ abstract final class HomeResponseMapper {
   static HomeWidget parseWidget(String rawBody) =>
       _parseWidgetMap(_decodeMap(rawBody));
 
+  /// Encodes a validated [HomeFeed] back into the canonical API JSON envelope
+  /// so isolated single-widget updates can be persisted cleanly in ObjectBox.
+  static String encodeFeed(HomeFeed feed) => jsonEncode({
+    'generatedAt': feed.generatedAt.toUtc().toIso8601String(),
+    'widgets': [
+      for (final widget in feed.widgets)
+        <String, Object?>{
+          'featureId': widget.featureId,
+          'title': widget.title,
+          if (widget.icon.isNotEmpty) 'icon': widget.icon,
+          if (widget.actionLabel != null) 'actionLabel': widget.actionLabel,
+          'order': widget.order,
+          if (widget.minAppVersion != null)
+            'minAppVersion': widget.minAppVersion.toString(),
+          'status': widget.status == HomeWidgetStatus.ok ? 'OK' : 'UNAVAILABLE',
+          if (widget.schemaVersion != null)
+            'schemaVersion': widget.schemaVersion,
+          if (widget.badgeCount != null) 'badgeCount': widget.badgeCount,
+          if (widget.badgeTone != null) 'badgeTone': widget.badgeTone!.name,
+          if (widget.updatedAt != null)
+            'updatedAt': widget.updatedAt!.toUtc().toIso8601String(),
+          'summary': _displaySummary(widget),
+        },
+    ],
+  });
+
+  /// Only reviewed display fields may be persisted. Unknown versions keep
+  /// their card metadata and use the presentation fallback.
+  static Map<String, Object?>? _displaySummary(HomeWidget widget) {
+    final data = widget.summary;
+    if (data == null ||
+        widget.schemaVersion != 1 ||
+        widget.status != HomeWidgetStatus.ok) {
+      return null;
+    }
+    final fields = <String, Object?>{};
+    switch (widget.featureId) {
+      case 'tasks':
+        final count = data['todayCount'];
+        if (count is int && count >= 0) fields['todayCount'] = count;
+        final title = data['nextTitle'];
+        if (title is String && title.length <= 256) fields['nextTitle'] = title;
+      case 'reports':
+        final total = data['total'];
+        if (total is int && total >= 0) fields['total'] = total;
+    }
+    return fields.isEmpty ? null : fields;
+  }
+
   static Map<Object?, Object?> _decodeMap(String rawBody) {
     final Object? decoded;
     try {

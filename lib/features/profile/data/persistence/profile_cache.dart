@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:app_flutter/features/profile/data/persistence/avatar_cache_entity.dart';
 import 'package:app_flutter/features/profile/data/persistence/profile_cache_entity.dart';
 import 'package:app_flutter/features/profile/domain/models/profile.dart';
 import 'package:app_flutter/objectbox.g.dart';
+import 'package:app_flutter/shared/data/persistence/account_scope.dart';
 
 /// Cached avatar bytes with the invalidation key they belong to.
 class CachedAvatar {
@@ -26,7 +28,7 @@ class CachedAvatar {
 /// accounts; the composition root also erases the whole scope on every
 /// session boundary, so an account switch leaves no previous data behind.
 /// The cache holds display data only: it never authorizes access, its
-/// failures never block a confirmed operation, and secrets never enter it.
+/// failures are reported as synchronization errors, and secrets never enter it.
 /// Operations are synchronous, so no late response can interleave a write.
 class ProfileCache {
   ProfileCache(Store store, {required String environment, required Uri baseUrl})
@@ -36,16 +38,11 @@ class ProfileCache {
     this._open, {
     required String environment,
     required Uri baseUrl,
-  }) : _scope = 'profile:$environment:${_normalize(baseUrl)}';
+  }) : _scope = 'profile:${accountScope(environment, baseUrl)}';
 
   final Store Function() _open;
   Store get _store => _open();
   final String _scope;
-
-  static String _normalize(Uri baseUrl) {
-    final text = baseUrl.toString();
-    return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
-  }
 
   Box<ProfileCacheEntity> get _profileBox => _store.box<ProfileCacheEntity>();
   Box<AvatarCacheEntity> get _avatarBox => _store.box<AvatarCacheEntity>();
@@ -72,9 +69,14 @@ class ProfileCache {
 
   /// Stores the confirmed metadata of [userId], replacing any previous row
   /// of the same account.
-  void saveProfile(Profile profile) {
+  void saveProfile(Profile profile, {Uint8List? avatarBytes}) {
     final avatar = profile.avatar;
     _store.runInTransaction(TxMode.write, () {
+      if (avatar == null) {
+        _removeAvatarScoped(profile.id);
+      } else if (avatarBytes != null) {
+        saveAvatar(userId: profile.id, bytes: avatarBytes, metadata: avatar);
+      }
       _removeProfileScoped(profile.id);
       _profileBox.put(
         ProfileCacheEntity(
@@ -91,6 +93,77 @@ class ProfileCache {
         ),
       );
     });
+  }
+
+  /// Cached profile metadata and matching avatar bytes of [userId], or `null`
+  /// when no profile metadata is stored yet.
+  ProfileSnapshot? loadSnapshot(String userId) {
+    final profile = loadProfile(userId);
+    if (profile == null) return null;
+    final meta = profile.avatar;
+    Uint8List? avatarBytes;
+    if (meta != null) {
+      final cached = loadAvatar(userId);
+      if (cached != null &&
+          cached.sizeBytes == meta.sizeBytes &&
+          cached.updatedAt.millisecondsSinceEpoch ==
+              meta.updatedAt.millisecondsSinceEpoch) {
+        avatarBytes = cached.bytes;
+      }
+    }
+    return ProfileSnapshot(profile: profile, avatarBytes: avatarBytes);
+  }
+
+  /// Observes profile metadata and avatar bytes of [userId] directly from
+  /// ObjectBox, emitting the current snapshot immediately and on every write.
+  Stream<ProfileSnapshot?> watch(String userId) {
+    late StreamController<ProfileSnapshot?> controller;
+    StreamSubscription<Object?>? profileSub;
+    StreamSubscription<Object?>? avatarSub;
+
+    void emitCurrent() {
+      if (controller.isClosed) return;
+      try {
+        controller.add(loadSnapshot(userId));
+      } on Object catch (error, stack) {
+        if (!controller.isClosed) controller.addError(error, stack);
+      }
+    }
+
+    controller = StreamController<ProfileSnapshot?>(
+      onListen: () {
+        emitCurrent();
+        try {
+          profileSub = _profileBox
+              .query(
+                ProfileCacheEntity_.scope.equals(_scope, caseSensitive: true) &
+                    ProfileCacheEntity_.userId.equals(
+                      userId,
+                      caseSensitive: true,
+                    ),
+              )
+              .watch()
+              .listen((_) => emitCurrent(), onError: (Object _) {});
+          avatarSub = _avatarBox
+              .query(
+                AvatarCacheEntity_.scope.equals(_scope, caseSensitive: true) &
+                    AvatarCacheEntity_.userId.equals(
+                      userId,
+                      caseSensitive: true,
+                    ),
+              )
+              .watch()
+              .listen((_) => emitCurrent(), onError: (Object _) {});
+        } on Object {
+          // Fail open when ObjectBox is unavailable.
+        }
+      },
+      onCancel: () async {
+        await profileSub?.cancel();
+        await avatarSub?.cancel();
+      },
+    );
+    return controller.stream;
   }
 
   /// Cached avatar bytes of [userId] with the invalidation key they belong
@@ -135,6 +208,7 @@ class ProfileCache {
   /// confirmed display data, after a confirmed removal.
   void markNoAvatar(String userId) {
     _store.runInTransaction(TxMode.write, () {
+      _removeAvatarScoped(userId);
       final entity = _findProfile(userId);
       if (entity == null || !entity.hasAvatar) return;
       entity.hasAvatar = false;

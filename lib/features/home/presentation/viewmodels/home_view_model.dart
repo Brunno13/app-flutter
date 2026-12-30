@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_flutter/features/home/domain/errors/home_failure.dart';
 import 'package:app_flutter/features/home/domain/models/home_feed.dart';
 import 'package:app_flutter/features/home/domain/repositories/home_repository.dart';
@@ -14,9 +16,13 @@ part 'home_view_model.g.dart';
 class HomeViewModel = HomeViewModelBase with _$HomeViewModel;
 
 abstract class HomeViewModelBase with Store {
-  HomeViewModelBase(this._repository, {this.onCatalogInvalidated});
+  HomeViewModelBase(this._repository, {this.onCatalogInvalidated}) {
+    feed = _repository.readCachedHome();
+    _subscribe();
+  }
 
   final HomeRepository _repository;
+  StreamSubscription<HomeFeed?>? _feedSubscription;
 
   /// Optional hook called when a background widget refresh detects a revoked
   /// or disabled feature so the Menu catalog cache can be invalidated.
@@ -27,6 +33,14 @@ abstract class HomeViewModelBase with Store {
   int _nextWidgetRequestId = 0;
   bool _disposed = false;
 
+  void _subscribe() {
+    unawaited(_feedSubscription?.cancel());
+    _feedSubscription = _repository.watchHome().listen((next) {
+      if (_disposed) return;
+      runInAction(() => feed = next);
+    }, onError: (Object _) {});
+  }
+
   @observable
   HomeFeed? feed;
 
@@ -36,6 +50,11 @@ abstract class HomeViewModelBase with Store {
   @observable
   HomeFailure? failure;
 
+  /// True when an inline failure banner should be shown above cached widgets
+  /// (for example after an explicit pull-to-refresh or manual retry).
+  @observable
+  bool showInlineFailure = false;
+
   @observable
   ObservableSet<String> retryingFeatureIds = ObservableSet<String>();
 
@@ -44,30 +63,46 @@ abstract class HomeViewModelBase with Store {
       ObservableMap<String, HomeFailure>();
 
   @action
-  Future<void> load({bool forceRefresh = false}) async {
+  Future<void> load({
+    bool forceRefresh = true,
+    bool reportFailureWhenCached = false,
+  }) async {
     if (_disposed) return;
     final requestId = ++_requestId;
     isLoading = true;
     failure = null;
+    showInlineFailure = false;
     try {
-      final result = await _repository.loadHome(forceRefresh: forceRefresh);
+      await _repository.loadHome(forceRefresh: forceRefresh);
       if (_disposed || requestId != _requestId) return;
-      feed = result;
+      feed = _repository.readCachedHome();
       widgetErrors.clear();
     } on HomeFailure catch (error) {
       if (_disposed || requestId != _requestId) return;
-      if (error is HomeUnauthorizedFailure) {
+      if (error is HomeUnauthorizedFailure ||
+          error is HomeFeatureDisabledFailure ||
+          error is HomeFeatureAccessDeniedFailure) {
         feed = null;
       }
       failure = error;
+      showInlineFailure = feed == null || reportFailureWhenCached;
     } on Object {
       if (_disposed || requestId != _requestId) return;
       failure = const HomeUnexpectedFailure();
+      showInlineFailure = feed == null || reportFailureWhenCached;
     } finally {
       if (!_disposed && requestId == _requestId) {
         isLoading = false;
       }
     }
+  }
+
+  /// Dismisses the inline failure banner while keeping cached widgets intact.
+  @action
+  void dismissFailure() {
+    if (_disposed) return;
+    failure = null;
+    showInlineFailure = false;
   }
 
   /// Reloads a single widget by [featureId] without affecting sibling cards.
@@ -88,16 +123,13 @@ abstract class HomeViewModelBase with Store {
     widgetErrors.remove(featureId);
 
     try {
-      final updated = await _repository.loadWidget(featureId);
+      await _repository.loadWidget(featureId);
       if (_disposed ||
           feedVersion != _requestId ||
           _widgetRequestIds[featureId] != widgetRequestId) {
         return;
       }
-      final latest = feed;
-      if (latest != null) {
-        feed = latest.replaceWidget(updated);
-      }
+      feed = _repository.readCachedHome();
     } on HomeFailure catch (error) {
       if (_disposed ||
           feedVersion != _requestId ||
@@ -107,17 +139,14 @@ abstract class HomeViewModelBase with Store {
       if (error is HomeFeatureDisabledFailure ||
           error is HomeFeatureAccessDeniedFailure ||
           error is HomeNotFoundFailure) {
-        final latest = feed;
-        if (latest != null) {
-          feed = latest.removeWidget(featureId);
-        }
-        _repository.clearCache();
+        feed = _repository.readCachedHome();
         _requestId++;
         isLoading = false;
         onCatalogInvalidated?.call();
       } else if (error is HomeUnauthorizedFailure) {
         feed = null;
         failure = error;
+        showInlineFailure = true;
       } else {
         widgetErrors[featureId] = error;
       }
@@ -138,15 +167,16 @@ abstract class HomeViewModelBase with Store {
   void _clearState({required bool isLoading}) {
     _requestId++;
     _widgetRequestIds.clear();
-    _repository.clearCache();
-    feed = null;
+    _repository.cancelPending();
+    feed = _repository.readCachedHome();
     this.isLoading = isLoading;
     failure = null;
+    showInlineFailure = false;
     retryingFeatureIds.clear();
     widgetErrors.clear();
   }
 
-  /// Invalidates cached and displayed widgets without issuing a network
+  /// Rebinds the active locale and refreshes displayed widgets without issuing a network
   /// request, discarding any in-flight responses from prior revisions.
   ///
   /// Set [pendingReload] to `true` when the caller will reload immediately
@@ -155,22 +185,28 @@ abstract class HomeViewModelBase with Store {
   void invalidate({bool pendingReload = false}) {
     if (_disposed) return;
     _clearState(isLoading: pendingReload);
+    _subscribe();
   }
 
   @action
-  Future<void> invalidateAndReload() async {
+  Future<void> invalidateAndReload({bool discard = true}) async {
     if (_disposed) return;
+    if (discard) _repository.clearCache();
     _clearState(isLoading: true);
+    _subscribe();
     await load(forceRefresh: true);
   }
 
   @action
   void reset() {
     _clearState(isLoading: false);
+    feed = null;
   }
 
   void dispose() {
     _disposed = true;
     _requestId++;
+    unawaited(_feedSubscription?.cancel());
+    _feedSubscription = null;
   }
 }

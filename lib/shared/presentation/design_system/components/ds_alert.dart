@@ -60,6 +60,9 @@ class DsAlert extends StatelessWidget {
       DsAlertTone.error => Icons.cancel_outlined,
     };
 
+    final effectiveDismissTooltip =
+        dismissTooltip ?? MaterialLocalizations.of(context).closeButtonTooltip;
+
     return Semantics(
       liveRegion: tone == DsAlertTone.error,
       child: Container(
@@ -67,13 +70,16 @@ class DsAlert extends StatelessWidget {
           color: bg,
           borderRadius: layout.containerBorderRadius,
         ),
-        padding: EdgeInsets.all(layout.insetLg),
+        padding: const EdgeInsets.symmetric(
+          vertical: DsSpacing.s3,
+          horizontal: DsSpacing.s4,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: DsSizes.iconSm, color: iconColor),
+              child: Icon(icon, size: DsSizes.iconCompact, color: iconColor),
             ),
             SizedBox(width: layout.gapMd),
             Expanded(
@@ -82,13 +88,25 @@ class DsAlert extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (title != null && title!.isNotEmpty) ...[
-                    Text(title!, style: typography.titleSm.copyWith(color: fg)),
-                    SizedBox(height: layout.gapXs),
+                    Text(
+                      title!,
+                      style: typography.labelMd.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: DsSpacing.half),
                   ],
-                  Text(message, style: typography.bodySm.copyWith(color: fg)),
+                  Text(
+                    message,
+                    style: typography.bodySm.copyWith(
+                      color: fg.withValues(alpha: 0.9),
+                    ),
+                  ),
                   if (actionLabel != null && onAction != null) ...[
-                    SizedBox(height: layout.gapXs),
+                    SizedBox(height: layout.gapSm),
                     Semantics(
+                      container: true,
                       button: true,
                       label: actionLabel!,
                       child: Material(
@@ -96,19 +114,18 @@ class DsAlert extends StatelessWidget {
                         child: InkWell(
                           onTap: onAction,
                           borderRadius: BorderRadius.circular(DsRadius.xs),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: layout.touchTargetMin,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: DsSpacing.half,
                             ),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: 1,
-                              child: Text(
-                                actionLabel!,
-                                style: typography.labelMd.copyWith(
-                                  color: iconColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            child: Text(
+                              actionLabel!,
+                              style: typography.labelMd.copyWith(
+                                color: fg,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                                decorationColor: fg,
+                                decorationThickness: 1.4,
                               ),
                             ),
                           ),
@@ -120,14 +137,35 @@ class DsAlert extends StatelessWidget {
               ),
             ),
             if (onDismiss != null) ...[
-              SizedBox(width: layout.gapXs),
-              DsIconButton(
-                icon: Icons.close,
-                semanticLabel:
-                    dismissTooltip ??
-                    MaterialLocalizations.of(context).closeButtonTooltip,
-                size: DsIconButtonSize.sm,
-                onPressed: onDismiss,
+              SizedBox(width: layout.gapMd),
+              Semantics(
+                container: true,
+                button: true,
+                label: effectiveDismissTooltip,
+                excludeSemantics: true,
+                onTap: onDismiss,
+                child: Tooltip(
+                  message: effectiveDismissTooltip,
+                  excludeFromSemantics: true,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onDismiss,
+                      borderRadius: BorderRadius.circular(DsRadius.xs),
+                      child: SizedBox(
+                        width: DsSizes.iconMd,
+                        height: DsSizes.iconMd,
+                        child: Center(
+                          child: Icon(
+                            Icons.close,
+                            size: 15,
+                            color: fg.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ],

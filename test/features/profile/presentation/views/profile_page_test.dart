@@ -106,8 +106,11 @@ void main() {
     // Every guidance lives on the edit profile screen; the profile screen
     // falls back silently with the default avatar and blank name.
     expect(find.text('Test User'), findsNothing);
+    expect(find.text('Service unavailable'), findsNothing);
     expect(
-      find.text('The service is temporarily unavailable. Try again later.'),
+      find.text(
+        'The service is not responding right now. Check your connection and try again.',
+      ),
       findsNothing,
     );
     expect(find.text('Try again'), findsNothing);

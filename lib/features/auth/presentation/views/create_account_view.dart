@@ -4,6 +4,7 @@ import 'package:app_flutter/features/auth/presentation/widgets/auth_back_header.
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
+import 'package:app_flutter/shared/presentation/service_unavailable_alert.dart';
 import 'package:flutter/material.dart';
 
 /// Example Create Account screen matching Doop Flow 1 (`Auth · Create Account`).
@@ -143,10 +144,10 @@ class _CreateAccountViewState extends State<CreateAccountView> {
                     ),
                     SizedBox(height: layout.gapXl),
                     if (_serviceUnavailable) ...[
-                      DsAlert(
-                        tone: DsAlertTone.error,
-                        title: l10n.serviceUnavailableTitle,
-                        message: l10n.loginServiceUnavailable,
+                      buildServiceUnavailableAlert(
+                        context,
+                        onDismiss: () =>
+                            setState(() => _serviceUnavailable = false),
                       ),
                       SizedBox(height: layout.gapLg),
                     ],

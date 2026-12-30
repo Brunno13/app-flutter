@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Server-confirmed profile of the signed-in holder.
 ///
 /// Pure Dart: no Flutter, MobX or client imports. The Data layer maps the
@@ -91,4 +93,13 @@ class AvatarMetadata {
   @override
   String toString() =>
       'AvatarMetadata(${width}x$height, $sizeBytes bytes, $updatedAt)';
+}
+
+/// Locally stored profile metadata and optional avatar bytes for the
+/// signed-in holder, read from the internal database without network I/O.
+class ProfileSnapshot {
+  const ProfileSnapshot({required this.profile, this.avatarBytes});
+
+  final Profile profile;
+  final Uint8List? avatarBytes;
 }

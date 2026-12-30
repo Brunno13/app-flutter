@@ -6,6 +6,7 @@ import 'package:app_flutter/features/security/presentation/viewmodels/security_v
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
+import 'package:app_flutter/shared/presentation/service_unavailable_alert.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +25,12 @@ String describeSecurityFeedback(
   SecurityFeedback.readFailed => l10n.securityBiometricReadFailed,
   SecurityFeedback.saveFailed => l10n.securityBiometricSaveFailed,
 };
+
+/// Returns `true` when [failure] indicates the backend service did not respond.
+bool isSecurityServiceUnavailableFailure(SecurityFailure? failure) =>
+    failure is ServiceUnavailableFailure ||
+    failure is ConnectionFailedFailure ||
+    failure is TimedOutFailure;
 
 /// Maps account/password/session failures to localized guidance.
 String describeSecurityFailure(AppLocalizations l10n, SecurityFailure failure) {
@@ -54,17 +61,11 @@ String describeSecurityFailure(AppLocalizations l10n, SecurityFailure failure) {
   if (failure is SessionRenewedRetryFailure) {
     return l10n.securitySessionRenewedRetry;
   }
-  if (failure is ConnectionFailedFailure) {
-    return l10n.securityConnectionFailed;
-  }
-  if (failure is TimedOutFailure) {
-    return l10n.securityTimedOut;
+  if (isSecurityServiceUnavailableFailure(failure)) {
+    return l10n.serviceUnavailableMessage;
   }
   if (failure is CancelledFailure) {
     return l10n.securityCancelled;
-  }
-  if (failure is ServiceUnavailableFailure) {
-    return l10n.securityServiceUnavailable;
   }
   return l10n.securityUnexpected;
 }
@@ -98,10 +99,13 @@ class SecurityView extends StatelessWidget {
     this.isChangingPassword = false,
     this.isPasswordRateLimited = false,
     this.passwordFailure,
+    this.onDismissPasswordFailure,
     this.onUpdatePassword,
     this.sessions = const [],
     this.isLoadingSessions = false,
+    this.hasLoadedSessions = true,
     this.sessionsFailure,
+    this.onDismissSessionsFailure,
     this.revokingSessionId,
     this.isRevokingOthers = false,
     this.onRetrySessions,
@@ -125,11 +129,14 @@ class SecurityView extends StatelessWidget {
   final bool isChangingPassword;
   final bool isPasswordRateLimited;
   final SecurityFailure? passwordFailure;
+  final VoidCallback? onDismissPasswordFailure;
   final VoidCallback? onUpdatePassword;
 
   final List<ActiveSession> sessions;
   final bool isLoadingSessions;
+  final bool hasLoadedSessions;
   final SecurityFailure? sessionsFailure;
+  final VoidCallback? onDismissSessionsFailure;
   final String? revokingSessionId;
   final bool isRevokingOthers;
   final VoidCallback? onRetrySessions;
@@ -330,11 +337,18 @@ class SecurityView extends StatelessWidget {
             ),
             if (showServerFailure) ...[
               const SizedBox(height: DsSpacing.s3),
-              DsAlert(
-                tone: DsAlertTone.error,
-                title: l10n.securityErrorTitle,
-                message: describeSecurityFailure(l10n, passwordFailure!),
-              ),
+              if (isSecurityServiceUnavailableFailure(passwordFailure))
+                buildServiceUnavailableAlert(
+                  context,
+                  onRetry: canSubmit ? onUpdatePassword : null,
+                  onDismiss: onDismissPasswordFailure,
+                )
+              else
+                DsAlert(
+                  tone: DsAlertTone.error,
+                  title: l10n.securityErrorTitle,
+                  message: describeSecurityFailure(l10n, passwordFailure!),
+                ),
             ],
             const SizedBox(height: DsSpacing.s4),
             DsButton(
@@ -374,28 +388,39 @@ class SecurityView extends StatelessWidget {
             style: typography.caption.copyWith(color: colors.textSecondary),
           ),
         ] else if (sessionsFailure != null && sessions.isEmpty) ...[
-          DsAlert(
-            tone: DsAlertTone.error,
-            title: l10n.securityErrorTitle,
-            message: describeSecurityFailure(l10n, sessionsFailure!),
-          ),
-          const SizedBox(height: DsSpacing.s2),
-          Center(
-            child: DsButton(
-              label: l10n.securityRetry,
-              variant: DsButtonVariant.text,
-              onPressed: isLoadingSessions ? null : onRetrySessions,
-            ),
-          ),
-        ] else if (sessions.isEmpty) ...[
-          _DiscreetInfoCard(message: l10n.securityNoOtherSessions),
-        ] else ...[
-          if (sessionsFailure != null) ...[
+          if (isSecurityServiceUnavailableFailure(sessionsFailure))
+            buildServiceUnavailableAlert(
+              context,
+              onRetry: isLoadingSessions ? null : onRetrySessions,
+              onDismiss: onDismissSessionsFailure,
+            )
+          else
             DsAlert(
               tone: DsAlertTone.error,
               title: l10n.securityErrorTitle,
               message: describeSecurityFailure(l10n, sessionsFailure!),
+              actionLabel: l10n.actionTryAgain,
+              onAction: isLoadingSessions ? null : onRetrySessions,
             ),
+        ] else if (sessions.isEmpty) ...[
+          if (hasLoadedSessions)
+            _DiscreetInfoCard(message: l10n.securityNoOtherSessions)
+          else
+            DsButton(label: l10n.actionTryAgain, onPressed: onRetrySessions),
+        ] else ...[
+          if (sessionsFailure != null) ...[
+            if (isSecurityServiceUnavailableFailure(sessionsFailure))
+              buildServiceUnavailableAlert(
+                context,
+                onRetry: isLoadingSessions ? null : onRetrySessions,
+                onDismiss: onDismissSessionsFailure,
+              )
+            else
+              DsAlert(
+                tone: DsAlertTone.error,
+                title: l10n.securityErrorTitle,
+                message: describeSecurityFailure(l10n, sessionsFailure!),
+              ),
             const SizedBox(height: DsSpacing.s3),
           ],
           DsCard(

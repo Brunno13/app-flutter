@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:app_flutter/features/profile/domain/errors/profile_failure.dart';
@@ -29,20 +30,80 @@ abstract class ProfileViewModelBase with Store {
     this._picker,
     this._converter,
     this._displayNameSink,
-  );
+  ) {
+    final cached = _repository.readCachedProfile();
+    if (cached != null) {
+      _applySnapshot(cached, announce: false);
+    }
+    _profileSubscription = _repository.watchProfile().listen(
+      _applySnapshot,
+      onError: (Object _) {},
+    );
+  }
 
   final ProfileRepository _repository;
   final AvatarImagePicker _picker;
   final AvatarImageConverter _converter;
   final ProfileDisplayNameSink _displayNameSink;
+  StreamSubscription<ProfileSnapshot?>? _profileSubscription;
   bool _disposed = false;
+
+  void _applySnapshot(ProfileSnapshot? snapshot, {bool announce = true}) {
+    if (_disposed) return;
+    final nextBytes = snapshot?.avatarBytes;
+    final newName = snapshot?.profile.name;
+    final changed = profile?.name != newName;
+    final avatarChanged = !_sameBytes(_avatarBytes, nextBytes);
+    runInAction(() {
+      profile = snapshot?.profile;
+      if (snapshot == null) isServerConfirmed = false;
+      if (avatarChanged) {
+        _avatarBytes = nextBytes;
+        avatarRevision++;
+      }
+    });
+    if (announce && changed && newName != null) {
+      _displayNameSink.accept(newName);
+    }
+  }
+
+  void _reportFailure(ProfileFailure error) {
+    runInAction(() {
+      if (isProfileServiceUnavailableFailure(error) ||
+          error is ProfileSyncFailure) {
+        isServerConfirmed = false;
+      }
+      failure = error;
+    });
+  }
+
+  void _confirmSnapshot() {
+    final current = _repository.readCachedProfile();
+    if (current == null) throw const ProfileSyncFailure();
+    _applySnapshot(current);
+    runInAction(() => isServerConfirmed = true);
+  }
+
+  static bool _sameBytes(Uint8List? a, Uint8List? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   Uint8List? _avatarBytes;
 
-  /// The server-confirmed profile of the holder, or null before the first
-  /// successful read.
+  /// The current local snapshot. Only [isServerConfirmed] enables editing.
   @observable
   Profile? profile;
+
+  /// True after a live server read or write succeeded in this session and
+  /// false before the first live confirmation or after a service-unavailable
+  /// failure.
+  @observable
+  bool isServerConfirmed = false;
 
   /// Bumped whenever the displayed avatar bytes change; the observable
   /// stand-in of [avatarBytes].
@@ -97,18 +158,13 @@ abstract class ProfileViewModelBase with Store {
     failure = null;
     avatarLoadFailed = false;
     try {
-      final fresh = await _repository.fetchProfile();
+      await _repository.fetchProfile();
       if (_disposed) return;
-      runInAction(() {
-        profile = fresh;
-        failure = null;
-        avatarLoadFailed = false;
-      });
-      _displayNameSink.accept(fresh.name);
+      _confirmSnapshot();
       await _syncAvatarBytes();
     } on ProfileFailure catch (error) {
       if (_disposed) return;
-      runInAction(() => failure = error);
+      _reportFailure(error);
     } finally {
       if (!_disposed) runInAction(() => isLoading = false);
     }
@@ -133,13 +189,9 @@ abstract class ProfileViewModelBase with Store {
     failure = null;
     avatarLoadFailed = false;
     try {
-      final updated = await _repository.updateName(trimmed);
+      await _repository.updateName(trimmed);
       if (_disposed) return false;
-      runInAction(() {
-        profile = updated;
-        failure = null;
-      });
-      _displayNameSink.accept(updated.name);
+      _confirmSnapshot();
       return true;
     } on ProfileFailure catch (error) {
       if (_disposed) return false;
@@ -149,7 +201,7 @@ abstract class ProfileViewModelBase with Store {
         runInAction(() => failure = error);
         return false;
       }
-      runInAction(() => failure = error);
+      _reportFailure(error);
       return false;
     } finally {
       if (!_disposed) runInAction(() => isSavingName = false);
@@ -171,15 +223,9 @@ abstract class ProfileViewModelBase with Store {
       if (source == null) return;
       final png = await _converter.convert(source);
       if (_disposed) return;
-      final updated = await _repository.uploadAvatar(png);
+      await _repository.uploadAvatar(png);
       if (_disposed) return;
-      runInAction(() {
-        profile = updated;
-        _avatarBytes = png;
-        avatarRevision++;
-        failure = null;
-      });
-      _displayNameSink.accept(updated.name);
+      _confirmSnapshot();
     } on ProfileFailure catch (error) {
       if (_disposed) return;
       if (error is ConflictFailure) {
@@ -189,7 +235,7 @@ abstract class ProfileViewModelBase with Store {
         runInAction(() => failure = error);
         return;
       }
-      runInAction(() => failure = error);
+      _reportFailure(error);
     } on Object {
       // Platform picker failures (missing camera app, declined permission).
       if (_disposed) return;
@@ -210,23 +256,10 @@ abstract class ProfileViewModelBase with Store {
     try {
       await _repository.deleteAvatar();
       if (_disposed) return;
-      runInAction(() {
-        _avatarBytes = null;
-        avatarRevision++;
-        final current = profile;
-        if (current != null && current.avatar != null) {
-          profile = Profile(
-            id: current.id,
-            name: current.name,
-            email: current.email,
-            avatar: null,
-          );
-        }
-        failure = null;
-      });
+      _confirmSnapshot();
     } on ProfileFailure catch (error) {
       if (_disposed) return;
-      runInAction(() => failure = error);
+      _reportFailure(error);
     } finally {
       if (!_disposed) runInAction(() => isRemovingPhoto = false);
     }
@@ -245,40 +278,22 @@ abstract class ProfileViewModelBase with Store {
   /// further state change is published.
   void dispose() {
     _disposed = true;
+    unawaited(_profileSubscription?.cancel());
+    _profileSubscription = null;
   }
 
   Future<void> _syncAvatarBytes() async {
-    if (profile?.avatar == null) {
-      // The confirmed read carries no photo: clear a previously shown one.
-      runInAction(() {
-        _avatarBytes = null;
-        avatarRevision++;
-      });
-      return;
-    }
+    if (profile?.avatar == null) return;
     try {
-      final bytes = await _repository.downloadAvatar();
+      await _repository.downloadAvatar();
       if (_disposed) return;
-      runInAction(() {
-        _avatarBytes = bytes;
-        avatarRevision++;
-        if (bytes == null) {
-          final current = profile;
-          if (current != null && current.avatar != null) {
-            profile = Profile(
-              id: current.id,
-              name: current.name,
-              email: current.email,
-              avatar: null,
-            );
-          }
-        }
-      });
+      _confirmSnapshot();
     } on ProfileFailure catch (error) {
       if (_disposed) return;
       // Keep the previously shown photo visible on a failed download.
       runInAction(() {
         failure = error;
+        if (error is ProfileSyncFailure) isServerConfirmed = false;
         avatarLoadFailed = true;
       });
     }

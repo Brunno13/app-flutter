@@ -9,6 +9,33 @@ import 'package:app_flutter/shared/domain/version/app_version.dart';
 /// Strictly parses `GET /app/menu` JSON responses (API Quarkus `v1.8.0`)
 /// preserving the exact group and item order returned by the server.
 abstract final class MenuResponseMapper {
+  /// Persist only fields used by the catalog. Never store a wire envelope.
+  static String encodeCatalog(MenuCatalog catalog) => jsonEncode({
+    'generatedAt': catalog.generatedAt.toUtc().toIso8601String(),
+    'groups': [
+      for (final group in catalog.groups)
+        {
+          'id': group.id,
+          'title': group.title,
+          'description': group.description,
+          'order': group.order,
+          'items': [
+            for (final item in group.items)
+              {
+                'featureId': item.featureId,
+                'title': item.title,
+                'description': item.description,
+                'icon': item.icon,
+                'order': item.order,
+                'minAppVersion': item.minAppVersion?.toString(),
+                'badgeCount': item.badgeCount,
+                'badgeTone': item.badgeTone?.name,
+              },
+          ],
+        },
+    ],
+  });
+
   static MenuCatalog parseCatalog(String rawBody) {
     final Object? decoded;
     try {

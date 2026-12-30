@@ -84,6 +84,7 @@ class AppContent extends StatelessWidget {
     this.useScreenMargin = false,
     this.headerBuilder,
     this.onRefresh,
+    this.refreshIndicatorKey,
     super.key,
   }) : _horizontalPadding = null,
        _topPadding = null,
@@ -95,6 +96,7 @@ class AppContent extends StatelessWidget {
       useScreenMargin = true,
       headerBuilder = null,
       onRefresh = null,
+      refreshIndicatorKey = null,
       _horizontalPadding = null,
       _topPadding = DsSpacing.s5,
       _bottomPadding = DsSpacing.s6;
@@ -108,6 +110,7 @@ class AppContent extends StatelessWidget {
        useScreenMargin = false,
        headerBuilder = null,
        onRefresh = null,
+       refreshIndicatorKey = null,
        _horizontalPadding = DsSpacing.s6,
        _topPadding = 0;
 
@@ -122,6 +125,10 @@ class AppContent extends StatelessWidget {
   /// A header kept above the scrollable body and its refresh indicator.
   final Widget Function(BuildContext context)? headerBuilder;
   final RefreshCallback? onRefresh;
+
+  /// Optional key attached to the [RefreshIndicator] so callers can trigger
+  /// the native refresh spinner programmatically (e.g. from an inline retry).
+  final GlobalKey<RefreshIndicatorState>? refreshIndicatorKey;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -160,6 +167,7 @@ class AppContent extends StatelessWidget {
         final body = refresh == null
             ? scrollView
             : RefreshIndicator(
+                key: refreshIndicatorKey,
                 onRefresh: refresh,
                 child: SizedBox.expand(child: scrollView),
               );

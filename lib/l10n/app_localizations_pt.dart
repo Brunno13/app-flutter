@@ -212,6 +212,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileCancelled => 'A ação foi cancelada.';
 
   @override
+  String get profileSyncFailed =>
+      'Não foi possível sincronizar o perfil neste dispositivo. Recarregue para conferir as alterações.';
+
+  @override
   String get profileUnexpected =>
       'A ação de perfil falhou. Tente novamente mais tarde.';
 
@@ -614,6 +618,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get serviceUnavailableTitle => 'Serviço indisponível';
+
+  @override
+  String get serviceUnavailableMessage =>
+      'O serviço não está respondendo no momento. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get actionTryAgain => 'Tentar novamente';
 
   @override
   String get loginNoAccountPrompt => 'Não tem uma conta?';

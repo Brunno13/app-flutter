@@ -1,13 +1,11 @@
+import 'package:app_flutter/shared/domain/network/renewal_outcome.dart';
+
 import '../models/auth_session.dart';
 
-/// Outcome of restoring a persisted session at startup.
-///
-/// The app starts unauthenticated in every outcome; only [restored] holds a
-/// confirmed session. [unconfirmed] keeps any usable candidate private so
-/// a later start can retry, while [needsLogin] means the record is gone or
-/// unusable.
+/// Local hydration and remote confirmation are separate operations.
+/// An unconfirmed remote check can leave an eligible local session active.
 enum RestoreOutcome {
-  /// The server confirmed the persisted identity; the session is current.
+  /// Local hydration succeeded, or the requested remote check succeeded.
   restored,
 
   /// No usable record: missing, corrupted or beyond the renewal window.
@@ -80,23 +78,33 @@ abstract interface class AuthRepository {
   /// server. Every predicted outcome throws an AuthFailure.
   Future<AuthSession> login({required String email, required String password});
 
-  /// Restores the persisted session at startup. Idempotent when already
-  /// active in memory. This is not a remote revalidation operation.
+  /// Hydrates a persisted session from local secure storage without network
+  /// I/O so the app can render immediately and operate offline with locally
+  /// stored non-sensitive data.
+  ///
+  /// Returns [RestoreOutcome.restored] when a structurally valid record
+  /// inside its renewal window (`isRenewableAt(now)`) was published locally,
+  /// [RestoreOutcome.needsLogin] when missing, corrupted or expired beyond
+  /// the renewal window, or [RestoreOutcome.unconfirmed] when secure storage
+  /// itself could not be read.
+  Future<RestoreOutcome> restoreLocal();
+
+  /// Restores or confirms the persisted session against the server.
+  /// Idempotent when already remotely confirmed and active in memory.
   ///
   /// Verifies the stored identity against the server: with a valid access
   /// it confirms the session; with an expired access and an eligible
-  /// renewal it exchanges once and then confirms. Divergence invalidates
-  /// the state, an unavailable check keeps the identity unconfirmed. The
+  /// renewal it exchanges once and then confirms. Pre-transmission network
+  /// failures keep the local record (and any locally hydrated session)
+  /// intact and return [RestoreOutcome.unconfirmed]; server rejections,
+  /// identity divergence or uncertain post-transmission refresh failures
+  /// discard the session and return [RestoreOutcome.needsLogin]. The
   /// outcome never throws.
   Future<RestoreOutcome> restore();
 
-  /// Requests one renewal of the current session.
-  ///
-  /// Concurrent requests share a single exchange. Returns the renewed
-  /// session, or `null` when the session ended (renewal not eligible,
-  /// rejected or lost): the local state is then cleared and a new login
-  /// is required. The single-use token is never resent.
-  Future<AuthSession?> renew();
+  /// Concurrent callers join the same operation. Offline means the record
+  /// remains eligible. A superseded caller must leave the new session alone.
+  Future<RenewalOutcome> renew();
 
   /// Closes memory immediately and attempts both cleanup and revocation.
   /// Only a 204 confirms remote revocation. Never retry with a saved token.

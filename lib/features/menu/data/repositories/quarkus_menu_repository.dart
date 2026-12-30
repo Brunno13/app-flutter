@@ -1,34 +1,21 @@
 import 'package:app_flutter/features/auth/auth.dart' as auth;
 import 'package:app_flutter/features/menu/data/mappers/menu_response_mapper.dart';
+import 'package:app_flutter/features/menu/data/persistence/menu_cache.dart';
 import 'package:app_flutter/features/menu/data/repositories/menu_call_credentials.dart';
 import 'package:app_flutter/features/menu/domain/errors/menu_failure.dart';
 import 'package:app_flutter/features/menu/domain/models/menu_catalog.dart';
 import 'package:app_flutter/features/menu/domain/repositories/menu_repository.dart';
 import 'package:app_flutter/shared/data/network/feature_read_backoff.dart';
+import 'package:app_flutter/shared/data/network/protected_request.dart';
+import 'package:app_flutter/shared/data/persistence/catalog_snapshots.dart';
 import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
+import 'package:app_flutter/shared/domain/network/session_generation.dart';
 
-class _MenuGeneration {
-  const _MenuGeneration(this.userId, this.sessionId, this.language);
-
-  final String userId;
-  final String? sessionId;
-  final String language;
-
-  bool matches(_MenuGeneration other) =>
-      userId == other.userId &&
-      sessionId == other.sessionId &&
-      language == other.language;
-}
-
-/// Menu repository backed by `GET /app/menu` (API Quarkus `v1.8.0` / AQK-28).
-///
-/// Honors `Cache-Control: private, no-store` by keeping at most a strictly
-/// session-scoped in-memory snapshot cleared on logout, account change,
-/// `401 SESSION_REVOKED`, or explicit invalidation.
+/// Synchronizes a localized, account-scoped display snapshot.
 class QuarkusMenuRepository implements MenuRepository {
   QuarkusMenuRepository(
     this._transport,
@@ -37,7 +24,10 @@ class QuarkusMenuRepository implements MenuRepository {
     this.timeout,
     FeatureReadBackoff? backoff,
     this._resolveAcceptLanguage,
-  }) : _backoff = backoff ?? FeatureReadBackoff();
+    MenuCache? cache,
+    this._invalidateRelated,
+  }) : _snapshots = CatalogSnapshots<MenuCatalog>(cache),
+       _backoff = backoff ?? FeatureReadBackoff();
 
   static const String _menuPath = '/app/menu';
 
@@ -47,60 +37,84 @@ class QuarkusMenuRepository implements MenuRepository {
   final Duration? timeout;
   final FeatureReadBackoff _backoff;
   final String? Function()? _resolveAcceptLanguage;
-  int _cacheRevision = 0;
+  final CatalogSnapshots<MenuCatalog> _snapshots;
+  final void Function()? _invalidateRelated;
 
-  _MenuGeneration? _cachedGeneration;
-  MenuCatalog? _cachedCatalog;
-
-  _MenuGeneration _requireGeneration() {
+  SessionGeneration? _generation() {
     final session = _auth.currentSession;
-    final userId = _credentials.userId;
-    if (session == null || userId == null || session.user.id != userId) {
-      clearCache();
-      throw const MenuUnauthorizedFailure();
-    }
-    return _MenuGeneration(
-      userId,
-      session.sessionId,
-      effectiveAcceptLanguage(_resolveAcceptLanguage),
+    return SessionGeneration.capture(
+      session?.user.id,
+      session?.sessionId,
+      _credentials.userId,
     );
   }
 
-  bool _ownsGeneration(_MenuGeneration generation) {
-    final session = _auth.currentSession;
-    return session != null &&
-        session.user.id == generation.userId &&
-        session.sessionId == generation.sessionId &&
-        _credentials.userId == generation.userId;
+  CatalogScope? _activeScope() {
+    final generation = _generation();
+    return generation == null
+        ? null
+        : CatalogScope(
+            generation,
+            effectiveAcceptLanguage(_resolveAcceptLanguage),
+          );
   }
 
-  Map<String, String> _headers(String token) => <String, String>{
-    'Accept': 'application/json',
-    'Cache-Control': 'no-store',
-    'Pragma': 'no-cache',
-    'Authorization': 'Bearer $token',
-  };
+  @override
+  MenuCatalog? readCachedMenu() {
+    final scope = _activeScope();
+    return scope == null ? null : _snapshots.read(scope);
+  }
+
+  @override
+  Stream<MenuCatalog?> watchMenu() {
+    final scope = _activeScope();
+    if (scope == null) return Stream.value(null);
+    return _snapshots
+        .watch(scope)
+        .map((value) => scope.matches(_activeScope()) ? value : null);
+  }
+
+  CatalogScope _requireGeneration() =>
+      _activeScope() ?? (throw const MenuUnauthorizedFailure());
+
+  bool _ownsGeneration(CatalogScope scope) =>
+      scope.generation.matches(_generation());
+
+  @override
+  void cancelPending() => _snapshots.revision++;
+
+  void clearLocal() => _snapshots.clear(_credentials.userId);
+
+  void clearSession() => _snapshots.clear();
 
   @override
   void clearCache() {
-    _cacheRevision++;
-    _cachedGeneration = null;
-    _cachedCatalog = null;
+    try {
+      clearLocal();
+    } finally {
+      _invalidateRelated?.call();
+    }
+  }
+
+  void dispose() => _snapshots.dispose();
+
+  MenuCatalog _persist(CatalogScope scope, MenuCatalog snapshot) {
+    try {
+      return _snapshots.write(scope, snapshot);
+    } on Object {
+      throw const MenuUnexpectedFailure();
+    }
   }
 
   @override
   Future<MenuCatalog> loadMenu({bool forceRefresh = false}) async {
     final generation = _requireGeneration();
-    final cached = _cachedCatalog;
-    final cachedGen = _cachedGeneration;
-    if (!forceRefresh &&
-        cached != null &&
-        cachedGen != null &&
-        cachedGen.matches(generation)) {
-      return cached;
+    if (!forceRefresh) {
+      final cached = _snapshots.read(generation);
+      if (cached != null) return cached;
     }
 
-    final revision = ++_cacheRevision;
+    final revision = ++_snapshots.revision;
     final response = await _sendGetProtected(generation, revision);
     _checkRequest(generation, revision);
     if (response.statusCode != 200) {
@@ -114,14 +128,12 @@ class QuarkusMenuRepository implements MenuRepository {
       throw const MenuUnexpectedFailure();
     }
     final catalog = MenuResponseMapper.parseCatalog(rawBody);
-    _cachedGeneration = generation;
-    _cachedCatalog = catalog;
-    return catalog;
+    return _persist(generation, catalog);
   }
 
-  void _checkRequest(_MenuGeneration generation, int revision) {
+  void _checkRequest(CatalogScope generation, int revision) {
     if (!_ownsGeneration(generation)) throw const MenuUnauthorizedFailure();
-    if (revision != _cacheRevision ||
+    if (revision != _snapshots.revision ||
         generation.language !=
             effectiveAcceptLanguage(_resolveAcceptLanguage)) {
       throw const MenuCancelledFailure();
@@ -129,40 +141,17 @@ class QuarkusMenuRepository implements MenuRepository {
   }
 
   Future<HttpResponse> _sendGetProtected(
-    _MenuGeneration generation,
+    CatalogScope generation,
     int revision,
   ) async {
-    final token = _credentials.accessToken;
-    if (token == null) throw const MenuUnauthorizedFailure();
     try {
-      return await _request(_menuPath, token, generation, revision);
-    } on net.HttpFailure catch (failure) {
-      // The transport handles SESSION_REVOKED for the exact token that sent
-      // the request. A previous session must never renew the current one.
-      if (failure.statusCode != 401 || failure.isSessionRevoked) {
-        throw _mapNetworkFailure(failure);
-      }
-      _checkRequest(generation, revision);
-      if (_credentials.accessToken == token) {
-        try {
-          await _auth.renew();
-        } on Exception {
-          _checkRequest(generation, revision);
-          clearCache();
-          throw const MenuUnauthorizedFailure();
-        }
-        _checkRequest(generation, revision);
-      }
-      final nextToken = _credentials.accessToken;
-      if (nextToken == null || nextToken == token) {
-        clearCache();
-        throw const MenuUnauthorizedFailure();
-      }
-      try {
-        return await _request(_menuPath, nextToken, generation, revision);
-      } on net.NetworkFailure catch (error) {
-        throw _mapNetworkFailure(error);
-      }
+      return await sendProtected(
+        method: HttpMethod.get,
+        accessToken: () => _credentials.accessToken,
+        checkCurrent: () => _checkRequest(generation, revision),
+        renew: _auth.renew,
+        send: (token) => _request(_menuPath, token, generation, revision),
+      );
     } on net.NetworkFailure catch (failure) {
       throw _mapNetworkFailure(failure);
     }
@@ -171,7 +160,7 @@ class QuarkusMenuRepository implements MenuRepository {
   Future<HttpResponse> _request(
     String path,
     String token,
-    _MenuGeneration generation,
+    CatalogScope generation,
     int revision,
   ) async {
     _checkRequest(generation, revision);
@@ -185,7 +174,7 @@ class QuarkusMenuRepository implements MenuRepository {
         HttpRequest(
           method: HttpMethod.get,
           path: path,
-          headers: _headers(token),
+          headers: protectedHeaders(token),
           timeout: timeout,
         ),
       );
@@ -209,6 +198,9 @@ class QuarkusMenuRepository implements MenuRepository {
         );
       }
       _checkRequest(generation, revision);
+      if (failure.isFeatureDisabled || failure.isFeatureAccessDenied) {
+        clearCache();
+      }
       rethrow;
     }
   }
