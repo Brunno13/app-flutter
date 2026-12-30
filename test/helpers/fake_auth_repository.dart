@@ -80,6 +80,14 @@ class FakeAuthRepository implements AuthRepository {
     return session;
   }
 
+  /// Outcome returned by [restoreLocal]; defaults to [restoreOutcome].
+  RestoreOutcome? restoreLocalOutcome;
+
+  @override
+  Future<RestoreOutcome> restoreLocal() async {
+    return restoreLocalOutcome ?? restoreOutcome;
+  }
+
   @override
   Future<RestoreOutcome> restore() async {
     restores++;
@@ -87,13 +95,13 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession?> renew() async {
+  Future<RenewalOutcome> renew() async {
     renewals++;
     final gate = renewGate;
     if (gate != null) await gate.future;
     final session = renewalSession;
     emit(session);
-    return session;
+    return session == null ? RenewalOutcome.ended : RenewalOutcome.renewed;
   }
 
   @override

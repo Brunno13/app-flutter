@@ -1,5 +1,6 @@
 import 'package:app_flutter/features/auth/data/persistence/login_profile_entity.dart';
 import 'package:app_flutter/objectbox.g.dart';
+import 'package:app_flutter/shared/data/persistence/account_scope.dart';
 
 /// Caches the display data of the signed-in account in ObjectBox.
 ///
@@ -20,16 +21,11 @@ class LoginProfileCache {
     this._open, {
     required String environment,
     required Uri baseUrl,
-  }) : _scope = 'login-profile:$environment:${_normalize(baseUrl)}';
+  }) : _scope = 'login-profile:${accountScope(environment, baseUrl)}';
 
   final Store Function() _open;
   Store get _store => _open();
   final String _scope;
-
-  static String _normalize(Uri baseUrl) {
-    final text = baseUrl.toString();
-    return text.endsWith('/') ? text.substring(0, text.length - 1) : text;
-  }
 
   Box<LoginProfileEntity> get _box => _store.box<LoginProfileEntity>();
 

@@ -68,6 +68,13 @@ abstract class AuthViewModelBase with Store {
     _password = value;
   }
 
+  /// Dismisses transient failure guidance unless a rate-limit wait is active.
+  @action
+  void clearFailure() {
+    if (_disposed || isRateLimited || failure == null) return;
+    failure = null;
+  }
+
   @action
   Future<void> submit() async {
     // The wait is enforced here, not only through the disabled button, so

@@ -114,7 +114,9 @@ void main() {
         final confirmation = api.sessionFallback;
         api.sessionFallback = const ScriptedResponse(503);
         final pending = await prepareApp(c);
-        expect(pending.themeViewModel.themeMode, ThemeMode.light);
+        // Offline-first startup hydrates the account theme immediately from
+        // ObjectBox while the server is unavailable.
+        expect(pending.themeViewModel.themeMode, mode);
         expect(prefs.read(userIdFixture), saved);
         pending.session!.dispose();
         await c.reset();

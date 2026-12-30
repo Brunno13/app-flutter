@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_flutter/features/menu/domain/errors/menu_failure.dart';
 import 'package:app_flutter/features/menu/domain/models/menu_catalog.dart';
 import 'package:app_flutter/features/menu/domain/repositories/menu_repository.dart';
@@ -13,12 +15,24 @@ part 'menu_view_model.g.dart';
 class MenuViewModel = MenuViewModelBase with _$MenuViewModel;
 
 abstract class MenuViewModelBase with Store {
-  MenuViewModelBase(this._repository);
+  MenuViewModelBase(this._repository) {
+    catalog = _repository.readCachedMenu();
+    _subscribe();
+  }
 
   final MenuRepository _repository;
+  StreamSubscription<MenuCatalog?>? _catalogSubscription;
 
   int _requestId = 0;
   bool _disposed = false;
+
+  void _subscribe() {
+    unawaited(_catalogSubscription?.cancel());
+    _catalogSubscription = _repository.watchMenu().listen((next) {
+      if (_disposed) return;
+      runInAction(() => catalog = next);
+    }, onError: (Object _) {});
+  }
 
   @observable
   MenuCatalog? catalog;
@@ -28,6 +42,11 @@ abstract class MenuViewModelBase with Store {
 
   @observable
   MenuFailure? failure;
+
+  /// True when an inline failure banner should be shown above cached catalog
+  /// groups (for example after an explicit pull-to-refresh or manual retry).
+  @observable
+  bool showInlineFailure = false;
 
   @observable
   String searchQuery = '';
@@ -76,24 +95,32 @@ abstract class MenuViewModelBase with Store {
   }
 
   @action
-  Future<void> load({bool forceRefresh = false}) async {
+  Future<void> load({
+    bool forceRefresh = true,
+    bool reportFailureWhenCached = false,
+  }) async {
     if (_disposed) return;
     final requestId = ++_requestId;
     isLoading = true;
     failure = null;
+    showInlineFailure = false;
     try {
-      final result = await _repository.loadMenu(forceRefresh: forceRefresh);
+      await _repository.loadMenu(forceRefresh: forceRefresh);
       if (_disposed || requestId != _requestId) return;
-      catalog = result;
+      catalog = _repository.readCachedMenu();
     } on MenuFailure catch (error) {
       if (_disposed || requestId != _requestId) return;
-      if (error is MenuUnauthorizedFailure) {
+      if (error is MenuUnauthorizedFailure ||
+          error is MenuFeatureDisabledFailure ||
+          error is MenuFeatureAccessDeniedFailure) {
         catalog = null;
       }
       failure = error;
+      showInlineFailure = catalog == null || reportFailureWhenCached;
     } on Object {
       if (_disposed || requestId != _requestId) return;
       failure = const MenuUnexpectedFailure();
+      showInlineFailure = catalog == null || reportFailureWhenCached;
     } finally {
       if (!_disposed && requestId == _requestId) {
         isLoading = false;
@@ -101,15 +128,25 @@ abstract class MenuViewModelBase with Store {
     }
   }
 
-  void _clearCatalog({required bool isLoading}) {
-    _requestId++;
-    _repository.clearCache();
-    catalog = null;
-    this.isLoading = isLoading;
+  /// Dismisses the inline failure banner while keeping cached catalog data
+  /// intact.
+  @action
+  void dismissFailure() {
+    if (_disposed) return;
     failure = null;
+    showInlineFailure = false;
   }
 
-  /// Invalidates cached and displayed catalog data without issuing a network
+  void _clearCatalog({required bool isLoading}) {
+    _requestId++;
+    _repository.cancelPending();
+    catalog = _repository.readCachedMenu();
+    this.isLoading = isLoading;
+    failure = null;
+    showInlineFailure = false;
+  }
+
+  /// Rebinds the active locale and refreshes displayed catalog data without issuing a network
   /// request, preserving [searchQuery] and discarding any in-flight responses
   /// from prior revisions.
   ///
@@ -119,23 +156,29 @@ abstract class MenuViewModelBase with Store {
   void invalidate({bool pendingReload = false}) {
     if (_disposed) return;
     _clearCatalog(isLoading: pendingReload);
+    _subscribe();
   }
 
   @action
-  Future<void> invalidateAndReload() async {
+  Future<void> invalidateAndReload({bool discard = true}) async {
     if (_disposed) return;
+    if (discard) _repository.clearCache();
     _clearCatalog(isLoading: true);
+    _subscribe();
     await load(forceRefresh: true);
   }
 
   @action
   void reset() {
     _clearCatalog(isLoading: false);
+    catalog = null;
     searchQuery = '';
   }
 
   void dispose() {
     _disposed = true;
     _requestId++;
+    unawaited(_catalogSubscription?.cancel());
+    _catalogSubscription = null;
   }
 }

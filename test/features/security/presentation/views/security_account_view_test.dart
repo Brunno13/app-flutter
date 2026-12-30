@@ -1,4 +1,5 @@
 import 'package:app_flutter/app/theme/app_theme.dart';
+import 'package:app_flutter/features/security/domain/errors/security_failure.dart';
 import 'package:app_flutter/features/security/domain/models/active_session.dart';
 import 'package:app_flutter/features/security/domain/repositories/security_account_repository.dart';
 import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
@@ -34,9 +35,17 @@ class _FakeAccountRepo implements SecurityAccountRepository {
     ),
   ];
   int passwordChanges = 0;
+  int listCalls = 0;
+  SecurityFailure? nextListFailure;
+  SecurityFailure? nextPasswordFailure;
 
   @override
-  Future<List<ActiveSession>> listSessions() async => sessions;
+  Future<List<ActiveSession>> listSessions() async {
+    listCalls++;
+    final failure = nextListFailure;
+    if (failure != null) throw failure;
+    return sessions;
+  }
 
   @override
   Future<void> revokeSession(String sessionId) async {
@@ -53,6 +62,8 @@ class _FakeAccountRepo implements SecurityAccountRepository {
     required String currentPassword,
     required String newPassword,
   }) async {
+    final failure = nextPasswordFailure;
+    if (failure != null) throw failure;
     passwordChanges++;
     sessions = sessions.where((s) => s.current).toList();
   }
@@ -351,4 +362,86 @@ void main() {
     expect(find.byIcon(Icons.smartphone), findsNWidgets(2));
     expect(find.byIcon(Icons.computer), findsOneWidget);
   });
+
+  testWidgets(
+    'service-unavailable errors in Security & Sessions use the unified Doop alert with inline Try again and X dismiss',
+    (tester) async {
+      final bio = FakeBiometricAuthRepository();
+      final prefs = FakeBiometricUnlockPreferences();
+      final account = _FakeAccountRepo()
+        ..nextListFailure = const ConnectionFailedFailure()
+        ..nextPasswordFailure = const TimedOutFailure();
+      final model = SecurityViewModel(
+        prefs,
+        bio,
+        'user-1',
+        accountRepository: account,
+      );
+
+      await tester.pumpWidget(
+        localizedApp(home: SecurityPage(createViewModel: () => model)),
+      );
+      await tester.pumpAndSettle();
+
+      // Active sessions failure uses DsAlert with Try again INSIDE the alert
+      // (no separate DsButton for Try again) and a close X button.
+      expect(find.byType(DsAlert), findsOneWidget);
+      expect(find.text('Service unavailable'), findsOneWidget);
+      expect(
+        find.text(
+          'The service is not responding right now. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(DsButton, 'Try again'), findsNothing);
+      final sessionsRetry = find.descendant(
+        of: find.byType(DsAlert),
+        matching: find.text('Try again'),
+      );
+      expect(sessionsRetry, findsOneWidget);
+
+      await tester.ensureVisible(sessionsRetry);
+      await tester.tap(sessionsRetry);
+      await tester.pumpAndSettle();
+      expect(account.listCalls, 2);
+
+      // Dismissing the sessions alert hides it without claiming empty sessions.
+      final closeSessions = find.descendant(
+        of: find.byType(DsAlert),
+        matching: find.bySemanticsLabel('Close'),
+      );
+      await tester.tap(closeSessions);
+      await tester.pumpAndSettle();
+      expect(find.byType(DsAlert), findsNothing);
+      expect(find.text('No active sessions found'), findsNothing);
+
+      // Triggering password update while offline shows the same unified alert
+      // inside the password card with Try again and X dismiss.
+      final fields = find.byType(TextField);
+      await tester.ensureVisible(fields.at(0));
+      await tester.enterText(fields.at(0), 'current-password-123');
+      await tester.enterText(fields.at(1), 'new-strong-password-456');
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Update Password'));
+      await tester.tap(find.text('Update Password'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DsAlert), findsOneWidget);
+      expect(find.text('Service unavailable'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(DsAlert),
+          matching: find.text('Try again'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DsAlert), findsNothing);
+    },
+  );
 }

@@ -26,21 +26,21 @@ class SessionController extends ChangeNotifier {
   Timer? _expiryTimer;
   AuthSession? _session;
   AuthSession? _pending;
+  bool _disposed = false;
 
   /// Current local session, or `null` while anonymous.
   AuthSession? get session => _session;
 
   bool get isRenewing => _pending != null;
 
-  /// Whether a session that is usable right now is currently held: the
-  /// access is inside its validity window, or the session is still
-  /// renewable and a renewal is pending.
+  /// Whether a usable local session is currently held: either the access
+  /// credential is inside its validity window, or the session is still
+  /// renewable (including while offline awaiting connectivity to rotate).
   bool get isAuthenticated {
     final session = _session;
     if (session == null) return false;
     final now = _now();
-    return session.isActiveAt(now) ||
-        (identical(_pending, session) && session.isRenewableAt(now));
+    return session.isActiveAt(now) || session.isRenewableAt(now);
   }
 
   /// Ends the session through the repository contract and reports whether
@@ -60,6 +60,7 @@ class SessionController extends ChangeNotifier {
 
   /// Recheck on foreground entry even if timers were suspended.
   void revalidate() {
+    if (_disposed) return;
     _expiryTimer?.cancel();
     _expiryTimer = null;
     final current = _session;
@@ -70,14 +71,19 @@ class SessionController extends ChangeNotifier {
             ? current.expiresAt
             : current.sessionExpiresAt;
         _expiryTimer = Timer(limit.difference(now), revalidate);
+        // Confirm an offline-hydrated session in the background once
+        // connectivity returns; a no-op when already remotely confirmed.
+        if (identical(_repository.currentSession, current)) {
+          unawaited(_repository.restore());
+        }
       } else if (identical(_repository.currentSession, current)) {
-        // Access expired: ask for one renewal. The repository publishes
-        // the replacement or clears the session; the stream event will
-        // notify the router.
+        // Access expired: ask for one renewal. On success or rejection the
+        // stream publishes the replacement or clears the session; on a
+        // pre-transmission offline failure the session stays local until the
+        // next resume or user action, without retrying in a loop.
         if (!identical(_pending, current)) {
-          _pending = current;
-          unawaited(_repository.renew());
-          notifyListeners();
+          _startRenewal(current);
+          return;
         }
         return;
       }
@@ -85,8 +91,34 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _startRenewal(AuthSession current) {
+    _pending = current;
+    notifyListeners();
+    unawaited(
+      _repository.renew().whenComplete(() {
+        if (_disposed || !identical(_pending, current)) return;
+        _pending = null;
+        if (!identical(_session, current)) {
+          notifyListeners();
+          return;
+        }
+        final now = _now();
+        if (current.isRenewableAt(now)) {
+          final deadline =
+              current.refreshExpiresAt.isBefore(current.sessionExpiresAt)
+              ? current.refreshExpiresAt
+              : current.sessionExpiresAt;
+          _expiryTimer?.cancel();
+          _expiryTimer = Timer(deadline.difference(now), revalidate);
+        }
+        notifyListeners();
+      }),
+    );
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     _expiryTimer?.cancel();
     _expiryTimer = null;
     _subscription?.cancel();

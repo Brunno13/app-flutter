@@ -21,11 +21,31 @@ class _ControlledMenuRepository implements MenuRepository {
   final AppLanguage appLanguage;
   int loadCalls = 0;
   int clearCalls = 0;
+  int cancelled = 0;
+
+  @override
+  void cancelPending() => cancelled++;
   final List<String> requestedLanguages = [];
   Future<MenuCatalog> Function(String language)? loader;
 
+  final _byLanguage = <String, MenuCatalog>{};
+
   @override
-  Future<MenuCatalog> loadMenu({bool forceRefresh = false}) {
+  MenuCatalog? readCachedMenu() => _byLanguage[appLanguage.tag];
+
+  @override
+  Stream<MenuCatalog?> watchMenu() => const Stream.empty();
+
+  @override
+  Future<MenuCatalog> loadMenu({bool forceRefresh = false}) async {
+    final tag = appLanguage.tag;
+    final version = cancelled;
+    final value = await _load();
+    if (version == cancelled) _byLanguage[tag] = value;
+    return value;
+  }
+
+  Future<MenuCatalog> _load() {
     loadCalls++;
     final lang = appLanguage.tag;
     requestedLanguages.add(lang);
@@ -56,6 +76,7 @@ class _ControlledMenuRepository implements MenuRepository {
 
   @override
   void clearCache() {
+    _byLanguage.clear();
     clearCalls++;
   }
 }
@@ -66,11 +87,31 @@ class _ControlledHomeRepository implements HomeRepository {
   final AppLanguage appLanguage;
   int loadCalls = 0;
   int clearCalls = 0;
+  int cancelled = 0;
+
+  @override
+  void cancelPending() => cancelled++;
   final List<String> requestedLanguages = [];
   Future<HomeFeed> Function(String language)? loader;
 
+  final _byLanguage = <String, HomeFeed>{};
+
   @override
-  Future<HomeFeed> loadHome({bool forceRefresh = false}) {
+  HomeFeed? readCachedHome() => _byLanguage[appLanguage.tag];
+
+  @override
+  Stream<HomeFeed?> watchHome() => const Stream.empty();
+
+  @override
+  Future<HomeFeed> loadHome({bool forceRefresh = false}) async {
+    final tag = appLanguage.tag;
+    final version = cancelled;
+    final value = await _load();
+    if (version == cancelled) _byLanguage[tag] = value;
+    return value;
+  }
+
+  Future<HomeFeed> _load() {
     loadCalls++;
     final lang = appLanguage.tag;
     requestedLanguages.add(lang);
@@ -98,6 +139,7 @@ class _ControlledHomeRepository implements HomeRepository {
 
   @override
   void clearCache() {
+    _byLanguage.clear();
     clearCalls++;
   }
 }
@@ -153,8 +195,10 @@ void main() {
       expect(appLanguage.tag, 'pt-BR');
       expect(homeRepo.loadCalls, 2);
       expect(menuRepo.loadCalls, 2);
-      expect(homeRepo.clearCalls, 1);
-      expect(menuRepo.clearCalls, 1);
+      expect(homeRepo.clearCalls, 0);
+      expect(homeRepo.cancelled, 1);
+      expect(menuRepo.clearCalls, 0);
+      expect(menuRepo.cancelled, 1);
       expect(homeRepo.requestedLanguages, ['en', 'pt-BR']);
       expect(menuRepo.requestedLanguages, ['en', 'pt-BR']);
       expect(find.text('Tarefas'), findsOneWidget);
@@ -232,8 +276,10 @@ void main() {
       expect(appLanguage.tag, 'pt-BR');
       expect(homeRepo.loadCalls, 1);
       expect(menuRepo.loadCalls, 1);
-      expect(homeRepo.clearCalls, 1);
-      expect(menuRepo.clearCalls, 1);
+      expect(homeRepo.clearCalls, 0);
+      expect(homeRepo.cancelled, 1);
+      expect(menuRepo.clearCalls, 0);
+      expect(menuRepo.cancelled, 1);
 
       // Returning to foreground reloads each catalog exactly once.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -326,8 +372,10 @@ void main() {
       expect(appLanguage.tag, 'pt-BR');
       expect(homeRepo.loadCalls, 2);
       expect(menuRepo.loadCalls, 2);
-      expect(homeRepo.clearCalls, 1);
-      expect(menuRepo.clearCalls, 1);
+      expect(homeRepo.clearCalls, 0);
+      expect(homeRepo.cancelled, 1);
+      expect(menuRepo.clearCalls, 0);
+      expect(menuRepo.cancelled, 1);
 
       // Complete the stale in-flight requests with cancellation failures,
       // mirroring QuarkusMenuRepository / QuarkusHomeRepository.

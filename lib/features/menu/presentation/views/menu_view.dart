@@ -8,7 +8,12 @@ import 'package:app_flutter/shared/domain/version/app_version.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:app_flutter/shared/presentation/feature_dialogs.dart';
+import 'package:app_flutter/shared/presentation/service_unavailable_alert.dart';
 import 'package:flutter/material.dart';
+
+/// Returns `true` when [failure] indicates the backend service did not respond.
+bool isMenuServiceUnavailableFailure(MenuFailure? failure) =>
+    failure is MenuUnavailableFailure || failure is MenuTimedOutFailure;
 
 /// Maps a [MenuFailure] onto localized user guidance without leaking raw
 /// transport details.
@@ -30,9 +35,10 @@ String describeMenuFailure(AppLocalizations l10n, MenuFailure? failure) {
   if (failure is MenuFeatureAccessDeniedFailure) {
     return l10n.featureAccessDeniedMessage;
   }
-  if (failure is MenuTimedOutFailure) return l10n.profileTimedOut;
+  if (isMenuServiceUnavailableFailure(failure)) {
+    return l10n.serviceUnavailableMessage;
+  }
   if (failure is MenuCancelledFailure) return l10n.profileCancelled;
-  if (failure is MenuUnavailableFailure) return l10n.menuLoadErrorDescription;
   return l10n.profileUnexpected;
 }
 
@@ -49,6 +55,7 @@ class MenuView extends StatefulWidget {
     required this.onClearSearch,
     required this.onRetry,
     required this.onRefresh,
+    this.onDismissFailure,
     this.installedVersion,
     this.onOpenFeature,
     this.onOpenStore,
@@ -64,6 +71,7 @@ class MenuView extends StatefulWidget {
   final VoidCallback onClearSearch;
   final VoidCallback onRetry;
   final Future<void> Function() onRefresh;
+  final VoidCallback? onDismissFailure;
   final AppVersion? installedVersion;
   final ValueChanged<MenuItem>? onOpenFeature;
   final VoidCallback? onOpenStore;
@@ -74,6 +82,17 @@ class MenuView extends StatefulWidget {
 
 class _MenuViewState extends State<MenuView> {
   late final TextEditingController _searchController;
+  final GlobalKey<RefreshIndicatorState> _refreshKey =
+      GlobalKey<RefreshIndicatorState>();
+
+  void _handleInlineRetry() {
+    final refreshState = _refreshKey.currentState;
+    if (refreshState != null) {
+      unawaited(refreshState.show());
+      return;
+    }
+    widget.onRetry();
+  }
 
   @override
   void initState() {
@@ -264,6 +283,7 @@ class _MenuViewState extends State<MenuView> {
     final bodyContent = AppContent(
       useScreenMargin: true,
       onRefresh: showLoading ? null : widget.onRefresh,
+      refreshIndicatorKey: _refreshKey,
       headerBuilder: (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -283,12 +303,22 @@ class _MenuViewState extends State<MenuView> {
       builder: (context, _) {
         final children = <Widget>[
           if (widget.failure != null && !showError) ...[
-            DsAlert(
-              tone: DsAlertTone.error,
-              message: describeMenuFailure(l10n, widget.failure),
-              actionLabel: l10n.profileRetry,
-              onAction: widget.onRetry,
-            ),
+            if (isMenuServiceUnavailableFailure(widget.failure))
+              buildServiceUnavailableAlert(
+                context,
+                onRetry: _handleInlineRetry,
+                onDismiss: widget.onDismissFailure,
+              )
+            else
+              DsAlert(
+                tone: DsAlertTone.error,
+                title: l10n.menuLoadErrorTitle,
+                message: describeMenuFailure(l10n, widget.failure),
+                actionLabel: l10n.actionTryAgain,
+                onAction: _handleInlineRetry,
+                onDismiss: widget.onDismissFailure,
+                dismissTooltip: l10n.actionClose,
+              ),
             SizedBox(height: layout.gapLg),
           ],
         ];

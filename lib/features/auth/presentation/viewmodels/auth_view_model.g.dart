@@ -100,6 +100,18 @@ mixin _$AuthViewModel on AuthViewModelBase, Store {
   }
 
   @override
+  void clearFailure() {
+    final _$actionInfo = _$AuthViewModelBaseActionController.startAction(
+      name: 'AuthViewModelBase.clearFailure',
+    );
+    try {
+      return super.clearFailure();
+    } finally {
+      _$AuthViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   String toString() {
     return '''
 isSubmitting: ${isSubmitting},

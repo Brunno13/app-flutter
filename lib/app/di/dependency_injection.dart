@@ -11,9 +11,11 @@ import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
 import 'package:app_flutter/features/auth/data/persistence/login_profile_cache.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
+import 'package:app_flutter/features/home/data/persistence/home_feed_cache.dart';
 import 'package:app_flutter/features/home/data/repositories/home_call_credentials.dart';
 import 'package:app_flutter/features/home/data/repositories/quarkus_home_repository.dart';
 import 'package:app_flutter/features/home/home.dart';
+import 'package:app_flutter/features/menu/data/persistence/menu_cache.dart';
 import 'package:app_flutter/features/menu/data/repositories/menu_call_credentials.dart';
 import 'package:app_flutter/features/menu/data/repositories/quarkus_menu_repository.dart';
 import 'package:app_flutter/features/menu/menu.dart';
@@ -187,7 +189,47 @@ Future<void> configureDependencies(
             baseUrl: endpoint,
           );
 
+    // Local SSOT caches for Menu (M2) and Home (H1) in ObjectBox, isolated per
+    // environment, base URL, user UUID and language tag, erased on every
+    // session boundary through clearPreferences below.
+    final menuCache = objectBoxDirectory == null
+        ? null
+        : MenuCache.lazy(
+            () => container<Store>(),
+            environment: environment.name,
+            baseUrl: endpoint,
+          );
+    final homeFeedCache = objectBoxDirectory == null
+        ? null
+        : HomeFeedCache.lazy(
+            () => container<Store>(),
+            environment: environment.name,
+            baseUrl: endpoint,
+          );
+
     final featureReadBackoff = FeatureReadBackoff();
+    QuarkusMenuRepository? menu;
+    QuarkusHomeRepository? home;
+    QuarkusProfileRepository? profile;
+
+    // A persisted catalog can exist before its route or adapter is built.
+    void clearMenu() {
+      final adapter = menu;
+      if (adapter == null) {
+        menuCache?.clear();
+      } else {
+        adapter.clearSession();
+      }
+    }
+
+    void clearHome() {
+      final adapter = home;
+      if (adapter == null) {
+        homeFeedCache?.clear();
+      } else {
+        adapter.clearSession();
+      }
+    }
 
     // Profile image services: the platform picker lives in presentation
     // and the converter in Data; both are injected into the factory-scoped
@@ -220,7 +262,7 @@ Future<void> configureDependencies(
         return QuarkusSecurityAccountRepository(
           container<HttpTransport>(),
           concrete,
-          _SecuritySessionBridge(concrete),
+          _SessionBridge(concrete),
         );
       }
       throw StateError('Auth adapter is not the Quarkus implementation.');
@@ -262,48 +304,15 @@ Future<void> configureDependencies(
           invalidationDirectory: invalidationDirectory,
         ),
         profileCache: cache,
-        clearPreferences: () {
-          featureReadBackoff.reset();
-          Object? failure;
-          StackTrace? stackTrace;
-          try {
-            preferences?.clear();
-          } on Object catch (error, trace) {
-            failure = error;
-            stackTrace = trace;
-          }
-          try {
-            profileCache?.clear();
-          } on Object catch (error, trace) {
-            failure ??= error;
-            stackTrace ??= trace;
-          }
-          try {
-            biometricPreferences?.clear();
-          } on Object catch (error, trace) {
-            failure ??= error;
-            stackTrace ??= trace;
-          }
-          try {
-            if (container.isRegistered<MenuRepository>()) {
-              container<MenuRepository>().clearCache();
-            }
-          } on Object catch (error, trace) {
-            failure ??= error;
-            stackTrace ??= trace;
-          }
-          try {
-            if (container.isRegistered<HomeRepository>()) {
-              container<HomeRepository>().clearCache();
-            }
-          } on Object catch (error, trace) {
-            failure ??= error;
-            stackTrace ??= trace;
-          }
-          if (failure != null) {
-            Error.throwWithStackTrace(failure, stackTrace!);
-          }
-        },
+        clearPreferences: () => _clearSessionData([
+          featureReadBackoff.reset,
+          if (preferences != null) preferences.clear,
+          () => profile?.resetSession(),
+          if (profileCache != null) profileCache.clear,
+          if (biometricPreferences != null) biometricPreferences.clear,
+          clearMenu,
+          clearHome,
+        ]),
       ),
       dispose: (repository) {
         if (repository case final QuarkusAuthRepository concrete) {
@@ -317,48 +326,70 @@ Future<void> configureDependencies(
     // through the composition root over the auth adapter, so the token
     // never travels through the repository contract and the transport
     // pins it to the same API.
-    container.registerLazySingleton<ProfileRepository>(() {
-      final auth = container<AuthRepository>();
-      if (auth case final QuarkusAuthRepository concrete) {
-        return QuarkusProfileRepository(
-          container<HttpTransport>(),
-          concrete,
-          _ProfileSessionBridge(concrete),
-          cache: profileCache,
-        );
-      }
-      throw StateError('Auth adapter is not the Quarkus implementation.');
-    });
+    container.registerLazySingleton<ProfileRepository>(
+      () {
+        final auth = container<AuthRepository>();
+        if (auth case final QuarkusAuthRepository concrete) {
+          return profile = QuarkusProfileRepository(
+            container<HttpTransport>(),
+            concrete,
+            _SessionBridge(concrete),
+            cache: profileCache,
+          );
+        }
+        throw StateError('Auth adapter is not the Quarkus implementation.');
+      },
+      dispose: (_) {
+        profile?.dispose();
+        profile = null;
+      },
+    );
 
     // Dynamic Menu (M2) and Home Widgets (H1) adapters backed by API
-    // Quarkus v1.8.0 (AQK-28). In-memory caches are cleared on every
+    // Quarkus v1.8.0 (AQK-28) with ObjectBox SSOT caches cleared on every
     // session boundary through clearPreferences above.
-    container.registerLazySingleton<MenuRepository>(() {
-      final auth = container<AuthRepository>();
-      if (auth case final QuarkusAuthRepository concrete) {
-        return QuarkusMenuRepository(
-          container<HttpTransport>(),
-          concrete,
-          _MenuSessionBridge(concrete),
-          backoff: featureReadBackoff,
-          resolveAcceptLanguage: () => appLanguage.tag,
-        );
-      }
-      throw StateError('Auth adapter is not the Quarkus implementation.');
-    });
-    container.registerLazySingleton<HomeRepository>(() {
-      final auth = container<AuthRepository>();
-      if (auth case final QuarkusAuthRepository concrete) {
-        return QuarkusHomeRepository(
-          container<HttpTransport>(),
-          concrete,
-          _HomeSessionBridge(concrete),
-          backoff: featureReadBackoff,
-          resolveAcceptLanguage: () => appLanguage.tag,
-        );
-      }
-      throw StateError('Auth adapter is not the Quarkus implementation.');
-    });
+    container.registerLazySingleton<MenuRepository>(
+      () {
+        final auth = container<AuthRepository>();
+        if (auth case final QuarkusAuthRepository concrete) {
+          return menu = QuarkusMenuRepository(
+            container<HttpTransport>(),
+            concrete,
+            _SessionBridge(concrete),
+            backoff: featureReadBackoff,
+            resolveAcceptLanguage: () => appLanguage.tag,
+            cache: menuCache,
+            invalidateRelated: clearHome,
+          );
+        }
+        throw StateError('Auth adapter is not the Quarkus implementation.');
+      },
+      dispose: (_) {
+        menu?.dispose();
+        menu = null;
+      },
+    );
+    container.registerLazySingleton<HomeRepository>(
+      () {
+        final auth = container<AuthRepository>();
+        if (auth case final QuarkusAuthRepository concrete) {
+          return home = QuarkusHomeRepository(
+            container<HttpTransport>(),
+            concrete,
+            _SessionBridge(concrete),
+            backoff: featureReadBackoff,
+            resolveAcceptLanguage: () => appLanguage.tag,
+            cache: homeFeedCache,
+            invalidateRelated: clearMenu,
+          );
+        }
+        throw StateError('Auth adapter is not the Quarkus implementation.');
+      },
+      dispose: (_) {
+        home?.dispose();
+        home = null;
+      },
+    );
   }
 
   if (endpoint == null) {
@@ -367,13 +398,15 @@ Future<void> configureDependencies(
     );
   } else {
     // Capture one session per screen. A stale reference must never switch
-    // to a new account, even when the same user signs back in.
+    // to a new account, even when the same user signs back in. Sessions
+    // remain usable offline while inside their renewal window.
     container.registerFactory<NotesRepository>(() {
       final auth = container<AuthRepository>();
       final session = auth.currentSession;
+      final now = DateTime.now();
       if (session == null ||
           session.sessionId == null ||
-          !session.isActiveAt(DateTime.now())) {
+          (!session.isActiveAt(now) && !session.isRenewableAt(now))) {
         throw NotesFailure.storage;
       }
       final base = endpoint.toString().replaceFirst(RegExp(r'/$'), '');
@@ -382,10 +415,11 @@ Future<void> configureDependencies(
         '${environment.name}|$base|${session.user.id}',
         () {
           final current = auth.currentSession;
+          final checkNow = DateTime.now();
           return current != null &&
               current.sessionId == session.sessionId &&
               current.user.id == session.user.id &&
-              current.isActiveAt(DateTime.now());
+              (current.isActiveAt(checkNow) || current.isRenewableAt(checkNow));
         },
       );
     });
@@ -395,48 +429,30 @@ Future<void> configureDependencies(
   await container.allReady();
 }
 
-/// Wires the auth adapter's same-API accessors into the profile repository
-/// port. The token is read per call, never cached by the profile feature
-/// and never reachable through a resolved session.
-class _ProfileSessionBridge implements ProfileCallCredentials {
-  const _ProfileSessionBridge(this._auth);
-
-  final QuarkusAuthRepository _auth;
-
-  @override
-  String? get accessToken => _auth.sameApiAccessToken;
-
-  @override
-  String? get userId => _auth.sameApiUserId;
+/// Attempt every registered erasure, then propagate the first failure to the
+/// logout result. User-authored notes have an independent retention policy.
+void _clearSessionData(List<void Function()> actions) {
+  Object? first;
+  StackTrace? trace;
+  for (final clear in actions) {
+    try {
+      clear();
+    } on Object catch (error, stack) {
+      first ??= error;
+      trace ??= stack;
+    }
+  }
+  if (first != null) Error.throwWithStackTrace(first, trace!);
 }
 
-class _SecuritySessionBridge implements SecurityCallCredentials {
-  const _SecuritySessionBridge(this._auth);
-
-  final QuarkusAuthRepository _auth;
-
-  @override
-  String? get accessToken => _auth.sameApiAccessToken;
-
-  @override
-  String? get userId => _auth.sameApiUserId;
-}
-
-class _MenuSessionBridge implements MenuCallCredentials {
-  const _MenuSessionBridge(this._auth);
-
-  final QuarkusAuthRepository _auth;
-
-  @override
-  String? get accessToken => _auth.sameApiAccessToken;
-
-  @override
-  String? get userId => _auth.sameApiUserId;
-}
-
-class _HomeSessionBridge implements HomeCallCredentials {
-  const _HomeSessionBridge(this._auth);
-
+/// Same-API credentials stay in Data and are resolved per request.
+class _SessionBridge
+    implements
+        ProfileCallCredentials,
+        SecurityCallCredentials,
+        MenuCallCredentials,
+        HomeCallCredentials {
+  const _SessionBridge(this._auth);
   final QuarkusAuthRepository _auth;
 
   @override

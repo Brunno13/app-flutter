@@ -15,6 +15,17 @@ abstract interface class ProfileRepository {
   static const int minNameLength = 1;
   static const int maxNameLength = 100;
 
+  /// Reads the latest profile metadata and optional avatar bytes stored in
+  /// the internal database for the signed-in account, or `null` when nothing
+  /// has been cached yet. Never performs network I/O.
+  ProfileSnapshot? readCachedProfile();
+
+  /// Observes the profile metadata and optional avatar bytes stored in the
+  /// internal database for the signed-in account, emitting the current
+  /// snapshot immediately and every subsequent update written by network
+  /// synchronization.
+  Stream<ProfileSnapshot?> watchProfile();
+
   /// Reads the server-confirmed profile of the signed-in holder.
   Future<Profile> fetchProfile();
 

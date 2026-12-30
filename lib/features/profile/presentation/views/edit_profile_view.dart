@@ -6,6 +6,7 @@ import 'package:app_flutter/features/profile/domain/repositories/profile_reposit
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
+import 'package:app_flutter/shared/presentation/service_unavailable_alert.dart';
 import 'package:flutter/material.dart';
 
 /// Maps a profile failure onto the localized guidance string. Null maps to
@@ -13,6 +14,7 @@ import 'package:flutter/material.dart';
 String describeProfileFailure(AppLocalizations l10n, ProfileFailure? failure) {
   return switch (failure) {
     null => '',
+    ProfileSyncFailure() => l10n.profileSyncFailed,
     InvalidNameFailure() => l10n.profileNameInvalid,
     InvalidImageFailure() => l10n.profileImageInvalid,
     ImageTooLargeFailure() => l10n.profileImageTooLarge,
@@ -21,9 +23,9 @@ String describeProfileFailure(AppLocalizations l10n, ProfileFailure? failure) {
     SessionRenewedRetryFailure() => l10n.profileSessionRenewedRetry,
     AccountMissingFailure() => l10n.profileAccountMissing,
     StorageUnavailableFailure() => l10n.profileStorageUnavailable,
-    ServiceUnavailableFailure() => l10n.profileServiceUnavailable,
-    ConnectionFailedFailure() => l10n.profileConnectionFailed,
-    TimedOutFailure() => l10n.profileTimedOut,
+    ServiceUnavailableFailure() ||
+    ConnectionFailedFailure() ||
+    TimedOutFailure() => l10n.serviceUnavailableMessage,
     CancelledFailure() => l10n.profileCancelled,
     UnexpectedResponseFailure() => l10n.profileUnexpected,
   };
@@ -41,6 +43,8 @@ class EditProfileView extends StatelessWidget {
     required this.avatarRevision,
     required this.isBusy,
     required this.isSavingName,
+    this.isLoading = false,
+    this.isServerConfirmed = true,
     this.isUpdatingPhoto = false,
     this.canRetryAvatar = false,
     this.showSavedConfirmation = false,
@@ -49,6 +53,7 @@ class EditProfileView extends StatelessWidget {
     required this.onChangePhoto,
     required this.onSaveChanges,
     required this.onRetry,
+    this.onDismissFailure,
     super.key,
   });
 
@@ -60,6 +65,11 @@ class EditProfileView extends StatelessWidget {
   final int avatarRevision;
   final bool isBusy;
   final bool isSavingName;
+  final bool isLoading;
+
+  /// Whether live connectivity with the profile server has been confirmed.
+  /// When `false`, edit controls stay disabled until verification succeeds.
+  final bool isServerConfirmed;
   final bool isUpdatingPhoto;
 
   /// True when [failure] came from loading the avatar after [profile] was
@@ -74,6 +84,7 @@ class EditProfileView extends StatelessWidget {
   final VoidCallback onChangePhoto;
   final VoidCallback onSaveChanges;
   final VoidCallback onRetry;
+  final VoidCallback? onDismissFailure;
 
   // Keep the counter hidden until approaching the limit for a cleaner form.
   static const int _counterRevealThreshold = 80;
@@ -86,6 +97,10 @@ class EditProfileView extends StatelessWidget {
     final current = profile;
     final failureMessage = describeProfileFailure(l10n, failure);
     final isNameError = failure is InvalidNameFailure;
+    final isServiceError = isProfileServiceUnavailableFailure(failure);
+    final showBannerFailure = failure != null && !isNameError;
+    final canReload = canRetryAvatar || !isServerConfirmed;
+    final controlsDisabled = isBusy || !isServerConfirmed;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -94,23 +109,24 @@ class EditProfileView extends StatelessWidget {
         builder: (context, _) {
           if (current == null) {
             if (failure != null) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DsAlert(
-                    tone: DsAlertTone.error,
-                    title: l10n.profileErrorTitle,
-                    message: failureMessage,
-                  ),
-                  const SizedBox(height: DsSpacing.s3),
-                  Center(
-                    child: DsButton(
-                      label: l10n.profileRetry,
-                      variant: DsButtonVariant.text,
-                      onPressed: isBusy ? null : onRetry,
-                    ),
-                  ),
-                ],
+              return isServiceError
+                  ? buildServiceUnavailableAlert(
+                      context,
+                      onRetry: isBusy ? null : onRetry,
+                      onDismiss: onDismissFailure,
+                    )
+                  : DsAlert(
+                      tone: DsAlertTone.error,
+                      title: l10n.profileErrorTitle,
+                      message: failureMessage,
+                      actionLabel: l10n.actionTryAgain,
+                      onAction: isBusy ? null : onRetry,
+                    );
+            }
+            if (!isLoading) {
+              return DsButton(
+                label: l10n.actionTryAgain,
+                onPressed: isBusy ? null : onRetry,
               );
             }
             return Padding(
@@ -136,6 +152,37 @@ class EditProfileView extends StatelessWidget {
             children: [
               DsSectionHeader(title: l10n.editProfilePhotoSection),
               const SizedBox(height: DsSpacing.s3),
+              if (isLoading) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: DsSpacing.s2),
+                  child: Center(
+                    child: DsLoadingIndicator(
+                      size: DsLoadingSize.sm,
+                      label: l10n.profileLoading,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: DsSpacing.s3),
+              ] else if (showBannerFailure) ...[
+                if (isServiceError)
+                  buildServiceUnavailableAlert(
+                    context,
+                    onRetry: isBusy ? null : onRetry,
+                    onDismiss: onDismissFailure,
+                  )
+                else
+                  DsAlert(
+                    tone: DsAlertTone.error,
+                    title: l10n.profileErrorTitle,
+                    message: failureMessage,
+                    actionLabel: canReload ? l10n.actionTryAgain : null,
+                    onAction: canReload && !isBusy ? onRetry : null,
+                  ),
+                const SizedBox(height: DsSpacing.s3),
+              ] else if (!isServerConfirmed && !isBusy) ...[
+                DsButton(label: l10n.actionTryAgain, onPressed: onRetry),
+                const SizedBox(height: DsSpacing.s3),
+              ],
               DsCard(
                 padding: const EdgeInsets.symmetric(
                   vertical: DsSpacing.s5,
@@ -159,7 +206,7 @@ class EditProfileView extends StatelessWidget {
                       variant: DsButtonVariant.outline,
                       size: DsButtonSize.sm,
                       isLoading: isUpdatingPhoto,
-                      onPressed: isBusy ? null : onChangePhoto,
+                      onPressed: controlsDisabled ? null : onChangePhoto,
                     ),
                     const SizedBox(height: DsSpacing.s3),
                     Text(
@@ -169,21 +216,6 @@ class EditProfileView extends StatelessWidget {
                         color: colors.textSecondary,
                       ),
                     ),
-                    if (failure != null && canRetryAvatar) ...[
-                      const SizedBox(height: DsSpacing.s4),
-                      DsAlert(
-                        tone: DsAlertTone.error,
-                        title: l10n.profileErrorTitle,
-                        message: failureMessage,
-                      ),
-                      const SizedBox(height: DsSpacing.s2),
-                      DsButton(
-                        label: l10n.profileRetry,
-                        variant: DsButtonVariant.text,
-                        size: DsButtonSize.sm,
-                        onPressed: isBusy ? null : onRetry,
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -196,14 +228,14 @@ class EditProfileView extends StatelessWidget {
                   builder: (context, _) {
                     final hasChanges =
                         nameController.text.trim() != current.name;
-                    final canSave = !isBusy && hasChanges;
+                    final canSave = !controlsDisabled && hasChanges;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         DsTextInput(
                           label: l10n.profileNameLabel,
                           controller: nameController,
-                          enabled: !isBusy,
+                          enabled: !controlsDisabled,
                           showClear: true,
                           clearTooltip: l10n.actionClear,
                           maxLength: ProfileRepository.maxNameLength,
@@ -213,17 +245,7 @@ class EditProfileView extends StatelessWidget {
                           textInputAction: TextInputAction.done,
                           onSubmitted: canSave ? (_) => onSaveChanges() : null,
                         ),
-                        if (failure != null &&
-                            !isNameError &&
-                            !canRetryAvatar) ...[
-                          const SizedBox(height: DsSpacing.s4),
-                          DsAlert(
-                            tone: DsAlertTone.error,
-                            title: l10n.profileErrorTitle,
-                            message: failureMessage,
-                          ),
-                        ] else if (showSavedConfirmation &&
-                            failure == null) ...[
+                        if (showSavedConfirmation && failure == null) ...[
                           const SizedBox(height: DsSpacing.s4),
                           DsAlert(
                             tone: DsAlertTone.success,

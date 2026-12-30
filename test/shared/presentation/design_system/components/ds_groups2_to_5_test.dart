@@ -305,6 +305,29 @@ void main() {
         expect(retried, isTrue);
         expect(dismissed, isTrue);
 
+        // Verify Doop Alert geometry, typography and underlined action link.
+        final alertFinder = find.byType(DsAlert);
+        final alertContainer = tester.widget<Container>(
+          find
+              .descendant(of: alertFinder, matching: find.byType(Container))
+              .first,
+        );
+        expect(
+          alertContainer.padding,
+          const EdgeInsets.symmetric(
+            vertical: DsSpacing.s3,
+            horizontal: DsSpacing.s4,
+          ),
+        );
+        final alertColors = tester.element(alertFinder).dsColors;
+        final retryText = tester.widget<Text>(find.text('Retry'));
+        expect(retryText.style?.color, alertColors.onErrorContainer);
+        expect(retryText.style?.decoration, TextDecoration.underline);
+        final closeIcon = tester.widget<Icon>(
+          find.descendant(of: alertFinder, matching: find.byIcon(Icons.close)),
+        );
+        expect(closeIcon.size, 15);
+
         await tester.ensureVisible(find.text('Show toast'));
         await tester.tap(find.text('Show toast'));
         await tester.pump();

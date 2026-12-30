@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_flutter/app/app.dart';
@@ -73,18 +74,23 @@ Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
   BiometricGateController? biometricGate;
   if (container.isRegistered<AuthRepository>()) {
     final repository = container<AuthRepository>();
-    final outcome = await repository.restore();
-    if (outcome == RestoreOutcome.restored) {
+    // Hydrate from local secure storage without blocking the first frame on
+    // network I/O, then validate or renew against the server in the background.
+    final outcome = await repository.restoreLocal();
+    final hasLocalSession = outcome == RestoreOutcome.restored;
+    if (hasLocalSession) {
       themeViewModel.bindAccount(
         repository.currentSession?.user.id,
         restored: true,
       );
     }
+    if (hasLocalSession) {
+      unawaited(repository.restore());
+    }
     session = SessionController(repository);
     // Cold-start biometric gate: created only when the feature is fully
-    // configured and evaluated once with the restoration outcome, before
-    // the first frame. The sign-out callback ends the session through the
-    // controller, which also notifies the router.
+    // configured and evaluated once with the local restoration outcome, before
+    // the first frame — protecting private routes even offline.
     if (container.isRegistered<BiometricAuthRepository>() &&
         container.isRegistered<BiometricUnlockPreferences>()) {
       biometricGate = BiometricGateController(
@@ -93,7 +99,7 @@ Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
         () => session!.signOut(),
       );
       biometricGate.start(
-        sessionRestored: outcome == RestoreOutcome.restored,
+        sessionRestored: hasLocalSession,
         userId: repository.currentSession?.user.id,
       );
     }

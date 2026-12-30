@@ -252,23 +252,29 @@ void main() {
         api.queueSession(const ScriptedResponse(500));
       }
       if (scenario == 'corrupt') storage.values.updateAll((_, _) => 'invalid');
+      // Hydrating locally must not block prepareApp() on network I/O.
       if (scenario == 'valid') storage.hold = true;
-      var ready = false;
-      final preparing = prepareApp(container).whenComplete(() => ready = true);
-      if (storage.hold) {
-        await storage.start.future;
-        expect(ready, isFalse);
-        expect(repository.currentSession, isNull);
-        storage.end.complete();
-      }
-      final app = await preparing;
+      final app = await prepareApp(container);
       final controller = app.session;
       if (controller != null) addTearDown(controller.dispose);
+      if (storage.hold) {
+        // Background remote confirmation saves after prepareApp() returned.
+        await storage.start.future;
+        expect(repository.currentSession, isNotNull);
+        storage.end.complete();
+      }
+      if (scenario == 'valid' ||
+          scenario == 'expired' ||
+          scenario == 'unavailable') {
+        await repository.restore();
+      }
       await Future<void>.delayed(Duration.zero);
       expect(controller == null, scenario == 'offline');
       expect(
         controller?.isAuthenticated ?? false,
-        scenario == 'valid' || scenario == 'expired',
+        scenario == 'valid' ||
+            scenario == 'expired' ||
+            scenario == 'unavailable',
       );
       expect(api.refreshCalls, scenario == 'expired' ? 1 : 0);
       if (scenario == 'corrupt') expect(storage.values, isEmpty);
@@ -295,7 +301,7 @@ void main() {
     addTearDown(notes.dispose);
     await notes.addNote(title: 'before', body: '');
     expect(notes.writeFailed, false);
-    expect(await auth.renew(), isNotNull);
+    expect(await auth.renew(), RenewalOutcome.renewed);
     await notes.addNote(title: 'after', body: '');
     expect(notes.writeFailed, isFalse);
     expect(await c<NotesRepository>().watchNotes().first, hasLength(2));
@@ -394,7 +400,7 @@ void main() {
       ),
     );
     final next = await repository.renew();
-    expect(next, isNull);
+    expect(next, RenewalOutcome.ended);
     expect(repository.currentSession, isNull);
     expect(await recordStore.load(), isNull);
   });

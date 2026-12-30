@@ -44,9 +44,9 @@ class _FakeAuth implements AuthRepository {
   Stream<AuthSession?> watchSession() => const Stream.empty();
 
   @override
-  Future<AuthSession?> renew() async {
+  Future<RenewalOutcome> renew() async {
     renewals++;
-    return session;
+    return session == null ? RenewalOutcome.ended : RenewalOutcome.renewed;
   }
 
   @override
@@ -57,6 +57,9 @@ class _FakeAuth implements AuthRepository {
 
   @override
   Future<LogoutOutcome> logout() => throw UnimplementedError();
+
+  @override
+  Future<RestoreOutcome> restoreLocal() => throw UnimplementedError();
 
   @override
   Future<RestoreOutcome> restore() => throw UnimplementedError();

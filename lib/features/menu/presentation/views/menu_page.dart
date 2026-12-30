@@ -41,14 +41,14 @@ class _MenuPageState extends State<MenuPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(widget.viewModel.load());
+    unawaited(widget.viewModel.load(forceRefresh: true));
   }
 
   @override
   void didUpdateWidget(covariant MenuPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.viewModel != widget.viewModel) {
-      unawaited(widget.viewModel.load());
+      unawaited(widget.viewModel.load(forceRefresh: true));
     }
   }
 
@@ -102,13 +102,19 @@ class _MenuPageState extends State<MenuPage> {
         catalog: model.catalog,
         filteredGroups: model.filteredGroups,
         isLoading: model.isLoading,
-        failure: model.failure,
+        failure: model.catalog == null || model.showInlineFailure
+            ? model.failure
+            : null,
         searchQuery: model.searchQuery,
         installedVersion: widget.installedVersion,
         onSearchChanged: model.setSearchQuery,
         onClearSearch: model.clearSearch,
-        onRetry: () => unawaited(model.load(forceRefresh: true)),
-        onRefresh: () => model.load(forceRefresh: true),
+        onRetry: () => unawaited(
+          model.load(forceRefresh: true, reportFailureWhenCached: true),
+        ),
+        onRefresh: () =>
+            model.load(forceRefresh: true, reportFailureWhenCached: true),
+        onDismissFailure: model.dismissFailure,
         onOpenFeature: (item) => unawaited(_handleOpenFeature(item)),
         onOpenStore: widget.onOpenStore,
       ),

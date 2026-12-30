@@ -42,6 +42,24 @@ mixin _$ProfileViewModel on ProfileViewModelBase, Store {
     });
   }
 
+  late final _$isServerConfirmedAtom = Atom(
+    name: 'ProfileViewModelBase.isServerConfirmed',
+    context: context,
+  );
+
+  @override
+  bool get isServerConfirmed {
+    _$isServerConfirmedAtom.reportRead();
+    return super.isServerConfirmed;
+  }
+
+  @override
+  set isServerConfirmed(bool value) {
+    _$isServerConfirmedAtom.reportWrite(value, super.isServerConfirmed, () {
+      super.isServerConfirmed = value;
+    });
+  }
+
   late final _$avatarRevisionAtom = Atom(
     name: 'ProfileViewModelBase.avatarRevision',
     context: context,
@@ -229,6 +247,7 @@ mixin _$ProfileViewModel on ProfileViewModelBase, Store {
   String toString() {
     return '''
 profile: ${profile},
+isServerConfirmed: ${isServerConfirmed},
 avatarRevision: ${avatarRevision},
 isLoading: ${isLoading},
 isSavingName: ${isSavingName},

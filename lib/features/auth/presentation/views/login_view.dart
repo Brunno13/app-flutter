@@ -2,14 +2,23 @@ import 'package:app_flutter/features/auth/domain/errors/auth_failure.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/app_layout.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
+import 'package:app_flutter/shared/presentation/service_unavailable_alert.dart';
 import 'package:flutter/material.dart';
+
+/// Returns `true` when [failure] indicates the backend service did not respond.
+bool isAuthServiceUnavailableFailure(AuthFailure? failure) =>
+    failure is ServiceUnavailableFailure ||
+    failure is ConnectionFailedFailure ||
+    failure is TimedOutFailure;
 
 /// Localized alert heading for predicted authentication failures.
 String describeAuthFailureTitle(AppLocalizations l10n, AuthFailure? failure) {
   return switch (failure) {
     null => '',
     InvalidCredentialsFailure() => l10n.loginInvalidCredentialsTitle,
-    ServiceUnavailableFailure() => l10n.serviceUnavailableTitle,
+    ServiceUnavailableFailure() ||
+    ConnectionFailedFailure() ||
+    TimedOutFailure() => l10n.serviceUnavailableTitle,
     _ => l10n.loginErrorTitle,
   };
 }
@@ -27,10 +36,10 @@ String describeAuthFailure(AppLocalizations l10n, AuthFailure? failure) {
       retryAfter == null || retryAfter < Duration.zero
           ? l10n.loginRateLimited
           : l10n.loginRetryAfter(retryAfter.inSeconds),
-    ServiceUnavailableFailure() => l10n.loginServiceUnavailable,
-    ConnectionFailedFailure() => l10n.loginConnectionFailed,
+    ServiceUnavailableFailure() ||
+    ConnectionFailedFailure() ||
+    TimedOutFailure() => l10n.serviceUnavailableMessage,
     SecureStorageFailure() => l10n.loginSecureStorageFailed,
-    TimedOutFailure() => l10n.loginTimedOut,
     CancelledFailure() => l10n.loginCancelled,
     UnexpectedResponseFailure() => l10n.loginUnexpected,
   };
@@ -50,6 +59,7 @@ class LoginView extends StatelessWidget {
     required this.onPasswordChanged,
     required this.onSubmit,
     required this.passwordController,
+    this.onDismissFailure,
     this.onForgotPassword,
     this.onSignUp,
     super.key,
@@ -62,6 +72,7 @@ class LoginView extends StatelessWidget {
       onEmailChanged = null,
       onPasswordChanged = null,
       onSubmit = null,
+      onDismissFailure = null,
       passwordController = null;
 
   final TextEditingController? passwordController;
@@ -74,6 +85,7 @@ class LoginView extends StatelessWidget {
   final ValueChanged<String>? onEmailChanged;
   final ValueChanged<String>? onPasswordChanged;
   final VoidCallback? onSubmit;
+  final VoidCallback? onDismissFailure;
   final VoidCallback? onForgotPassword;
   final VoidCallback? onSignUp;
 
@@ -112,11 +124,17 @@ class LoginView extends StatelessWidget {
               ),
               SizedBox(height: layout.gapLg),
             ] else if (failure != null) ...[
-              DsAlert(
-                tone: DsAlertTone.error,
-                title: describeAuthFailureTitle(l10n, failure),
-                message: describeAuthFailure(l10n, failure),
-              ),
+              if (isAuthServiceUnavailableFailure(failure))
+                buildServiceUnavailableAlert(
+                  context,
+                  onDismiss: onDismissFailure,
+                )
+              else
+                DsAlert(
+                  tone: DsAlertTone.error,
+                  title: describeAuthFailureTitle(l10n, failure),
+                  message: describeAuthFailure(l10n, failure),
+                ),
               SizedBox(height: layout.gapLg),
             ],
             DsTextInput(

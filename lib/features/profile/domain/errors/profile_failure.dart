@@ -126,3 +126,15 @@ final class UnexpectedResponseFailure extends ProfileFailure {
   @override
   String toString() => 'UnexpectedResponseFailure';
 }
+
+/// The server replied, but the local snapshot could not be synchronized.
+/// Recovery must reload the profile without repeating the mutation.
+final class ProfileSyncFailure extends ProfileFailure {
+  const ProfileSyncFailure();
+}
+
+/// Returns `true` when [failure] indicates the backend service did not respond.
+bool isProfileServiceUnavailableFailure(ProfileFailure? failure) =>
+    failure is ServiceUnavailableFailure ||
+    failure is ConnectionFailedFailure ||
+    failure is TimedOutFailure;

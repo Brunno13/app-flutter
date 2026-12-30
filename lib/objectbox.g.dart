@@ -16,6 +16,8 @@ import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
 import 'app/theme/data/theme_preference_entity.dart';
 import 'features/auth/data/persistence/login_profile_entity.dart';
+import 'features/home/data/persistence/home_feed_cache_entity.dart';
+import 'features/menu/data/persistence/menu_cache_entity.dart';
 import 'features/note/data/objectbox/note_entity.dart';
 import 'features/profile/data/persistence/avatar_cache_entity.dart';
 import 'features/profile/data/persistence/profile_cache_entity.dart';
@@ -294,6 +296,102 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(7, 7118740615221735006),
+    name: 'HomeFeedCacheEntity',
+    lastPropertyId: const obx_int.IdUid(6, 7676446488824504896),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 4073429578790873503),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 1937825561988497101),
+        name: 'scope',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(1, 427470396261532429),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 7270858711194197290),
+        name: 'userId',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(2, 7000959950169060012),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4456609718843052302),
+        name: 'language',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 8127714850478391452),
+        name: 'rawJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 7676446488824504896),
+        name: 'updatedAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(8, 5688632692952799985),
+    name: 'MenuCacheEntity',
+    lastPropertyId: const obx_int.IdUid(6, 1027372195480919969),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 3689665877094812062),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 2890231913989779996),
+        name: 'scope',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(3, 8663089597483963623),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 1893177515645154527),
+        name: 'userId',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(4, 1719840498795849545),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 8853378223127086747),
+        name: 'language',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 8593272194410371179),
+        name: 'rawJson',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(6, 1027372195480919969),
+        name: 'updatedAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -335,8 +433,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(6, 5279585774893674322),
-    lastIndexId: const obx_int.IdUid(0, 0),
+    lastEntityId: const obx_int.IdUid(8, 5688632692952799985),
+    lastIndexId: const obx_int.IdUid(4, 1719840498795849545),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -702,6 +800,116 @@ obx_int.ModelDefinition getObjectBoxModel() {
             return object;
           },
         ),
+    HomeFeedCacheEntity: obx_int.EntityDefinition<HomeFeedCacheEntity>(
+      model: _entities[6],
+      toOneRelations: (HomeFeedCacheEntity object) => [],
+      toManyRelations: (HomeFeedCacheEntity object) => {},
+      getId: (HomeFeedCacheEntity object) => object.id,
+      setId: (HomeFeedCacheEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (HomeFeedCacheEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final languageOffset = fbb.writeString(object.language);
+        final rawJsonOffset = fbb.writeString(object.rawJson);
+        fbb.startTable(7);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, languageOffset);
+        fbb.addOffset(4, rawJsonOffset);
+        fbb.addInt64(5, object.updatedAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final languageParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final rawJsonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final updatedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 14, 0),
+        );
+        final object = HomeFeedCacheEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          language: languageParam,
+          rawJson: rawJsonParam,
+          updatedAt: updatedAtParam,
+        );
+
+        return object;
+      },
+    ),
+    MenuCacheEntity: obx_int.EntityDefinition<MenuCacheEntity>(
+      model: _entities[7],
+      toOneRelations: (MenuCacheEntity object) => [],
+      toManyRelations: (MenuCacheEntity object) => {},
+      getId: (MenuCacheEntity object) => object.id,
+      setId: (MenuCacheEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (MenuCacheEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final languageOffset = fbb.writeString(object.language);
+        final rawJsonOffset = fbb.writeString(object.rawJson);
+        fbb.startTable(7);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, languageOffset);
+        fbb.addOffset(4, rawJsonOffset);
+        fbb.addInt64(5, object.updatedAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final languageParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final rawJsonParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final updatedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 14, 0),
+        );
+        final object = MenuCacheEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          language: languageParam,
+          rawJson: rawJsonParam,
+          updatedAt: updatedAtParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -900,4 +1108,70 @@ class BiometricUnlockPreferenceEntity_ {
       obx.QueryBooleanProperty<BiometricUnlockPreferenceEntity>(
         _entities[5].properties[3],
       );
+}
+
+/// [HomeFeedCacheEntity] entity fields to define ObjectBox queries.
+class HomeFeedCacheEntity_ {
+  /// See [HomeFeedCacheEntity.id].
+  static final id = obx.QueryIntegerProperty<HomeFeedCacheEntity>(
+    _entities[6].properties[0],
+  );
+
+  /// See [HomeFeedCacheEntity.scope].
+  static final scope = obx.QueryStringProperty<HomeFeedCacheEntity>(
+    _entities[6].properties[1],
+  );
+
+  /// See [HomeFeedCacheEntity.userId].
+  static final userId = obx.QueryStringProperty<HomeFeedCacheEntity>(
+    _entities[6].properties[2],
+  );
+
+  /// See [HomeFeedCacheEntity.language].
+  static final language = obx.QueryStringProperty<HomeFeedCacheEntity>(
+    _entities[6].properties[3],
+  );
+
+  /// See [HomeFeedCacheEntity.rawJson].
+  static final rawJson = obx.QueryStringProperty<HomeFeedCacheEntity>(
+    _entities[6].properties[4],
+  );
+
+  /// See [HomeFeedCacheEntity.updatedAt].
+  static final updatedAt = obx.QueryDateProperty<HomeFeedCacheEntity>(
+    _entities[6].properties[5],
+  );
+}
+
+/// [MenuCacheEntity] entity fields to define ObjectBox queries.
+class MenuCacheEntity_ {
+  /// See [MenuCacheEntity.id].
+  static final id = obx.QueryIntegerProperty<MenuCacheEntity>(
+    _entities[7].properties[0],
+  );
+
+  /// See [MenuCacheEntity.scope].
+  static final scope = obx.QueryStringProperty<MenuCacheEntity>(
+    _entities[7].properties[1],
+  );
+
+  /// See [MenuCacheEntity.userId].
+  static final userId = obx.QueryStringProperty<MenuCacheEntity>(
+    _entities[7].properties[2],
+  );
+
+  /// See [MenuCacheEntity.language].
+  static final language = obx.QueryStringProperty<MenuCacheEntity>(
+    _entities[7].properties[3],
+  );
+
+  /// See [MenuCacheEntity.rawJson].
+  static final rawJson = obx.QueryStringProperty<MenuCacheEntity>(
+    _entities[7].properties[4],
+  );
+
+  /// See [MenuCacheEntity.updatedAt].
+  static final updatedAt = obx.QueryDateProperty<MenuCacheEntity>(
+    _entities[7].properties[5],
+  );
 }

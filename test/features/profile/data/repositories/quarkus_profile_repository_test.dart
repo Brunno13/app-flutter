@@ -40,10 +40,14 @@ class _StubAuthRepository implements auth.AuthRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<auth.RestoreOutcome> restoreLocal() async =>
+      auth.RestoreOutcome.needsLogin;
+
+  @override
   Future<auth.RestoreOutcome> restore() async => auth.RestoreOutcome.needsLogin;
 
   @override
-  Future<auth.AuthSession?> renew() async {
+  Future<auth.RenewalOutcome> renew() async {
     renewals++;
     final gate = renewGate;
     if (gate != null) await gate.future;
@@ -52,7 +56,9 @@ class _StubAuthRepository implements auth.AuthRepository {
       currentSession = renewed;
       token = 'token-2';
     }
-    return renewed;
+    return renewed == null
+        ? auth.RenewalOutcome.ended
+        : auth.RenewalOutcome.renewed;
   }
 
   @override
@@ -89,7 +95,29 @@ class _StubProfileCache implements ProfileCache {
   Profile? loadProfile(String userId) => profile;
 
   @override
-  void saveProfile(Profile value) => profile = value;
+  ProfileSnapshot? loadSnapshot(String userId) {
+    final p = profile;
+    if (p == null) return null;
+    final meta = p.avatar;
+    final cached = loadAvatar(userId);
+    final matches =
+        meta != null &&
+        cached != null &&
+        cached.sizeBytes == meta.sizeBytes &&
+        cached.updatedAt.millisecondsSinceEpoch ==
+            meta.updatedAt.millisecondsSinceEpoch;
+    return ProfileSnapshot(
+      profile: p,
+      avatarBytes: matches ? cached.bytes : null,
+    );
+  }
+
+  @override
+  Stream<ProfileSnapshot?> watch(String userId) =>
+      Stream<ProfileSnapshot?>.value(loadSnapshot(userId));
+
+  @override
+  void saveProfile(Profile value, {Uint8List? avatarBytes}) => profile = value;
 
   @override
   CachedAvatar? loadAvatar(String userId) {
@@ -141,7 +169,8 @@ class _FailingSaveProfileCache extends _StubProfileCache {
   });
 
   @override
-  void saveProfile(Profile value) => throw StateError('cache write failed');
+  void saveProfile(Profile value, {Uint8List? avatarBytes}) =>
+      throw StateError('cache write failed');
 }
 
 auth.AuthSession _session(String userId, {String? sessionId = 'session-1'}) {
@@ -658,7 +687,10 @@ void main() {
           cache: cache,
         );
         responseBody = _profileWithAvatarJson;
-        await cachedRepo.fetchProfile();
+        await expectLater(
+          cachedRepo.fetchProfile(),
+          throwsA(isA<ProfileSyncFailure>()),
+        );
 
         responseBytes = _pngFixture;
         responseContentType = 'image/png';

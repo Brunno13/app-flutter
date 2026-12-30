@@ -440,6 +440,12 @@ abstract class AppLocalizations {
   /// **'The action was cancelled.'**
   String get profileCancelled;
 
+  /// Profile snapshot sync failure after a server response.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync the profile on this device. Reload to check the latest changes.'**
+  String get profileSyncFailed;
+
   /// Guidance for any other profile failure.
   ///
   /// In en, this message translates to:
@@ -1117,6 +1123,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Service unavailable'**
   String get serviceUnavailableTitle;
+
+  /// Unified inline error message shown across screens when the backend service is unreachable, times out, or fails to respond.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is not responding right now. Check your connection and try again.'**
+  String get serviceUnavailableMessage;
+
+  /// Standard inline action label used inside error alerts to repeat a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionTryAgain;
 
   /// Footer prompt on the sign-in screen before the sign-up link.
   ///

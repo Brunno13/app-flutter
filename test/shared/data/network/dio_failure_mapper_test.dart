@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app_flutter/shared/data/network/dio_failure_mapper.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart';
 import 'package:dio/dio.dart';
@@ -11,17 +13,67 @@ DioException dioError(DioExceptionType type, {Response<dynamic>? response}) =>
     );
 
 void main() {
-  test('maps every timeout phase to TimeoutFailure', () {
-    for (final type in [
-      DioExceptionType.connectionTimeout,
-      DioExceptionType.sendTimeout,
-      DioExceptionType.receiveTimeout,
-      DioExceptionType.transformTimeout,
-    ]) {
-      final failure = mapDioFailure(dioError(type));
-      expect(failure, isA<TimeoutFailure>(), reason: '$type');
-      expect(failure.toString(), 'TimeoutFailure');
-    }
+  test(
+    'maps every timeout phase to TimeoutFailure with pre-transmission flag',
+    () {
+      for (final type in [
+        DioExceptionType.connectionTimeout,
+        DioExceptionType.sendTimeout,
+        DioExceptionType.receiveTimeout,
+        DioExceptionType.transformTimeout,
+      ]) {
+        final failure = mapDioFailure(dioError(type));
+        expect(failure, isA<TimeoutFailure>(), reason: '$type');
+        expect(failure.toString(), 'TimeoutFailure');
+        expect(
+          failure.isPreTransmission,
+          type == DioExceptionType.connectionTimeout,
+          reason: '$type',
+        );
+      }
+      expect(const UnavailableFailure().isPreTransmission, isFalse);
+      expect(const HttpFailure(500).isPreTransmission, isFalse);
+      expect(const CancelledFailure().isPreTransmission, isFalse);
+      expect(const UnknownFailure().isPreTransmission, isFalse);
+    },
+  );
+
+  test('only verified connect failures permit restoring a one-use body', () {
+    NetworkFailure mapped(DioExceptionType type, Object error) => mapDioFailure(
+      DioException(
+        requestOptions: RequestOptions(path: '/probe'),
+        type: type,
+        error: error,
+      ),
+    );
+    const connection = DioExceptionType.connectionError;
+    expect(
+      mapped(
+        connection,
+        const SocketException('Failed host lookup'),
+      ).isPreTransmission,
+      isTrue,
+    );
+    expect(
+      mapped(
+        connection,
+        const HttpException('Lost response'),
+      ).isPreTransmission,
+      isFalse,
+    );
+    expect(
+      mapped(
+        DioExceptionType.unknown,
+        const HandshakeException(),
+      ).isPreTransmission,
+      isTrue,
+    );
+    expect(
+      mapDioFailure(dioError(DioExceptionType.badCertificate))
+          .isPreTransmission,
+      isFalse,
+    );
+    expect(mapDioFailure(dioError(connection)).isPreTransmission, isFalse);
   });
 
   test('maps cancellation to CancelledFailure', () {

@@ -5,6 +5,10 @@ import 'package:app_flutter/features/auth/data/persistence/auth_session_record.d
 import 'package:app_flutter/features/auth/data/persistence/auth_session_record_store.dart';
 import 'package:app_flutter/features/auth/data/repositories/quarkus_auth_repository.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
+import 'package:app_flutter/shared/domain/network/http_request.dart';
+import 'package:app_flutter/shared/domain/network/http_response.dart';
+import 'package:app_flutter/shared/domain/network/http_transport.dart';
+import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/auth_api.dart';
@@ -706,7 +710,8 @@ void main() {
           ),
         );
 
-        final renewed = await repository.renew();
+        expect(await repository.renew(), RenewalOutcome.renewed);
+        final renewed = repository.currentSession;
         expect(renewed, isNotNull);
         expect(renewed!.isActiveAt(DateTime.now()), isTrue);
         expect(renewed.isRenewableAt(DateTime.now()), isTrue);
@@ -751,9 +756,8 @@ void main() {
       final results = await Future.wait([first, second]);
 
       expect(api.refreshCalls, 1);
-      expect(results[0], isNotNull);
-      expect(identical(results[0], results[1]), isTrue);
-      expect(repository.currentSession, results[0]);
+      expect(results, [RenewalOutcome.renewed, RenewalOutcome.renewed]);
+      expect(repository.currentSession, isNotNull);
     });
 
     test('discards the pair when the exchange response is lost', () async {
@@ -767,7 +771,7 @@ void main() {
         const ScriptedResponse(200, delay: Duration(seconds: 2)),
       );
 
-      expect(await lost.renew(), isNull);
+      expect(await lost.renew(), RenewalOutcome.ended);
 
       // Exactly one exchange reached the server: the token was never resent.
       expect(api.refreshCalls, 1);
@@ -781,7 +785,7 @@ void main() {
       await establish();
       api.queueRefresh(const ScriptedResponse(500));
 
-      expect(await repository.renew(), isNull);
+      expect(await repository.renew(), RenewalOutcome.ended);
       expect(api.refreshCalls, 1);
       expect(repository.currentSession, isNull);
       expect(storage.values, isEmpty);
@@ -793,7 +797,7 @@ void main() {
       // like a lost response.
       api.queueRefresh(const ScriptedResponse(200, body: '{"partial":true}'));
 
-      expect(await repository.renew(), isNull);
+      expect(await repository.renew(), RenewalOutcome.ended);
       expect(api.refreshCalls, 1);
       expect(storage.values, isEmpty);
     });
@@ -812,7 +816,7 @@ void main() {
           ),
         );
 
-        expect(await repository.renew(), isNull);
+        expect(await repository.renew(), RenewalOutcome.ended);
         expect(repository.currentSession, isNull);
         expect(storage.values, isEmpty);
       },
@@ -834,7 +838,7 @@ void main() {
       // discarded instead of published.
       storage.writeError = StateError('storage unavailable');
 
-      expect(await repository.renew(), isNull);
+      expect(await repository.renew(), RenewalOutcome.ended);
       expect(repository.currentSession, isNull);
       storage.writeError = null;
       expect(storage.values, isEmpty);
@@ -849,7 +853,7 @@ void main() {
       );
       await Future<void>.delayed(const Duration(milliseconds: 150));
 
-      expect(await repository.renew(), isNull);
+      expect(await repository.renew(), RenewalOutcome.ended);
       expect(repository.currentSession, isNull);
       expect(storage.values, isEmpty);
       expect(api.refreshCalls, 0);
@@ -875,7 +879,7 @@ void main() {
       final inFlight = repository.renew();
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(await repository.logout(), LogoutOutcome.revoked);
-      expect(await inFlight, isNull);
+      expect(await inFlight, RenewalOutcome.superseded);
 
       // No rotated pair resurfaced and the restore stays anonymous.
       expect(repository.currentSession, isNull);
@@ -1028,7 +1032,163 @@ void main() {
       expect(repository.currentSession, isNull);
       expect(storage.values, isEmpty);
     });
+
+    test('restoreLocal hydrates renewable session offline without HTTP and rejects expired records', () async {
+      final now = DateTime.now().toUtc();
+      await seed(
+        seededRecord(
+          accessIssuedAt: now.subtract(const Duration(minutes: 20)),
+          accessExpiresAt: now.subtract(const Duration(minutes: 5)),
+          refreshExpiresAt: now.add(const Duration(days: 7)),
+          sessionExpiresAt: now.add(const Duration(days: 30)),
+        ),
+      );
+
+      expect(await repository.restoreLocal(), RestoreOutcome.restored);
+      expect(repository.currentSession, isNotNull);
+      expect(api.sessionCalls, 0);
+      expect(api.refreshCalls, 0);
+
+      // Expired beyond refresh window discards and returns needsLogin.
+      final expiredRepo = buildRepository();
+      addTearDown(expiredRepo.dispose);
+      await seed(
+        seededRecord(
+          accessIssuedAt: now.subtract(const Duration(days: 10)),
+          accessExpiresAt: now.subtract(const Duration(days: 9, hours: 23)),
+          refreshExpiresAt: now.subtract(const Duration(days: 1)),
+          sessionExpiresAt: now.add(const Duration(days: 20)),
+        ),
+      );
+      expect(await expiredRepo.restoreLocal(), RestoreOutcome.needsLogin);
+      expect(expiredRepo.currentSession, isNull);
+      expect(await recordStore.load(), isNull);
+    });
+
+    test('preserves refreshToken and session on pre-transmission failures (UnavailableFailure & connect TimeoutFailure) and succeeds once online', () async {
+      final now = DateTime.now().toUtc();
+      final initial = seededRecord(
+        sessionId: sessionIdFixture,
+        accessIssuedAt: now.subtract(const Duration(minutes: 20)),
+        accessExpiresAt: now.subtract(const Duration(minutes: 5)),
+        refreshExpiresAt: now.add(const Duration(days: 7)),
+        sessionExpiresAt: now.add(const Duration(days: 30)),
+      );
+      await seed(initial);
+
+      final transport = _ScriptedFailureTransport();
+      final repo = QuarkusAuthRepository(transport, recordStore);
+      addTearDown(repo.dispose);
+
+      expect(await repo.restoreLocal(), RestoreOutcome.restored);
+      expect(repo.currentSession, isNotNull);
+
+      // 1. UnavailableFailure (no network / DNS) preserves refreshToken.
+      transport.nextFailure = const net.UnavailableFailure(beforeSend: true);
+      expect(await repo.renew(), RenewalOutcome.offline);
+      expect(repo.currentSession, isNotNull);
+      expect((await recordStore.load())?.refreshToken, initial.refreshToken);
+
+      // 2. Connection timeout (beforeSend: true, e.g. 5G without VPN)
+      // preserves refreshToken and session.
+      transport.nextFailure = const net.TimeoutFailure(beforeSend: true);
+      expect(await repo.restore(), RestoreOutcome.unconfirmed);
+      expect(repo.currentSession, isNotNull);
+      expect((await recordStore.load())?.refreshToken, initial.refreshToken);
+
+      // 3. Once online, the preserved single-use refresh token rotates
+      // cleanly and confirms the session.
+      transport.nextFailure = null;
+      transport.delegate = DioHttpTransport(baseUrl: Uri.parse(api.origin));
+      addTearDown(() => transport.delegate!.dispose());
+      api.queueRefresh(
+        ScriptedResponse(
+          200,
+          body: loginBody(
+            accessToken: rotatedAccessToken,
+            refreshToken: rotatedRefreshToken,
+            refreshExpiresAt: now.add(const Duration(days: 7)),
+            sessionExpiresAt: initial.sessionExpiresAt,
+          ),
+        ),
+      );
+      api.queueSession(
+        ScriptedResponse(
+          200,
+          body: identityBody(
+            sessionId: initial.sessionId!,
+            absolute: initial.sessionExpiresAt,
+          ),
+        ),
+      );
+
+      expect(await repo.restore(), RestoreOutcome.restored);
+      expect(repo.currentSession, isNotNull);
+      expect((await recordStore.load())?.refreshToken, rotatedRefreshToken);
+      expect(api.refreshCalls, 1);
+    });
+
+    test(
+      'concurrent restore and renew share one single refresh exchange',
+      () async {
+        final now = DateTime.now().toUtc();
+        final initial = seededRecord(
+          sessionId: sessionIdFixture,
+          accessIssuedAt: now.subtract(const Duration(minutes: 20)),
+          accessExpiresAt: now.subtract(const Duration(minutes: 5)),
+          refreshExpiresAt: now.add(const Duration(days: 7)),
+          sessionExpiresAt: now.add(const Duration(days: 30)),
+        );
+        await seed(initial);
+        expect(await repository.restoreLocal(), RestoreOutcome.restored);
+
+        api.queueRefresh(
+          ScriptedResponse(
+            200,
+            delay: const Duration(milliseconds: 80),
+            body: loginBody(
+              accessToken: rotatedAccessToken,
+              refreshToken: rotatedRefreshToken,
+              refreshExpiresAt: now.add(const Duration(days: 7)),
+              sessionExpiresAt: initial.sessionExpiresAt,
+            ),
+          ),
+        );
+        api.queueSession(
+          ScriptedResponse(
+            200,
+            body: identityBody(
+              sessionId: initial.sessionId!,
+              absolute: initial.sessionExpiresAt,
+            ),
+          ),
+        );
+
+        final results = await Future.wait<Object?>([
+          repository.restore(),
+          repository.renew(),
+        ]);
+        expect(results[0], RestoreOutcome.restored);
+        expect(results[1], RenewalOutcome.renewed);
+        expect(api.refreshCalls, 1);
+      },
+    );
   });
+}
+
+class _ScriptedFailureTransport implements HttpTransport {
+  net.NetworkFailure? nextFailure;
+  HttpTransport? delegate;
+
+  @override
+  Future<HttpResponse> send(HttpRequest request) {
+    final failure = nextFailure;
+    if (failure != null) return Future<HttpResponse>.error(failure);
+    return delegate!.send(request);
+  }
+
+  @override
+  void dispose() {}
 }
 
 Future<AuthFailure> _loginFailure() async {

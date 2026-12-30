@@ -1,6 +1,6 @@
 # 📱 App-Flutter
 
-App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. The app starts on Login and opens Home after confirming a new or restored session. Profile displays the current account and provides sign-out.
+App-Flutter is a reusable **Android and iOS** template. Fork it to build an independent app with its own identity, environments and delivery process. A new login requires server confirmation. On restart, an eligible secure session opens cached content after any required biometric unlock while the app checks the session online. Profile displays the current account and provides sign-out.
 
 [**API Quarkus**](https://github.com/Brunno13/api-quarkus) v1.2.0 is the reference backend for authentication. Set `API_BASE_URL` to enable sign-in with `POST /auth/login`. Each fork supplies its own endpoint and can adapt its backend contract in Data.
 
@@ -40,7 +40,7 @@ App-Flutter is a reusable **Android and iOS** template. Fork it to build an inde
 - **Reactive Theme and Design System (implemented):** MobX-backed `ThemeViewModel` switches between light/dark `ThemeData` using `Observer` without restarting the app. Profile stores the choice in ObjectBox for the confirmed account. A centralized Design System (`lib/shared/presentation/design_system/`) provides typed Light/Dark semantic tokens, the bundled `Inter` font (`assets/fonts/`), a single-swap `DsBrandPalette` for fork rebranding, and reusable mobile components.
 - **Feature-First Boundaries (enforced):** A Dart Analyzer-based checker validates import/export boundaries, feature public APIs, Presentation/Domain/Data constraints, and permitted GetIt/MobX usage (`ARCH000–ARCH009`).
 - **Quality Gate (validated):** Gitea requires the Woodpecker status `ci/woodpecker/pr/test` for PRs targeting `main`.
-- **Offline-First Vertical Slice (implemented):** ObjectBox as local source of truth behind a reactive repository stream — note Entity → mapper → pure Domain model → MobX ViewModel → `Observer` — validated end to end by a real write → watch test. Credentials never enter the database.
+- **Offline data** uses ObjectBox as the reactive source for profile, avatar, localized Menu and Home, preferences and local notes. Session credentials stay in secure storage.
 - **Networking Foundation (implemented):** Dio encapsulated by an adapter behind a pure-Dart `HttpTransport` port in `shared/`, with total failure mapping (timeout, cancellation, unavailability, HTTP status), negative tests against a loopback server, and `flutter_secure_storage` behind a `SecureStorage` port. Requests stay under the configured base path. Redirects return an HTTP failure without contacting the redirect target. No endpoint is configured by default. A cancellation token can group sequential or concurrent requests. Each request detaches when it finishes. Cancellation is permanent, so start a new scope with a new token.
 - **Authentication:** Login, guarded routes, secure session restoration, refresh rotation, remote sign-out and optional cold-start biometric unlock (`local_auth`, AFT-29; Android runtime validation pending) are implemented. E2E and release workflows have their own validation steps.
 
@@ -119,7 +119,7 @@ The table intentionally separates the **current implementation** from selected f
 | CI | Woodpecker with required Gitea status | Validated |
 | Quality container | Dedicated Flutter 3.47.6 image on Linux/amd64 | Validated (quality only) |
 | Navigation | `go_router` 18.x | Implemented |
-| Offline database | ObjectBox 6.0.0-rc.1 | Implemented (offline note slice) |
+| Offline database | ObjectBox 6.0.0-rc.1 | Profile, avatar, Menu, Home, settings and local notes |
 | Networking / serialization | Dio 5.x / `json_serializable` | Dio implemented (AFT-11); JSON serialization planned |
 | Authentication | API Quarkus authentication adapter | Login, restore, rotation and logout implemented |
 | Secure storage / biometrics | `flutter_secure_storage` / `local_auth` | Secure storage implemented (AFT-11); biometrics implemented (AFT-29, Android runtime validation pending) |
@@ -135,7 +135,7 @@ The table intentionally separates the **current implementation** from selected f
 
 ## 🏗️ Project Architecture
 
-The application uses **one Dart entrypoint** and a composition root. Home and Menu read authenticated, session-scoped summaries and catalog entries from the configured API. The note feature implements the offline vertical slice.
+The application uses **one Dart entrypoint** and a composition root. Home and Menu synchronize localized display data through account-scoped ObjectBox queries. The note feature implements the offline vertical slice.
 
 ```text
 lib/
@@ -171,14 +171,12 @@ lib/
 │   │   └── presentation/                      # Login route, views and MobX ViewModel
 │   ├── home/
 │   │   ├── home.dart                          # Public API
+│   │   ├── data/                              # API adapter and feed snapshots
+│   │   ├── domain/
 │   │   └── presentation/
-│   │       ├── routes/
-│   │       │   └── home_route.dart            # Public navigation contract
-│   │       └── views/
-│   │           └── home_view.dart
-│   ├── profile/
-│   │   ├── profile.dart                       # Public API
-│   │   └── presentation/                      # Profile route and view
+│   ├── menu/                                  # Localized catalog
+│   ├── profile/                               # Profile and avatar
+│   ├── security/                              # Biometrics, password and sessions
 │   └── note/
 │       ├── note.dart                          # Public API
 │       ├── data/
@@ -244,7 +242,7 @@ The long-term layered model remains:
 Presentation ─────► Domain ◄───── Data
 ```
 
-The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Profile through a mode and callback. Home receives the confirmed display name. The bootstrap resolves `ThemeViewModel` through GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
+The current `HomeView` is intentionally UI-only. The global theme state lives in `app/theme` and is passed to Profile through a mode and callback. Home observes the profile snapshot and falls back to the session name. The bootstrap resolves `ThemeViewModel` through GetIt and passes it to `App`. The note feature is the first complete stack: its Domain contract and model are framework-independent, the ObjectBox implementation stays inside Data, and Presentation consumes only the Domain contract through a factory-scoped ViewModel. The `shared/` area hosts the backend-independent foundation: pure-Dart ports in `shared/domain`, the Dio adapter and platform secure storage in `shared/data`, composed by the DI root and consumed only through contracts.
 
 ---
 
@@ -341,7 +339,7 @@ python3 scripts/test_android_backup.py
 
 ## 🔄 Reactive Offline-First Model
 
-*Implemented in the offline note vertical slice; remote synchronization remains future work.*
+Profile, avatar, Menu and Home synchronize from the API. Local notes use the same reactive read path. Active sessions and mutations require a live connection.
 
 ObjectBox is the local source of truth for persistent offline-capable data.
 
@@ -382,7 +380,9 @@ ViewModel / UI State
 
 `lib/objectbox-model.json` is versioned and forms the schema history; the generated `lib/objectbox.g.dart` is reproducible offline from the versioned generators.
 
-The Notes example is no longer exposed in navigation. Its isolated tests and stored data remain available. The profile cache stores the confirmed name and email with the environment, normalized API URL and user UUID. Only the current account is retained per environment and endpoint. The app never uses cached profile data to grant access.
+Profile and avatar snapshots are keyed by environment, normalized API URL and account UUID. Menu and Home also use the active API language. Switching languages retains translations. Access denial invalidates affected catalogs across languages even when the other tab has never opened. Only modeled fields enter ObjectBox. Home summaries use an explicit allowlist per feature and schema version. Unknown versions retain the card metadata only. Extend the encoder and its tests before enabling a new renderer.
+
+A failed local profile write offers a reload so the user can verify what the server accepted. The app never replays the mutation automatically. The Notes example is absent from navigation. Its isolated tests and per-account data remain available.
 
 The note slice stores non-sensitive notes only. `NoteEntity` (Data) never leaves the Data layer: `NoteMapper` converts it to the pure `Note` domain model, `ObjectBoxNotesRepository` exposes `Stream<List<Note>>` backed by a storage watch, and the factory-scoped `NotesViewModel` observes that stream. The store has an explicit lifecycle — opened lazily by the composition root from the platform documents directory and closed on container reset — and a real write → watch → repository → ViewModel test runs against a temporary database on the host, including close/reopen recovery.
 
@@ -391,7 +391,7 @@ The note slice stores non-sensitive notes only. `NoteEntity` (Data) never leaves
 
 ## 🧠 MVVM and Reactive State
 
-Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appearance. Light is the default even on a dark device. ObjectBox stores the selected mode for the active account, scoped by environment, normalized API URL and user UUID. Bootstrap applies it before rendering Home only after the server confirms the restored session. A temporary confirmation failure leaves Login light and keeps the preference for a later retry. A fresh login starts in Light. Sign Out clears the preference locally even if remote revocation fails. A failed preference write shows a warning and keeps the selection for the current session. Editing the profile, managing sessions and switching offline mode are reserved for future releases. The bundled flower image is a placeholder for a future account photo.
+Profile offers **Light**, **Dark** and **Auto**. Auto follows the device appearance. Light is the default. Bootstrap applies the preference for a locally restored account before rendering Home. A fresh login starts in Light. Sign Out clears the preference locally even if remote revocation fails. A failed preference write shows a warning and keeps the selection for the current session.
 
 `ThemeViewModel` owns an observable `ThemeMode`. Profile calls `setMode` through an injected callback. The app observes changes and updates `MaterialApp.router` using `AppTheme.light` and `AppTheme.dark`.
 
@@ -410,20 +410,20 @@ For future features, MobX stays in Presentation, Domain remains framework-indepe
 
 ### Session lifecycle
 
-Only Login is available without a confirmed session. If the server cannot confirm the saved identity, the private routes remain closed. An unconfigured build disables sign-in.
+A configured build requires a new login unless secure storage contains a valid record within both the renewal and absolute deadlines. The optional biometric gate still applies on cold start. Cached display data never grants authorization. An unconfigured build disables sign-in.
 
 | Operation | Behavior |
 | --- | --- |
 | `POST /auth/login` | Send the email and password as entered. Validate the Bearer type, access lifetime, refresh credential, renewal deadline, absolute deadline and user. A positive decimal `Retry-After` of up to 3,600 seconds delays further attempts after HTTP 429. |
-| `GET /auth/session` | Confirm the UUID, session ID and absolute expiry with the access token before admitting a user at login or startup. A failed identity check keeps private routes closed. |
+| `GET /auth/session` | Confirm the UUID, session ID and absolute expiry before completing a new login or in the background after local restoration. A mismatched identity ends the session. |
 | `POST /auth/refresh` | Send only the single-use refresh token. Concurrent callers share one exchange. Local expiry and a 401 during startup share a single renewal budget. A 403 never triggers a renewal. |
 | `POST /auth/logout` | Close local access, invalidate pending work and send the available Bearer once. Only HTTP 204 confirms remote revocation. The UI reports missing confirmation separately from credentials that could only be blocked or could not be cleared locally. |
 
-The app measures access lifetime from the start of the request. The server supplies the renewal deadline and a fixed absolute deadline. On resume the app checks the access window again. A restored pair stays private until the identity check succeeds. A temporary failure can be retried on a later start. Calling restore with an already active in-memory session is idempotent. The absolute session deadline always caps access, even if the nominal token lifetime extends further.
+Access lifetime starts when the request begins. On resume the app checks the access window again. Local restoration and remote verification have separate outcomes. A temporary identity check failure preserves eligible local access. A confirmed revocation ends it immediately. A late 401 for an older access token can reuse a successor for one GET. Writes require explicit user action.
 
-Before sending a refresh, the app retires the stored pair. It saves a validated successor together with its deadlines before publishing it. A lost response, invalid payload, failed save or interruption during this exchange can require a new login. Replaying a consumed token can revoke its successor.
+Before sending a refresh, the app retires the stored pair. Only a verified connection failure before transmission permits restoring a still-eligible pair. An ambiguous delivery, lost response, invalid payload or failed save requires a new login. The client saves a validated successor with its deadlines before publishing it.
 
-Sign Out clears the local session immediately. The app reports failed profile deletion separately from credential cleanup and server revocation. Anonymous startup retries profile cleanup. Sign-out preserves notes.
+Sign Out closes local access immediately. Cleanup attempts each cache and preference independently. It reports cleanup failures separately from credential deletion and remote revocation. Anonymous startup retries cleanup. User-authored notes remain isolated by account.
 
 ### ObjectBox
 
@@ -444,7 +444,7 @@ On Android, the adapter waits for pending encrypted preference writes before com
 
 Android excludes the default secure storage preferences, wrapped keys and configuration from Auto Backup and device transfers. Other app data remains eligible. Review both XML rule sets when changing the storage namespace or plugin version. Run `python3 scripts/test_android_backup.py` to validate the manifest and exclusions.
 
-On iOS, `first_unlock_this_device` prevents migration to a different device. A reinstall or same-device restore may retain Keychain items. Startup verifies recovered sessions with the backend before granting access.
+On iOS, `first_unlock_this_device` prevents migration to a different device. A reinstall or same-device restore may retain Keychain items. Restoration enforces local eligibility and optional biometric unlock, then checks the session with the backend.
 
 Credentials must never be stored in:
 
@@ -455,7 +455,7 @@ Credentials must never be stored in:
 
 ### Biometric unlock
 
-Optional biometric unlock lives in `lib/features/security/` and is configured on the **Security** screen (`/profile/security`), opened from **Security & Sessions** in Profile. **Change Password** and **Active Sessions** on that screen are currently visual placeholders.
+Optional biometric unlock lives in `lib/features/security/` and is configured on the **Security** screen (`/profile/security`), opened from **Security & Sessions** in Profile. **Change Password** and **Active Sessions** require a live server connection.
 
 - Uses `local_auth` with strict availability: the toggle is enabled only when the device supports biometrics (`isDeviceSupported` and `canCheckBiometrics`) **and** at least one biometric is enrolled (`getAvailableBiometrics` is non-empty).
 - Requires `biometricOnly: true` confirmation (no device PIN/pattern/passcode fallback) both to **enable** and to **disable** the setting.
@@ -787,7 +787,7 @@ The runner preparation workflow is separate from the required quality job. The q
 
 - [Brunno13/app-react-native](https://github.com/Brunno13/app-react-native) — feature isolation, architecture boundaries, security gates, E2E, and React Native CI/CD reference.
 - [Brunno13/app-kmp](https://github.com/Brunno13/app-kmp) — MVVM, Presentation/Domain/Data, constructor injection, business coverage, and KMP CI/CD reference.
-- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for authentication, sessions and future profile features.
+- [Brunno13/api-quarkus](https://github.com/Brunno13/api-quarkus) — reference backend for authentication, sessions, profile and catalog features.
 
 ---
 This repository is intended to remain a reusable Flutter foundation and evolve incrementally as architecture, platform integrations, and quality gates are validated in real code.

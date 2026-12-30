@@ -15,6 +15,7 @@ import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart' as net;
+import 'package:app_flutter/shared/domain/network/renewal_outcome.dart';
 
 /// Auth repository backed by the published session contract of API Quarkus
 /// v1.2.0: `/auth/login`, `/auth/refresh`, `/auth/session` and
@@ -86,8 +87,10 @@ class QuarkusAuthRepository implements AuthRepository {
   // session. Closing it invalidates every outstanding continuation.
   int _epoch = 0;
   Future<RestoreOutcome>? _restoring;
-  Future<AuthSession?>? _renewing;
+  Future<RenewalOutcome>? _renewing;
+  Future<_ExchangeResult>? _exchanging;
   CancellationToken? _rotation;
+  bool _remoteConfirmed = false;
   bool _disposed = false;
 
   bool _owns(int epoch) => !_disposed && epoch == _epoch;
@@ -204,6 +207,7 @@ class QuarkusAuthRepository implements AuthRepository {
       await _discard(epoch);
       throw const TimedOutFailure();
     }
+    _remoteConfirmed = true;
     return _publish(confirmed);
   }
 
@@ -230,20 +234,56 @@ class QuarkusAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<RestoreOutcome> restoreLocal() async {
+    if (_disposed) return RestoreOutcome.needsLogin;
+    if (_currentSession != null) {
+      return _currentSession!.isRenewableAt(DateTime.now())
+          ? RestoreOutcome.restored
+          : RestoreOutcome.needsLogin;
+    }
+    final epoch = ++_epoch;
+    final AuthSessionRecord? saved;
+    try {
+      saved = await _records.load();
+    } on Object {
+      return RestoreOutcome.unconfirmed;
+    }
+    if (!_owns(epoch)) return RestoreOutcome.needsLogin;
+    if (saved == null) {
+      // Retry any interrupted or failed cache deletion on every anonymous start.
+      _clearProfileCache();
+      return RestoreOutcome.needsLogin;
+    }
+    if (!saved.isRenewableAt(DateTime.now())) {
+      await _discard(epoch);
+      return RestoreOutcome.needsLogin;
+    }
+    _remoteConfirmed = false;
+    _publish(saved);
+    return RestoreOutcome.restored;
+  }
+
+  @override
   Future<RestoreOutcome> restore() {
     if (_disposed) return Future.value(RestoreOutcome.needsLogin);
     final pending = _restoring;
     if (pending != null) return pending;
-    if (_currentSession != null) {
+    final rotation = _renewing;
+    if (rotation != null) {
+      return rotation.then(_restoreAfterRenewal);
+    }
+    if (_currentSession != null && _remoteConfirmed) {
       if (_currentSession!.isActiveAt(DateTime.now())) {
         return Future.value(RestoreOutcome.restored);
       }
-      return renew().then(
-        (s) => s == null ? RestoreOutcome.needsLogin : RestoreOutcome.restored,
-      );
+      return renew().then(_restoreAfterRenewal);
     }
-    final epoch = ++_epoch;
-    final task = _restore(epoch);
+    final hydratedLocally = _currentSession != null && _record != null;
+    final epoch = hydratedLocally ? _epoch : ++_epoch;
+    final task = _restore(
+      epoch,
+      initialRecord: hydratedLocally ? _record : null,
+    );
     _restoring = task;
     task.whenComplete(() {
       if (identical(_restoring, task)) _restoring = null;
@@ -251,12 +291,27 @@ class QuarkusAuthRepository implements AuthRepository {
     return task;
   }
 
-  Future<RestoreOutcome> _restore(int epoch) async {
+  static RestoreOutcome _restoreAfterRenewal(RenewalOutcome outcome) =>
+      switch (outcome) {
+        RenewalOutcome.renewed => RestoreOutcome.restored,
+        RenewalOutcome.offline => RestoreOutcome.unconfirmed,
+        RenewalOutcome.ended ||
+        RenewalOutcome.superseded => RestoreOutcome.needsLogin,
+      };
+
+  Future<RestoreOutcome> _restore(
+    int epoch, {
+    AuthSessionRecord? initialRecord,
+  }) async {
     final AuthSessionRecord? saved;
-    try {
-      saved = await _records.load();
-    } on Object {
-      return RestoreOutcome.unconfirmed;
+    if (initialRecord != null) {
+      saved = initialRecord;
+    } else {
+      try {
+        saved = await _records.load();
+      } on Object {
+        return RestoreOutcome.unconfirmed;
+      }
     }
     if (!_owns(epoch)) return RestoreOutcome.needsLogin;
     if (saved == null) {
@@ -281,6 +336,7 @@ class QuarkusAuthRepository implements AuthRepository {
           await _records.save(confirmed);
           if (!_owns(epoch)) return RestoreOutcome.needsLogin;
           if (!confirmed.accessActiveAt(DateTime.now())) break;
+          _remoteConfirmed = true;
           _publish(confirmed);
           return RestoreOutcome.restored;
         } on net.HttpFailure catch (failure) {
@@ -302,8 +358,11 @@ class QuarkusAuthRepository implements AuthRepository {
       }
       // Both local expiry and a server 401 spend the same single exchange.
       exchanged = true;
-      final next = await _exchange(candidate, epoch);
-      if (next == null || !_owns(epoch)) break;
+      final exchange = await _exchange(candidate, epoch);
+      if (!_owns(epoch)) return RestoreOutcome.needsLogin;
+      if (exchange.isOffline) return RestoreOutcome.unconfirmed;
+      final next = exchange.record;
+      if (next == null) break;
       candidate = next;
       _record = next;
     }
@@ -340,10 +399,29 @@ class QuarkusAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession?> renew() {
+  Future<RenewalOutcome> renew() {
     final record = _record;
     if (_disposed || _currentSession == null || record == null) {
-      return Future.value(null);
+      return Future.value(RenewalOutcome.ended);
+    }
+    final restoring = _restoring;
+    if (restoring != null) {
+      final epoch = _epoch;
+      return restoring.then<RenewalOutcome>((outcome) {
+        if (!_owns(epoch) && _currentSession != null) {
+          return RenewalOutcome.superseded;
+        }
+        return switch (outcome) {
+          // A concurrent identity check can confirm the original token
+          // without exchanging it. A protected 401 still needs a renewal.
+          RestoreOutcome.restored
+              when _record?.accessToken == record.accessToken =>
+            renew(),
+          RestoreOutcome.restored => RenewalOutcome.renewed,
+          RestoreOutcome.unconfirmed => RenewalOutcome.offline,
+          RestoreOutcome.needsLogin => RenewalOutcome.ended,
+        };
+      });
     }
     final pending = _renewing;
     if (pending != null) return pending;
@@ -355,23 +433,43 @@ class QuarkusAuthRepository implements AuthRepository {
     return task;
   }
 
-  Future<AuthSession?> _renew(AuthSessionRecord record, int epoch) async {
-    final next = await _exchange(record, epoch);
-    if (!_owns(epoch)) return null;
+  Future<RenewalOutcome> _renew(AuthSessionRecord record, int epoch) async {
+    final exchange = await _exchange(record, epoch);
+    if (!_owns(epoch)) return RenewalOutcome.superseded;
+    if (exchange.isOffline && record.isRenewableAt(DateTime.now())) {
+      return RenewalOutcome.offline;
+    }
+    final next = exchange.record;
     if (next == null || !next.accessActiveAt(DateTime.now())) {
       await _discard(epoch);
-      return null;
+      return RenewalOutcome.ended;
     }
-    return _publish(next);
+    _remoteConfirmed = true;
+    _publish(next);
+    return RenewalOutcome.renewed;
   }
 
   // Rotation only writes the candidate. A cold start still needs an
-  // identity check, even after a successful exchange.
-  Future<AuthSessionRecord?> _exchange(
+  // identity check, even after a successful exchange. Single-flight per epoch
+  // so concurrent restore() and renew() never send the same refresh token twice.
+  Future<_ExchangeResult> _exchange(AuthSessionRecord record, int epoch) {
+    final active = _exchanging;
+    if (active != null && _owns(epoch)) return active;
+    final task = _runExchange(record, epoch);
+    _exchanging = task;
+    task.whenComplete(() {
+      if (identical(_exchanging, task)) _exchanging = null;
+    });
+    return task;
+  }
+
+  Future<_ExchangeResult> _runExchange(
     AuthSessionRecord record,
     int epoch,
   ) async {
-    if (!_owns(epoch) || !record.isRenewableAt(DateTime.now())) return null;
+    if (!_owns(epoch) || !record.isRenewableAt(DateTime.now())) {
+      return const _ExchangeResult.failed();
+    }
     final cancel = CancellationToken();
     _rotation = cancel;
     try {
@@ -379,18 +477,40 @@ class QuarkusAuthRepository implements AuthRepository {
       // and saving the successor must not replay a consumed refresh token.
       await _records.clear();
       final start = DateTime.now().toUtc();
-      if (!_owns(epoch) || !record.isRenewableAt(start)) return null;
-      final response = await _transport.send(
-        HttpRequest(
-          method: HttpMethod.post,
-          path: _refreshPath,
-          headers: _authHeaders,
-          body: jsonEncode({'refreshToken': record.refreshToken}),
-          timeout: timeout,
-          cancelToken: cancel,
-        ),
-      );
-      if (!_owns(epoch) || response.statusCode != 200) return null;
+      if (!_owns(epoch) || !record.isRenewableAt(start)) {
+        return const _ExchangeResult.failed();
+      }
+      final HttpResponse response;
+      try {
+        response = await _transport.send(
+          HttpRequest(
+            method: HttpMethod.post,
+            path: _refreshPath,
+            headers: _authHeaders,
+            body: jsonEncode({'refreshToken': record.refreshToken}),
+            timeout: timeout,
+            cancelToken: cancel,
+          ),
+        );
+      } on net.NetworkFailure catch (failure) {
+        if (failure.isPreTransmission &&
+            _owns(epoch) &&
+            record.isRenewableAt(DateTime.now())) {
+          // Zero bytes were transmitted to the server (offline, DNS failure,
+          // refused socket, TLS failure or connect timeout): the single-use
+          // refresh token was not consumed and can be restored safely.
+          try {
+            await _records.save(record);
+            if (_owns(epoch)) return const _ExchangeResult.offline();
+          } on Object {
+            return const _ExchangeResult.failed();
+          }
+        }
+        return const _ExchangeResult.failed();
+      }
+      if (!_owns(epoch) || response.statusCode != 200) {
+        return const _ExchangeResult.failed();
+      }
       final rotated = LoginResponseMapper.toRecord(
         response.bodyUtf8(),
         requestedAt: start,
@@ -400,14 +520,16 @@ class QuarkusAuthRepository implements AuthRepository {
           rotated.sessionExpiresAt != record.sessionExpiresAt ||
           !rotated.accessActiveAt(DateTime.now()) ||
           !rotated.isRenewableAt(DateTime.now())) {
-        return null;
+        return const _ExchangeResult.failed();
       }
       final next = rotated.withSessionId(record.sessionId);
       await _records.save(next);
-      return _owns(epoch) ? next : null;
+      return _owns(epoch)
+          ? _ExchangeResult.rotated(next)
+          : const _ExchangeResult.failed();
     } on Object {
-      // Network, decoding and persistence failures all require sign-in.
-      return null;
+      // Decoding and persistence failures require sign-in.
+      return const _ExchangeResult.failed();
     } finally {
       if (identical(_rotation, cancel)) _rotation = null;
     }
@@ -415,8 +537,10 @@ class QuarkusAuthRepository implements AuthRepository {
 
   void _invalidate() {
     _epoch++;
+    _remoteConfirmed = false;
     _rotation?.cancel();
     _rotation = null;
+    _exchanging = null;
     _renewing = null;
     _restoring = null;
     _record = null;
@@ -530,4 +654,21 @@ class QuarkusAuthRepository implements AuthRepository {
       _ => const UnexpectedResponseFailure(),
     };
   }
+}
+
+enum _ExchangeStatus { rotated, offline, failed }
+
+class _ExchangeResult {
+  const _ExchangeResult.rotated(this.record) : status = _ExchangeStatus.rotated;
+  const _ExchangeResult.offline()
+    : status = _ExchangeStatus.offline,
+      record = null;
+  const _ExchangeResult.failed()
+    : status = _ExchangeStatus.failed,
+      record = null;
+
+  final _ExchangeStatus status;
+  final AuthSessionRecord? record;
+
+  bool get isOffline => status == _ExchangeStatus.offline;
 }

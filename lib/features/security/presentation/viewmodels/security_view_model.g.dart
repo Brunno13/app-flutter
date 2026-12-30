@@ -182,6 +182,24 @@ mixin _$SecurityViewModel on SecurityViewModelBase, Store {
     });
   }
 
+  late final _$hasLoadedSessionsAtom = Atom(
+    name: 'SecurityViewModelBase.hasLoadedSessions',
+    context: context,
+  );
+
+  @override
+  bool get hasLoadedSessions {
+    _$hasLoadedSessionsAtom.reportRead();
+    return super.hasLoadedSessions;
+  }
+
+  @override
+  set hasLoadedSessions(bool value) {
+    _$hasLoadedSessionsAtom.reportWrite(value, super.hasLoadedSessions, () {
+      super.hasLoadedSessions = value;
+    });
+  }
+
   late final _$isChangingPasswordAtom = Atom(
     name: 'SecurityViewModelBase.isChangingPassword',
     context: context,
@@ -402,6 +420,18 @@ mixin _$SecurityViewModel on SecurityViewModelBase, Store {
   }
 
   @override
+  void clearSessionsFailure() {
+    final _$actionInfo = _$SecurityViewModelBaseActionController.startAction(
+      name: 'SecurityViewModelBase.clearSessionsFailure',
+    );
+    try {
+      return super.clearSessionsFailure();
+    } finally {
+      _$SecurityViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   bool validatePassword({
     required String currentPassword,
     required String newPassword,
@@ -430,6 +460,7 @@ biometricEnabled: ${biometricEnabled},
 feedback: ${feedback},
 sessions: ${sessions},
 isLoadingSessions: ${isLoadingSessions},
+hasLoadedSessions: ${hasLoadedSessions},
 isChangingPassword: ${isChangingPassword},
 isPasswordRateLimited: ${isPasswordRateLimited},
 revokingSessionId: ${revokingSessionId},

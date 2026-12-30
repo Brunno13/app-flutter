@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io' show HandshakeException;
+import 'dart:io' show HandshakeException, SocketException;
 
 import 'package:app_flutter/shared/domain/network/network_failure.dart';
 import 'package:dio/dio.dart';
@@ -20,6 +20,7 @@ const int _maxErrorBodyBytes = 8192;
 NetworkFailure mapDioFailure(DioException error) {
   switch (error.type) {
     case DioExceptionType.connectionTimeout:
+      return const TimeoutFailure(beforeSend: true);
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
     case DioExceptionType.transformTimeout:
@@ -27,6 +28,10 @@ NetworkFailure mapDioFailure(DioException error) {
     case DioExceptionType.cancel:
       return const CancelledFailure();
     case DioExceptionType.connectionError:
+      // Dio IO wraps openUrl socket failures and a lost response before
+      // headers in the same category. Only the former precedes the upload.
+      return UnavailableFailure(beforeSend: error.error is SocketException);
+    // A certificate callback can also run after the response arrives.
     case DioExceptionType.badCertificate:
       return const UnavailableFailure();
     case DioExceptionType.badResponse:
@@ -41,7 +46,9 @@ NetworkFailure mapDioFailure(DioException error) {
       );
     case DioExceptionType.unknown:
       // The native adapter wraps TLS negotiation failures as unknown.
-      if (error.error is HandshakeException) return const UnavailableFailure();
+      if (error.error is HandshakeException) {
+        return const UnavailableFailure(beforeSend: true);
+      }
       return const UnknownFailure();
   }
 }

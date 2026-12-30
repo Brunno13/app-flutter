@@ -78,7 +78,7 @@ Uma tarefa em *Done* por si só não comprova merge nem conclusão integral da f
 ## 4. Arquitetura Flutter
 
 Organize por feature e aplique MVVM. Crie camadas quando houver comportamento real.
-Hoje Home contém apenas Presentation. Use a API pública de cada feature e mantenha
+Use a API pública de cada feature e mantenha
 `shared` independente das features. A composição global pertence a `app`.
 
 - **Presentation** contém Views, ViewModels e estado de UI. Views renderizam o
@@ -141,15 +141,35 @@ ou desconhecidos em execução. Mantenha endpoints separados da identidade nativ
 
 ## 7. Integração com a API Quarkus
 
-A API Quarkus é a referência para a integração futura. A demonstração atual roda
-sem backend. Antes de integrar, confira a Wiki autorizada da API e o contrato
+A API Quarkus é o backend de referência. Antes de alterar uma integração,
+confira a Wiki autorizada da API e o contrato
 HTTP/OpenAPI vigente. Não presuma endpoints, DTOs, ambientes disponíveis ou
 políticas de autenticação. Mantenha a configuração pública por fork e ambiente.
 
 Isole o transporte em Data e exponha contratos de Domain, como `AuthRepository`.
 O servidor decide autorização e revogação. Ao implementar autenticação, teste
 expiração, renovação, revogação, detecção de reuso conforme o contrato e falhas. Reserve o armazenamento seguro da
-plataforma para tokens. Limite a futura persistência offline a dados não sensíveis.
+plataforma para tokens. Limite a persistência offline no ObjectBox a dados não sensíveis.
+
+Sempre que aplicável a dados não sensíveis de exibição ou catálogo (como perfil,
+avatar, menu, resumos da Home, tema, preferências locais e notas), adote o
+ObjectBox como fonte única de verdade (SSOT, fluxo `API → ObjectBox → UI`):
+as requisições atualizam primeiro o banco interno (isolado por `environment`,
+`baseUrl`, `userId` e, quando traduzido pela API, `language`) e as telas/ViewModels
+consomem do banco interno, garantindo abertura e navegação offline. Exceções
+estritamente online (como sessões ativas e escritas) mantêm consulta direta à API
+com feedback amigável offline sem encerrar a sessão. Limpe caches e preferências da conta no
+ObjectBox em `logout` (mesmo offline), troca de conta e `401 SESSION_REVOKED`.
+Preserve as notas autorais locais da AFT-26, isoladas por conta e inacessíveis
+fora da sessão correspondente. Ao trocar o idioma, mantenha as traduções já
+sincronizadas. Invalide permissões em todas as traduções afetadas na camada Data.
+
+Restaure localmente apenas registros elegíveis do armazenamento seguro e respeite
+o bloqueio biométrico. Compartilhe a renovação entre chamadas concorrentes.
+Restaure o refresh de uso único somente com evidência de falha anterior ao envio.
+Repita no máximo uma leitura GET com o acesso sucessor. Escritas exigem ação
+explícita do usuário. Persista apenas os campos de exibição permitidos pelo
+modelo, incluindo uma lista por recurso e versão para os resumos da Home.
 
 ## 8. Qualidade e testes
 

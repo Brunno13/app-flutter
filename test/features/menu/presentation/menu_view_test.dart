@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
@@ -8,19 +10,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeMenuRepository implements MenuRepository {
+  MenuCatalog? cachedCatalog;
   MenuCatalog? nextCatalog;
   MenuFailure? nextFailure;
+  Completer<void>? loadGate;
+  int loadCalls = 0;
   int cleared = 0;
 
   @override
+  MenuCatalog? readCachedMenu() => cachedCatalog;
+
+  @override
+  Stream<MenuCatalog?> watchMenu() => const Stream.empty();
+
+  @override
   Future<MenuCatalog> loadMenu({bool forceRefresh = false}) async {
+    loadCalls++;
+    final gate = loadGate;
+    if (gate != null) {
+      await gate.future;
+    }
     final failure = nextFailure;
     if (failure != null) throw failure;
-    return nextCatalog!;
+    return cachedCatalog = nextCatalog!;
   }
 
   @override
+  void cancelPending() {}
+
+  @override
   void clearCache() {
+    cachedCatalog = null;
     cleared++;
   }
 }
@@ -209,6 +229,61 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('ERR_LOAD_MENU'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MenuPage stays silent on initial offline load when cached and shows dismissible Doop alert on pull-to-refresh',
+    (tester) async {
+      final repo = _FakeMenuRepository()
+        ..cachedCatalog = _buildCatalog()
+        ..nextFailure = const MenuUnavailableFailure();
+      final vm = MenuViewModel(repo);
+      addTearDown(vm.dispose);
+
+      await tester.pumpWidget(_app(MenuPage(viewModel: vm)));
+      await tester.pumpAndSettle();
+
+      // Cached catalog stays visible and automatic offline sync stays silent.
+      expect(repo.loadCalls, 1);
+      expect(find.text('Scheduled tasks'), findsOneWidget);
+      expect(find.byType(DsAlert), findsNothing);
+
+      // Pulling down manually triggers refresh and shows the unified Doop alert.
+      await tester.drag(find.text('Scheduled tasks'), const Offset(0, 320));
+      await tester.pumpAndSettle();
+
+      expect(repo.loadCalls, 2);
+      expect(find.byType(DsAlert), findsOneWidget);
+      expect(find.text('Service unavailable'), findsOneWidget);
+      expect(
+        find.text(
+          'The service is not responding right now. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      final retryInsideAlert = find.descendant(
+        of: find.byType(DsAlert),
+        matching: find.text('Try again'),
+      );
+      expect(retryInsideAlert, findsOneWidget);
+
+      final retryGate = Completer<void>();
+      repo.loadGate = retryGate;
+      await tester.tap(retryInsideAlert);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(repo.loadCalls, 3);
+
+      repo.loadGate = null;
+      retryGate.complete();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DsAlert), findsNothing);
+      expect(find.text('Scheduled tasks'), findsOneWidget);
     },
   );
 }

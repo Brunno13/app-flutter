@@ -145,6 +145,18 @@ void main() {
     }
   });
 
+  test('avatar and metadata are committed and removed together', () {
+    final profile = cache();
+    profile.saveProfile(
+      _profile(avatar: _avatarMetadata),
+      avatarBytes: _avatarBytes,
+    );
+    expect(profile.loadSnapshot('user-1')!.avatarBytes, _avatarBytes);
+    profile.markNoAvatar('user-1');
+    expect(profile.loadAvatar('user-1'), isNull);
+    expect(profile.loadSnapshot('user-1')!.profile.avatar, isNull);
+  });
+
   test('clearAvatar erases only the bytes', () {
     final profile = cache();
     profile.saveProfile(_profile(avatar: _avatarMetadata));

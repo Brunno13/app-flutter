@@ -1,6 +1,7 @@
 import 'package:app_flutter/features/security/data/persistence/biometric_unlock_preference_entity.dart';
 import 'package:app_flutter/features/security/domain/repositories/biometric_unlock_preferences.dart';
 import 'package:app_flutter/objectbox.g.dart';
+import 'package:app_flutter/shared/data/persistence/account_scope.dart';
 
 /// ObjectBox persistence of the biometric unlock preference, mirroring the
 /// theme preference store: one scope per deployment and base URL, one row
@@ -14,8 +15,7 @@ class ObjectBoxBiometricUnlockPreferences
     this._open, {
     required String environment,
     required Uri baseUrl,
-  }) : _scope =
-           '$environment:${baseUrl.toString().replaceFirst(RegExp(r'/$'), '')}';
+  }) : _scope = accountScope(environment, baseUrl);
 
   final Store Function() _open;
   final String _scope;

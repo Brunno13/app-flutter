@@ -80,7 +80,9 @@ void main() {
         expect(find.byType(DsAlert), findsOneWidget);
         expect(find.text('Service unavailable'), findsOneWidget);
         expect(
-          find.text('The service is temporarily unavailable. Try again later.'),
+          find.text(
+            'The service is not responding right now. Check your connection and try again.',
+          ),
           findsOneWidget,
         );
         expect(
@@ -133,7 +135,7 @@ void main() {
         expect(find.text('Serviço indisponível'), findsOneWidget);
         expect(
           find.text(
-            'O serviço está temporariamente indisponível. Tente novamente mais tarde.',
+            'O serviço não está respondendo no momento. Verifique sua conexão e tente novamente.',
           ),
           findsOneWidget,
         );
