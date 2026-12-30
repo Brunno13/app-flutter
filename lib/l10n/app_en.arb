@@ -973,5 +973,129 @@
         "type": "int"
       }
     }
+  },
+  "profileSync": "Sync",
+  "@profileSync": {
+    "description": "Profile menu entry opening the Synchronization Center screen."
+  },
+  "profileSyncPendingCount": "{count, plural, one{1 pending} other{{count} pending}}",
+  "@profileSyncPendingCount": {
+    "description": "Combined warning badge on the Profile Sync row counting pending modules.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileSignOutPendingMessage": "There are changes saved only on this device that have not been synced yet. If you sign out now, this data may be lost.",
+  "@profileSignOutPendingMessage": {
+    "description": "Destructive sign-out dialog message when local unsynced changes exist."
+  },
+  "syncTitle": "Sync",
+  "@syncTitle": {
+    "description": "AppBar title of the Synchronization Center screen."
+  },
+  "syncSectionTitle": "Sync items",
+  "@syncSectionTitle": {
+    "description": "Heading above the grouped list of sync modules."
+  },
+  "syncSectionSubtitleOnline": "Tap an item to sync manually.",
+  "@syncSectionSubtitleOnline": {
+    "description": "Supporting subtitle on the Sync screen while online."
+  },
+  "syncSectionSubtitleOffline": "Waiting to reconnect before syncing.",
+  "@syncSectionSubtitleOffline": {
+    "description": "Supporting subtitle on the Sync screen while offline."
+  },
+  "syncOfflineTitle": "No connection to server",
+  "@syncOfflineTitle": {
+    "description": "Warning alert title shown on the Sync screen while offline."
+  },
+  "syncOfflineMessage": "Your changes remain saved on this device and will sync when the connection returns.",
+  "@syncOfflineMessage": {
+    "description": "Warning alert body shown on the Sync screen while offline."
+  },
+  "syncAppConfigTitle": "App settings",
+  "@syncAppConfigTitle": {
+    "description": "Title of the fixed featured synchronization item."
+  },
+  "syncAppConfigScope": "Menu, profile and preferences",
+  "@syncAppConfigScope": {
+    "description": "Scope summary line below the featured App settings sync item."
+  },
+  "syncBadgeFeatured": "Primary",
+  "@syncBadgeFeatured": {
+    "description": "Badge identifying the fixed featured synchronization item."
+  },
+  "syncBadgePending": "Pending",
+  "@syncBadgePending": {
+    "description": "Textual badge indicating a module has unsynced local changes."
+  },
+  "syncBadgeError": "Sync failed",
+  "@syncBadgeError": {
+    "description": "Badge indicating an isolated synchronization error on a module."
+  },
+  "syncStatusSyncing": "Syncing...",
+  "@syncStatusSyncing": {
+    "description": "Inline status and button label while synchronization is running."
+  },
+  "syncErrorRetryHint": "Tap to try again.",
+  "@syncErrorRetryHint": {
+    "description": "Hint displayed below a sync item after a failed attempt."
+  },
+  "syncLastSyncedAt": "Synced: {date} · {time}",
+  "@syncLastSyncedAt": {
+    "description": "Single-line timestamp displaying the last successful sync instant.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNeverSynced": "Not synced yet",
+  "@syncNeverSynced": {
+    "description": "Fallback timestamp text before a module completes its first sync."
+  },
+  "syncActionAll": "Sync all",
+  "@syncActionAll": {
+    "description": "Primary full-width CTA triggering batch synchronization."
+  },
+  "syncAppConfigSuccessSnackbar": "App settings synced.",
+  "@syncAppConfigSuccessSnackbar": {
+    "description": "Success snackbar displayed after syncing the featured App settings item."
+  },
+  "syncAppConfigErrorSnackbar": "Failed to sync app settings.",
+  "@syncAppConfigErrorSnackbar": {
+    "description": "Error snackbar displayed after failing to sync the featured App settings item."
+  },
+  "syncItemSuccessSnackbar": "{name}: sync complete.",
+  "@syncItemSuccessSnackbar": {
+    "description": "Success snackbar displayed after syncing a feature module.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncItemErrorSnackbar": "Failed to sync {name}.",
+  "@syncItemErrorSnackbar": {
+    "description": "Error snackbar displayed after failing to sync a feature module.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAllSuccessSnackbar": "All items have been synced.",
+  "@syncAllSuccessSnackbar": {
+    "description": "Success snackbar displayed when Sync all succeeds for every module."
+  },
+  "syncAllPartialErrorSnackbar": "Some items could not be synced.",
+  "@syncAllPartialErrorSnackbar": {
+    "description": "Warning snackbar displayed when Sync all finishes with one or more failures."
   }
 }

@@ -126,11 +126,15 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
   Future<void> load({
     bool forceRefresh = true,
     bool reportFailureWhenCached = false,
+    bool unified = false,
+    bool restart = false,
   }) {
     return _$loadAsyncAction.run(
       () => super.load(
         forceRefresh: forceRefresh,
         reportFailureWhenCached: reportFailureWhenCached,
+        unified: unified,
+        restart: restart,
       ),
     );
   }
@@ -169,6 +173,18 @@ mixin _$HomeViewModel on HomeViewModelBase, Store {
     );
     try {
       return super.dismissFailure();
+    } finally {
+      _$HomeViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void notifyExternalRefreshSucceeded() {
+    final _$actionInfo = _$HomeViewModelBaseActionController.startAction(
+      name: 'HomeViewModelBase.notifyExternalRefreshSucceeded',
+    );
+    try {
+      return super.notifyExternalRefreshSucceeded();
     } finally {
       _$HomeViewModelBaseActionController.endAction(_$actionInfo);
     }

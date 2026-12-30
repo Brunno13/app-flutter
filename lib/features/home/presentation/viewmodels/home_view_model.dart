@@ -16,7 +16,12 @@ part 'home_view_model.g.dart';
 class HomeViewModel = HomeViewModelBase with _$HomeViewModel;
 
 abstract class HomeViewModelBase with Store {
-  HomeViewModelBase(this._repository, {this.onCatalogInvalidated}) {
+  HomeViewModelBase(
+    this._repository, {
+    this.onCatalogInvalidated,
+    this.refreshCatalog,
+    this.refreshSingle,
+  }) {
     feed = _repository.readCachedHome();
     _subscribe();
   }
@@ -27,6 +32,11 @@ abstract class HomeViewModelBase with Store {
   /// Optional hook called when a background widget refresh detects a revoked
   /// or disabled feature so the Menu catalog cache can be invalidated.
   final void Function()? onCatalogInvalidated;
+
+  /// Optional unified manual refresh hook that synchronizes Home and Menu
+  /// together in ObjectBox (wired by the composition root).
+  final Future<void> Function()? refreshCatalog;
+  final Future<void> Function({required bool restart})? refreshSingle;
 
   int _requestId = 0;
   final Map<String, int> _widgetRequestIds = {};
@@ -66,6 +76,8 @@ abstract class HomeViewModelBase with Store {
   Future<void> load({
     bool forceRefresh = true,
     bool reportFailureWhenCached = false,
+    bool unified = false,
+    bool restart = false,
   }) async {
     if (_disposed) return;
     final requestId = ++_requestId;
@@ -73,7 +85,15 @@ abstract class HomeViewModelBase with Store {
     failure = null;
     showInlineFailure = false;
     try {
-      await _repository.loadHome(forceRefresh: forceRefresh);
+      final refresh = refreshCatalog;
+      final single = refreshSingle;
+      if (unified && refresh != null) {
+        await refresh();
+      } else if (forceRefresh && single != null) {
+        await single(restart: restart);
+      } else {
+        await _repository.loadHome(forceRefresh: forceRefresh);
+      }
       if (_disposed || requestId != _requestId) return;
       feed = _repository.readCachedHome();
       widgetErrors.clear();
@@ -103,6 +123,17 @@ abstract class HomeViewModelBase with Store {
     if (_disposed) return;
     failure = null;
     showInlineFailure = false;
+  }
+
+  /// Clears transient errors after an external unified refresh succeeded for
+  /// this feed (for example when triggered from the Menu tab).
+  @action
+  void notifyExternalRefreshSucceeded() {
+    if (_disposed) return;
+    failure = null;
+    showInlineFailure = false;
+    widgetErrors.clear();
+    feed = _repository.readCachedHome();
   }
 
   /// Reloads a single widget by [featureId] without affecting sibling cards.
@@ -194,7 +225,7 @@ abstract class HomeViewModelBase with Store {
     if (discard) _repository.clearCache();
     _clearState(isLoading: true);
     _subscribe();
-    await load(forceRefresh: true);
+    await load(restart: true);
   }
 
   @action

@@ -19,6 +19,7 @@ class MenuPage extends StatefulWidget {
     this.onOpenFeature,
     this.onOpenStore,
     this.onCatalogInvalidated,
+    this.refreshOnMount = true,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class MenuPage extends StatefulWidget {
   final Future<void> Function(MenuItem item)? onOpenFeature;
   final VoidCallback? onOpenStore;
   final VoidCallback? onCatalogInvalidated;
+  final bool refreshOnMount;
 
   @override
   State<MenuPage> createState() => _MenuPageState();
@@ -41,14 +43,20 @@ class _MenuPageState extends State<MenuPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(widget.viewModel.load(forceRefresh: true));
+    _loadInitialCatalog();
   }
 
   @override
   void didUpdateWidget(covariant MenuPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.viewModel != widget.viewModel) {
-      unawaited(widget.viewModel.load(forceRefresh: true));
+      _loadInitialCatalog();
+    }
+  }
+
+  void _loadInitialCatalog() {
+    if (widget.refreshOnMount || widget.viewModel.catalog == null) {
+      unawaited(widget.viewModel.load());
     }
   }
 
@@ -110,10 +118,17 @@ class _MenuPageState extends State<MenuPage> {
         onSearchChanged: model.setSearchQuery,
         onClearSearch: model.clearSearch,
         onRetry: () => unawaited(
-          model.load(forceRefresh: true, reportFailureWhenCached: true),
+          model.load(
+            forceRefresh: true,
+            reportFailureWhenCached: true,
+            unified: true,
+          ),
         ),
-        onRefresh: () =>
-            model.load(forceRefresh: true, reportFailureWhenCached: true),
+        onRefresh: () => model.load(
+          forceRefresh: true,
+          reportFailureWhenCached: true,
+          unified: true,
+        ),
         onDismissFailure: model.dismissFailure,
         onOpenFeature: (item) => unawaited(_handleOpenFeature(item)),
         onOpenStore: widget.onOpenStore,

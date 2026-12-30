@@ -10,6 +10,10 @@ class DsBadge extends StatelessWidget {
     required this.label,
     this.tone = DsBadgeTone.neutral,
     this.showDot = false,
+    this.horizontalPadding,
+    this.minHeight,
+    this.fontWeight,
+    this.dotOpacity = 1.0,
     super.key,
   }) : _isPill = false,
        _isCounter = false,
@@ -19,11 +23,15 @@ class DsBadge extends StatelessWidget {
   const DsBadge.pill({
     required this.label,
     this.tone = DsBadgeTone.neutral,
+    this.horizontalPadding,
+    this.minHeight,
+    this.fontWeight,
     super.key,
   }) : _isPill = true,
        _isCounter = false,
        _isDot = false,
        showDot = false,
+       dotOpacity = 1.0,
        count = null;
 
   const DsBadge.counter({required int this.count, super.key})
@@ -31,6 +39,10 @@ class DsBadge extends StatelessWidget {
       label = '',
       tone = DsBadgeTone.error,
       showDot = false,
+      horizontalPadding = null,
+      minHeight = null,
+      fontWeight = null,
+      dotOpacity = 1.0,
       _isCounter = true,
       _isDot = false;
 
@@ -38,6 +50,10 @@ class DsBadge extends StatelessWidget {
     : _isPill = false,
       label = '',
       showDot = false,
+      horizontalPadding = null,
+      minHeight = null,
+      fontWeight = null,
+      dotOpacity = 1.0,
       _isCounter = false,
       _isDot = true,
       count = null;
@@ -45,6 +61,10 @@ class DsBadge extends StatelessWidget {
   final String label;
   final DsBadgeTone tone;
   final bool showDot;
+  final double? horizontalPadding;
+  final double? minHeight;
+  final FontWeight? fontWeight;
+  final double dotOpacity;
   final bool _isPill;
   final bool _isCounter;
   final bool _isDot;
@@ -119,12 +139,15 @@ class DsBadge extends StatelessWidget {
       DsBadgeTone.info => colors.info,
     };
 
+    final effectiveMinHeight = minHeight ?? (_isPill ? 22.0 : null);
     return Container(
       constraints: _isPill
-          ? const BoxConstraints(minWidth: 22, minHeight: 22)
+          ? BoxConstraints(minWidth: 22, minHeight: effectiveMinHeight ?? 22)
+          : effectiveMinHeight != null
+          ? BoxConstraints(minHeight: effectiveMinHeight)
           : null,
       padding: EdgeInsets.symmetric(
-        horizontal: DsSpacing.s2,
+        horizontal: horizontalPadding ?? DsSpacing.s2,
         vertical: _isPill ? 0 : DsSpacing.half,
       ),
       decoration: BoxDecoration(
@@ -141,7 +164,9 @@ class DsBadge extends StatelessWidget {
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: dotColor,
+                color: dotOpacity < 1.0
+                    ? dotColor.withValues(alpha: dotOpacity)
+                    : dotColor,
                 shape: BoxShape.circle,
               ),
             ),
@@ -154,7 +179,7 @@ class DsBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: typography.labelSm.copyWith(
                 color: fg,
-                fontWeight: FontWeight.w600,
+                fontWeight: fontWeight ?? FontWeight.w600,
               ),
             ),
           ),

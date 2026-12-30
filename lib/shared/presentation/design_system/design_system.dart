@@ -35,6 +35,7 @@ export 'components/ds_select.dart';
 export 'components/ds_skeleton.dart';
 export 'components/ds_snackbar.dart';
 export 'components/ds_switch.dart';
+export 'components/ds_sync_item.dart';
 export 'components/ds_tabs.dart';
 export 'components/ds_text_area.dart';
 export 'components/ds_text_input.dart';

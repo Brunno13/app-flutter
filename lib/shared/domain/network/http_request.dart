@@ -20,6 +20,8 @@ class HttpRequest {
     List<int>? bodyBytes,
     Duration? timeout,
     CancellationToken? cancelToken,
+    bool bypassPendingSync = false,
+    String? syncModuleId,
   }) {
     _validatePath(path);
     if (timeout != null && timeout <= Duration.zero) {
@@ -37,6 +39,8 @@ class HttpRequest {
       bodyBytes: bodyBytes,
       timeout: timeout,
       cancelToken: cancelToken,
+      bypassPendingSync: bypassPendingSync,
+      syncModuleId: syncModuleId,
     );
   }
 
@@ -49,6 +53,8 @@ class HttpRequest {
     required this.bodyBytes,
     required this.timeout,
     required this.cancelToken,
+    required this.bypassPendingSync,
+    required this.syncModuleId,
   });
 
   final HttpMethod method;
@@ -74,6 +80,15 @@ class HttpRequest {
 
   /// Cooperative cancellation; the request is aborted once cancelled.
   final CancellationToken? cancelToken;
+
+  /// Skips the centralized pending-sync pre-request hook when `true`.
+  /// Used by infrastructure probes and strictly online security endpoints.
+  final bool bypassPendingSync;
+
+  /// Optional sync module identifier owning this request. Under the hybrid
+  /// failure policy, an isolated failure in this module blocks only requests
+  /// tagged with the same [syncModuleId].
+  final String? syncModuleId;
 
   @override
   String toString() =>

@@ -818,4 +818,100 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get profileSync => 'Sync';
+
+  @override
+  String profileSyncPendingCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString pending',
+      one: '1 pending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileSignOutPendingMessage =>
+      'There are changes saved only on this device that have not been synced yet. If you sign out now, this data may be lost.';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String get syncSectionTitle => 'Sync items';
+
+  @override
+  String get syncSectionSubtitleOnline => 'Tap an item to sync manually.';
+
+  @override
+  String get syncSectionSubtitleOffline =>
+      'Waiting to reconnect before syncing.';
+
+  @override
+  String get syncOfflineTitle => 'No connection to server';
+
+  @override
+  String get syncOfflineMessage =>
+      'Your changes remain saved on this device and will sync when the connection returns.';
+
+  @override
+  String get syncAppConfigTitle => 'App settings';
+
+  @override
+  String get syncAppConfigScope => 'Menu, profile and preferences';
+
+  @override
+  String get syncBadgeFeatured => 'Primary';
+
+  @override
+  String get syncBadgePending => 'Pending';
+
+  @override
+  String get syncBadgeError => 'Sync failed';
+
+  @override
+  String get syncStatusSyncing => 'Syncing...';
+
+  @override
+  String get syncErrorRetryHint => 'Tap to try again.';
+
+  @override
+  String syncLastSyncedAt(String date, String time) {
+    return 'Synced: $date · $time';
+  }
+
+  @override
+  String get syncNeverSynced => 'Not synced yet';
+
+  @override
+  String get syncActionAll => 'Sync all';
+
+  @override
+  String get syncAppConfigSuccessSnackbar => 'App settings synced.';
+
+  @override
+  String get syncAppConfigErrorSnackbar => 'Failed to sync app settings.';
+
+  @override
+  String syncItemSuccessSnackbar(String name) {
+    return '$name: sync complete.';
+  }
+
+  @override
+  String syncItemErrorSnackbar(String name) {
+    return 'Failed to sync $name.';
+  }
+
+  @override
+  String get syncAllSuccessSnackbar => 'All items have been synced.';
+
+  @override
+  String get syncAllPartialErrorSnackbar => 'Some items could not be synced.';
 }

@@ -7,12 +7,14 @@ import 'package:app_flutter/app/di/dependency_injection.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
 import 'package:app_flutter/app/localization/app_locale.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
+import 'package:app_flutter/app/sync/catalog_refresh_coordinator.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/features/sync/sync.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/data/network/device_user_agent.dart';
 import 'package:app_flutter/shared/data/platform/app_version_reader.dart';
@@ -25,7 +27,11 @@ import 'package:get_it/get_it.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-Future<void> bootstrap() async {
+Future<void> bootstrap({
+  List<SyncModule> syncModules = const [],
+  Future<void> Function(MenuItem)? onOpenFeature,
+  Future<void> Function(HomeWidget)? onOpenHomeWidget,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final environment = AppEnvironment.fromFlavor(appFlavor);
@@ -47,9 +53,17 @@ Future<void> bootstrap() async {
       p.join((await getApplicationSupportDirectory()).path, 'session-blocks'),
     ),
     objectBoxDirectory: p.join(documentsDirectory.path, 'objectbox'),
+    extraSyncModules: syncModules,
   );
 
-  runApp(await prepareApp(GetIt.instance, installedVersion: installedVersion));
+  runApp(
+    await prepareApp(
+      GetIt.instance,
+      installedVersion: installedVersion,
+      onOpenFeature: onOpenFeature,
+      onOpenHomeWidget: onOpenHomeWidget,
+    ),
+  );
 }
 
 /// Explicit build definitions (including an empty value) take precedence.
@@ -66,7 +80,12 @@ Future<String?> localProductionEndpoint(AppEnvironment environment) async {
 }
 
 /// Resolve the initial session before creating the router or any private page.
-Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
+Future<App> prepareApp(
+  GetIt container, {
+  AppVersion? installedVersion,
+  Future<void> Function(MenuItem)? onOpenFeature,
+  Future<void> Function(HomeWidget)? onOpenHomeWidget,
+}) async {
   final themeViewModel = container<ThemeViewModel>();
 
   // Without an endpoint only the unavailable sign-in form is reachable.
@@ -105,6 +124,15 @@ Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
     }
   }
 
+  final catalogRefreshCoordinator =
+      container.isRegistered<CatalogRefreshCoordinator>()
+      ? container<CatalogRefreshCoordinator>()
+      : null;
+  final syncRepository = container.isRegistered<SyncRepository>()
+      ? container<SyncRepository>()
+      : null;
+  syncRepository?.setBiometricLocked(biometricGate?.isLocked ?? false);
+
   return App(
     themeViewModel: themeViewModel,
     session: session,
@@ -125,15 +153,47 @@ Future<App> prepareApp(GetIt container, {AppVersion? installedVersion}) async {
     createMenuViewModel:
         session == null || !container.isRegistered<MenuRepository>()
         ? null
-        : () => MenuViewModel(container<MenuRepository>()),
+        : () => MenuViewModel(
+            container<MenuRepository>(),
+            refreshCatalog: catalogRefreshCoordinator == null
+                ? null
+                : () => catalogRefreshCoordinator.refresh(
+                    CatalogRefreshOrigin.menu,
+                  ),
+            refreshSingle: catalogRefreshCoordinator == null
+                ? null
+                : ({required restart}) => catalogRefreshCoordinator.refreshOne(
+                    CatalogRefreshOrigin.menu,
+                    restart: restart,
+                  ),
+          ),
     createHomeViewModel:
         session == null || !container.isRegistered<HomeRepository>()
         ? null
         : (onCatalogInvalidated) => HomeViewModel(
             container<HomeRepository>(),
             onCatalogInvalidated: onCatalogInvalidated,
+            refreshCatalog: catalogRefreshCoordinator == null
+                ? null
+                : () => catalogRefreshCoordinator.refresh(
+                    CatalogRefreshOrigin.home,
+                  ),
+            refreshSingle: catalogRefreshCoordinator == null
+                ? null
+                : ({required restart}) => catalogRefreshCoordinator.refreshOne(
+                    CatalogRefreshOrigin.home,
+                    restart: restart,
+                  ),
           ),
+    catalogRefreshCoordinator: catalogRefreshCoordinator,
+    syncRepository: syncRepository,
+    createSyncViewModel:
+        session == null || !container.isRegistered<SyncRepository>()
+        ? null
+        : () => SyncViewModel(container<SyncRepository>()),
     installedVersion: installedVersion,
+    onOpenFeature: onOpenFeature,
+    onOpenHomeWidget: onOpenHomeWidget,
     biometricGate: biometricGate,
   );
 }

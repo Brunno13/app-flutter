@@ -97,6 +97,7 @@ class QuarkusSecurityAccountRepository implements SecurityAccountRepository {
             headers: protectedHeaders(token, contentType: contentType),
             body: body,
             timeout: timeout,
+            bypassPendingSync: true,
           ),
         ),
       );
@@ -121,6 +122,7 @@ class QuarkusSecurityAccountRepository implements SecurityAccountRepository {
           path: _sessionPath,
           headers: protectedHeaders(token),
           timeout: timeout,
+          bypassPendingSync: true,
         ),
       );
       checkCurrent();

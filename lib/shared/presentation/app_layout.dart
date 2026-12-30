@@ -90,12 +90,11 @@ class AppContent extends StatelessWidget {
        _topPadding = null,
        _bottomPadding = null;
 
-  const AppContent.account({required this.builder, super.key})
+  const AppContent.account({required this.builder, this.onRefresh, super.key})
     : centered = false,
       narrow = false,
       useScreenMargin = true,
       headerBuilder = null,
-      onRefresh = null,
       refreshIndicatorKey = null,
       _horizontalPadding = null,
       _topPadding = DsSpacing.s5,

@@ -1,14 +1,40 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:app_flutter/shared/data/network/device_user_agent.dart';
 import 'package:app_flutter/shared/domain/network/accept_language.dart';
+import 'package:app_flutter/shared/domain/network/cancellation_token.dart';
 import 'package:app_flutter/shared/domain/network/http_request.dart';
 import 'package:app_flutter/shared/domain/network/http_response.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
 import 'package:app_flutter/shared/domain/network/network_failure.dart';
+import 'package:app_flutter/shared/domain/network/session_request_scope.dart';
 import 'package:dio/dio.dart';
 
 import 'dio_failure_mapper.dart';
+
+/// Hook executed before dispatching a protected request so pending local
+/// synchronization runs automatically by default across features.
+typedef BeforeRequestHook = Future<void> Function(HttpRequest request);
+
+/// Session identity paired with its current Bearer credential so
+/// [DioHttpTransport] can refresh a stale `Authorization` header if
+/// [BeforeRequestHook] rotated the session, or fail closed if the session
+/// ended or switched accounts.
+class TransportAuthSnapshot {
+  const TransportAuthSnapshot({
+    required this.userId,
+    required this.sessionId,
+    required this.accessToken,
+  });
+
+  final String userId;
+  final String? sessionId;
+  final String accessToken;
+
+  @override
+  String toString() => 'TransportAuthSnapshot(redacted)';
+}
 
 /// Dio-backed [HttpTransport].
 ///
@@ -30,6 +56,10 @@ class DioHttpTransport implements HttpTransport {
     String? userAgent,
     String? Function()? resolveAcceptLanguage,
     Future<void> Function(String? bearerToken)? onSessionRevoked,
+    BeforeRequestHook? onBeforeRequest,
+    TransportAuthSnapshot? Function()? resolveAuthSnapshot,
+    void Function()? onServerReachable,
+    void Function()? onServerUnreachable,
   }) {
     _validateBaseUrl(baseUrl);
     if (timeout <= Duration.zero) {
@@ -70,6 +100,10 @@ class DioHttpTransport implements HttpTransport {
       ),
       resolveAcceptLanguage: resolveAcceptLanguage,
       onSessionRevoked: onSessionRevoked,
+      onBeforeRequest: onBeforeRequest,
+      resolveAuthSnapshot: resolveAuthSnapshot,
+      onServerReachable: onServerReachable,
+      onServerUnreachable: onServerUnreachable,
     );
   }
 
@@ -77,11 +111,19 @@ class DioHttpTransport implements HttpTransport {
     this._dio, {
     this._resolveAcceptLanguage,
     this._onSessionRevoked,
+    this._onBeforeRequest,
+    this._resolveAuthSnapshot,
+    this._onServerReachable,
+    this._onServerUnreachable,
   });
 
   final Dio _dio;
   final String? Function()? _resolveAcceptLanguage;
   final Future<void> Function(String? bearerToken)? _onSessionRevoked;
+  final BeforeRequestHook? _onBeforeRequest;
+  final TransportAuthSnapshot? Function()? _resolveAuthSnapshot;
+  final void Function()? _onServerReachable;
+  final void Function()? _onServerUnreachable;
   Future<void>? _revocationInFlight;
   String? _revocationInFlightToken;
   bool _disposed = false;
@@ -93,6 +135,17 @@ class DioHttpTransport implements HttpTransport {
   static const Set<String> _revocationExcludedPaths = {
     '/auth/login',
     '/auth/refresh',
+    '/auth/logout',
+    '/status',
+  };
+
+  /// Infrastructure routes excluded from automatic pending-sync execution
+  /// before dispatching requests (prevents deadlocks during auth/refresh,
+  /// logout with unsynced changes, and health/status probes).
+  static const Set<String> _pendingSyncExcludedPaths = {
+    '/auth/login',
+    '/auth/refresh',
+    '/auth/session',
     '/auth/logout',
     '/status',
   };
@@ -119,19 +172,61 @@ class DioHttpTransport implements HttpTransport {
     if (_disposed) {
       throw StateError('DioHttpTransport was disposed.');
     }
+    final scope = SessionRequestScope.current;
+    scope?.checkCurrent();
     final token = request.cancelToken;
     if (token != null && token.isCancelled) {
       throw const CancelledFailure();
     }
 
-    final cancelToken = token == null ? null : CancelToken();
-    final subscription = cancelToken == null
+    var requestHeaders = request.headers;
+    final beforeRequest = _onBeforeRequest;
+    if (beforeRequest != null &&
+        !request.bypassPendingSync &&
+        !_isExcludedFromPendingSyncHook(request.path)) {
+      final initialBearer = _extractBearerToken(requestHeaders);
+      final beforeAuth = initialBearer == null
+          ? null
+          : _resolveAuthSnapshot?.call();
+      await _awaitBeforeRequest(beforeRequest, request, token);
+      if (_disposed) {
+        throw StateError('DioHttpTransport was disposed.');
+      }
+      if (token != null && token.isCancelled) {
+        throw const CancelledFailure();
+      }
+      if (initialBearer != null &&
+          beforeAuth != null &&
+          beforeAuth.accessToken == initialBearer) {
+        final afterAuth = _resolveAuthSnapshot?.call();
+        if (afterAuth == null ||
+            afterAuth.userId != beforeAuth.userId ||
+            afterAuth.sessionId != beforeAuth.sessionId) {
+          throw const CancelledFailure();
+        }
+        if (afterAuth.accessToken != initialBearer) {
+          requestHeaders = _replaceBearerHeader(
+            requestHeaders,
+            afterAuth.accessToken,
+          );
+        }
+      }
+    }
+
+    scope?.checkCurrent();
+    final isStatusProbe = _normalizePath(request.path) == '/status';
+    final scopeToken = scope?.cancellationToken;
+    final cancelToken = token == null && scopeToken == null
         ? null
-        : token!.onCancel(cancelToken.cancel);
+        : CancelToken();
+    final requestSubscription = token?.onCancel(cancelToken!.cancel);
+    final scopeSubscription = identical(token, scopeToken)
+        ? null
+        : scopeToken?.onCancel(cancelToken!.cancel);
 
     try {
       final bodyBytes = request.bodyBytes;
-      final headers = _headersFor(request.headers);
+      final headers = _headersFor(requestHeaders);
       final response = await _dio.request<List<int>>(
         request.path,
         // Dio only bypasses its text transformer for Uint8List; a plain
@@ -159,6 +254,9 @@ class DioHttpTransport implements HttpTransport {
         // Dio always sets the status of a real response; stay fail-closed.
         throw const UnknownFailure();
       }
+      if (!isStatusProbe && statusCode >= 200 && statusCode < 300) {
+        _onServerReachable?.call();
+      }
       return HttpResponse(
         statusCode: statusCode,
         headers: response.headers.map,
@@ -166,30 +264,103 @@ class DioHttpTransport implements HttpTransport {
       );
     } on DioException catch (error) {
       final failure = mapDioFailure(error);
+      if (!isStatusProbe) {
+        if (failure is HttpFailure &&
+            failure.statusCode >= 400 &&
+            failure.statusCode < 500) {
+          _onServerReachable?.call();
+        } else if (failure is UnavailableFailure ||
+            (failure is TimeoutFailure && failure.beforeSend)) {
+          _onServerUnreachable?.call();
+        }
+      }
       if (failure is HttpFailure &&
           failure.isSessionRevoked &&
           !_isExcludedFromRevocationHook(request.path)) {
-        final bearerToken = _extractBearerToken(request.headers);
+        final bearerToken = _extractBearerToken(requestHeaders);
         if (bearerToken != null) {
           await _notifySessionRevoked(bearerToken);
         }
       }
       throw failure;
     } finally {
-      await subscription?.cancel();
+      await requestSubscription?.cancel();
+      await scopeSubscription?.cancel();
     }
   }
 
-  static bool _isExcludedFromRevocationHook(String rawPath) {
+  Future<void> _awaitBeforeRequest(
+    BeforeRequestHook hook,
+    HttpRequest request,
+    CancellationToken? token,
+  ) async {
+    final hookFuture = hook(request);
+    if (token == null) {
+      await hookFuture;
+      return;
+    }
+    if (token.isCancelled) {
+      unawaited(hookFuture.catchError((Object _) {}));
+      throw const CancelledFailure();
+    }
+    final completer = Completer<void>();
+    final subscription = token.onCancel(() {
+      if (!completer.isCompleted) {
+        completer.completeError(const CancelledFailure());
+      }
+    });
+    hookFuture.then(
+      (_) {
+        if (!completer.isCompleted) completer.complete();
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!completer.isCompleted) completer.completeError(error, stack);
+      },
+    );
+    try {
+      await completer.future;
+    } finally {
+      await subscription.cancel();
+    }
+  }
+
+  static String _normalizePath(String rawPath) {
     var path = rawPath.split('?').first.split('#').first.toLowerCase();
     if (path.length > 1 && path.endsWith('/')) {
       path = path.substring(0, path.length - 1);
     }
-    if (_revocationExcludedPaths.contains(path)) return true;
-    return path == '/q/health' ||
-        path.startsWith('/q/health/') ||
-        path == '/q/openapi' ||
-        path.startsWith('/q/openapi/');
+    return path;
+  }
+
+  static bool _isPublicInfraPrefix(String path) =>
+      path == '/q/health' ||
+      path.startsWith('/q/health/') ||
+      path == '/q/openapi' ||
+      path.startsWith('/q/openapi/');
+
+  static bool _isExcludedFromRevocationHook(String rawPath) {
+    final path = _normalizePath(rawPath);
+    return _revocationExcludedPaths.contains(path) ||
+        _isPublicInfraPrefix(path);
+  }
+
+  static bool _isExcludedFromPendingSyncHook(String rawPath) {
+    final path = _normalizePath(rawPath);
+    return _pendingSyncExcludedPaths.contains(path) ||
+        _isPublicInfraPrefix(path);
+  }
+
+  static Map<String, String> _replaceBearerHeader(
+    Map<String, String> headers,
+    String replacementToken,
+  ) {
+    final updated = <String, String>{};
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'authorization') continue;
+      updated[entry.key] = entry.value;
+    }
+    updated['Authorization'] = 'Bearer $replacementToken';
+    return updated;
   }
 
   static String? _extractBearerToken(Map<String, String> headers) {

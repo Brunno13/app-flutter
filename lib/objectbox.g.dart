@@ -22,6 +22,7 @@ import 'features/note/data/objectbox/note_entity.dart';
 import 'features/profile/data/persistence/avatar_cache_entity.dart';
 import 'features/profile/data/persistence/profile_cache_entity.dart';
 import 'features/security/data/persistence/biometric_unlock_preference_entity.dart';
+import 'features/sync/data/persistence/sync_state_entity.dart';
 
 export 'package:objectbox/objectbox.dart'; // so that callers only have to import this file
 
@@ -392,6 +393,48 @@ final _entities = <obx_int.ModelEntity>[
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
   ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(9, 1091805448046110702),
+    name: 'SyncStateEntity',
+    lastPropertyId: const obx_int.IdUid(5, 5845860306108491839),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 3373600648912076588),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 3139012705026255102),
+        name: 'scope',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(5, 6314482596977804654),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 8212353862231651151),
+        name: 'userId',
+        type: 9,
+        flags: 2048,
+        indexId: const obx_int.IdUid(6, 6540148324744585166),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 1783236160570005511),
+        name: 'moduleId',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(5, 5845860306108491839),
+        name: 'lastSyncedAt',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
 ];
 
 /// Shortcut for [obx.Store.new] that passes [getObjectBoxModel] and for Flutter
@@ -433,8 +476,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
     // Typically, this is done with `dart run build_runner build`.
     generatorVersion: obx_int.GeneratorVersion.v2025_12_16,
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(8, 5688632692952799985),
-    lastIndexId: const obx_int.IdUid(4, 1719840498795849545),
+    lastEntityId: const obx_int.IdUid(9, 1091805448046110702),
+    lastIndexId: const obx_int.IdUid(6, 6540148324744585166),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -910,6 +953,57 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object;
       },
     ),
+    SyncStateEntity: obx_int.EntityDefinition<SyncStateEntity>(
+      model: _entities[8],
+      toOneRelations: (SyncStateEntity object) => [],
+      toManyRelations: (SyncStateEntity object) => {},
+      getId: (SyncStateEntity object) => object.id,
+      setId: (SyncStateEntity object, int id) {
+        object.id = id;
+      },
+      objectToFB: (SyncStateEntity object, fb.Builder fbb) {
+        final scopeOffset = fbb.writeString(object.scope);
+        final userIdOffset = fbb.writeString(object.userId);
+        final moduleIdOffset = fbb.writeString(object.moduleId);
+        fbb.startTable(6);
+        fbb.addInt64(0, object.id);
+        fbb.addOffset(1, scopeOffset);
+        fbb.addOffset(2, userIdOffset);
+        fbb.addOffset(3, moduleIdOffset);
+        fbb.addInt64(4, object.lastSyncedAt.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final scopeParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final userIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final moduleIdParam = const fb.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
+        final lastSyncedAtParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 12, 0),
+          isUtc: true,
+        );
+        final object = SyncStateEntity(
+          id: idParam,
+          scope: scopeParam,
+          userId: userIdParam,
+          moduleId: moduleIdParam,
+          lastSyncedAt: lastSyncedAtParam,
+        );
+
+        return object;
+      },
+    ),
   };
 
   return obx_int.ModelDefinition(model, bindings);
@@ -1173,5 +1267,33 @@ class MenuCacheEntity_ {
   /// See [MenuCacheEntity.updatedAt].
   static final updatedAt = obx.QueryDateProperty<MenuCacheEntity>(
     _entities[7].properties[5],
+  );
+}
+
+/// [SyncStateEntity] entity fields to define ObjectBox queries.
+class SyncStateEntity_ {
+  /// See [SyncStateEntity.id].
+  static final id = obx.QueryIntegerProperty<SyncStateEntity>(
+    _entities[8].properties[0],
+  );
+
+  /// See [SyncStateEntity.scope].
+  static final scope = obx.QueryStringProperty<SyncStateEntity>(
+    _entities[8].properties[1],
+  );
+
+  /// See [SyncStateEntity.userId].
+  static final userId = obx.QueryStringProperty<SyncStateEntity>(
+    _entities[8].properties[2],
+  );
+
+  /// See [SyncStateEntity.moduleId].
+  static final moduleId = obx.QueryStringProperty<SyncStateEntity>(
+    _entities[8].properties[3],
+  );
+
+  /// See [SyncStateEntity.lastSyncedAt].
+  static final lastSyncedAt = obx.QueryDateProperty<SyncStateEntity>(
+    _entities[8].properties[4],
   );
 }

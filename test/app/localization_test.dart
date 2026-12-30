@@ -283,6 +283,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final label in [
       'Editar dados do perfil',
+      'Sincronização',
       'Segurança e sessões',
       'Tema do app',
       'Escolha a aparência do aplicativo',

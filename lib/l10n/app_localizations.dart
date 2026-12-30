@@ -1489,6 +1489,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{seconds, plural, one{Too many requests. Try again in 1 second.} other{Too many requests. Try again in {seconds} seconds.}}'**
   String featureRateLimitedSeconds(int seconds);
+
+  /// Profile menu entry opening the Synchronization Center screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get profileSync;
+
+  /// Combined warning badge on the Profile Sync row counting pending modules.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 pending} other{{count} pending}}'**
+  String profileSyncPendingCount(int count);
+
+  /// Destructive sign-out dialog message when local unsynced changes exist.
+  ///
+  /// In en, this message translates to:
+  /// **'There are changes saved only on this device that have not been synced yet. If you sign out now, this data may be lost.'**
+  String get profileSignOutPendingMessage;
+
+  /// AppBar title of the Synchronization Center screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncTitle;
+
+  /// Heading above the grouped list of sync modules.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync items'**
+  String get syncSectionTitle;
+
+  /// Supporting subtitle on the Sync screen while online.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an item to sync manually.'**
+  String get syncSectionSubtitleOnline;
+
+  /// Supporting subtitle on the Sync screen while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to reconnect before syncing.'**
+  String get syncSectionSubtitleOffline;
+
+  /// Warning alert title shown on the Sync screen while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to server'**
+  String get syncOfflineTitle;
+
+  /// Warning alert body shown on the Sync screen while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes remain saved on this device and will sync when the connection returns.'**
+  String get syncOfflineMessage;
+
+  /// Title of the fixed featured synchronization item.
+  ///
+  /// In en, this message translates to:
+  /// **'App settings'**
+  String get syncAppConfigTitle;
+
+  /// Scope summary line below the featured App settings sync item.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu, profile and preferences'**
+  String get syncAppConfigScope;
+
+  /// Badge identifying the fixed featured synchronization item.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get syncBadgeFeatured;
+
+  /// Textual badge indicating a module has unsynced local changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get syncBadgePending;
+
+  /// Badge indicating an isolated synchronization error on a module.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get syncBadgeError;
+
+  /// Inline status and button label while synchronization is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing...'**
+  String get syncStatusSyncing;
+
+  /// Hint displayed below a sync item after a failed attempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to try again.'**
+  String get syncErrorRetryHint;
+
+  /// Single-line timestamp displaying the last successful sync instant.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced: {date} · {time}'**
+  String syncLastSyncedAt(String date, String time);
+
+  /// Fallback timestamp text before a module completes its first sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncNeverSynced;
+
+  /// Primary full-width CTA triggering batch synchronization.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync all'**
+  String get syncActionAll;
+
+  /// Success snackbar displayed after syncing the featured App settings item.
+  ///
+  /// In en, this message translates to:
+  /// **'App settings synced.'**
+  String get syncAppConfigSuccessSnackbar;
+
+  /// Error snackbar displayed after failing to sync the featured App settings item.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to sync app settings.'**
+  String get syncAppConfigErrorSnackbar;
+
+  /// Success snackbar displayed after syncing a feature module.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: sync complete.'**
+  String syncItemSuccessSnackbar(String name);
+
+  /// Error snackbar displayed after failing to sync a feature module.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to sync {name}.'**
+  String syncItemErrorSnackbar(String name);
+
+  /// Success snackbar displayed when Sync all succeeds for every module.
+  ///
+  /// In en, this message translates to:
+  /// **'All items have been synced.'**
+  String get syncAllSuccessSnackbar;
+
+  /// Warning snackbar displayed when Sync all finishes with one or more failures.
+  ///
+  /// In en, this message translates to:
+  /// **'Some items could not be synced.'**
+  String get syncAllPartialErrorSnackbar;
 }
 
 class _AppLocalizationsDelegate

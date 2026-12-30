@@ -70,6 +70,35 @@ void main() {
     expect(opens, 1);
   });
 
+  testWidgets('the sync card forwards the navigation action and badge', (
+    tester,
+  ) async {
+    var opens = 0;
+    await tester.pumpWidget(
+      localizedApp(
+        home: Scaffold(
+          body: ProfilePage(
+            viewModel: buildViewModel(),
+            themeMode: ThemeMode.light,
+            onThemeChanged: (_) {},
+            onSignOut: () {},
+            onEditProfile: () {},
+            onSecurity: () {},
+            onSync: () => opens++,
+            pendingSyncModulesCount: 2,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 pending'), findsOneWidget);
+    await tester.tap(find.text('Sync'));
+    await tester.pumpAndSettle();
+
+    expect(opens, 1);
+  });
+
   testWidgets('the security card forwards the navigation action', (
     tester,
   ) async {
@@ -129,4 +158,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.fetches, 2);
   });
+
+  test(
+    'confirmExternalSync unlocks editing and clears offline failure',
+    () async {
+      repository.nextFailure = const ConnectionFailedFailure();
+      final model = buildViewModel();
+      addTearDown(model.dispose);
+
+      await model.load();
+      expect(model.isServerConfirmed, isFalse);
+      expect(model.failure, isA<ConnectionFailedFailure>());
+
+      // Simulate AppConfigSyncModule refreshing ProfileRepository externally.
+      repository.nextFailure = null;
+      await repository.fetchProfile();
+      model.confirmExternalSync();
+
+      expect(model.isServerConfirmed, isTrue);
+      expect(model.failure, isNull);
+      expect(model.avatarLoadFailed, isFalse);
+      expect(model.displayName, 'Test User');
+    },
+  );
 }

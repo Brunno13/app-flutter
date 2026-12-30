@@ -3,6 +3,7 @@ import 'package:app_flutter/features/auth/auth.dart';
 import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/features/sync/sync.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,13 @@ void main() {
       profileBuilder: (_) => staticProfileView(),
       editProfileBuilder: (_) => staticEditProfileView(),
       securityBuilder: (_) => staticSecurityView(),
+      syncBuilder: (_) => SyncView(
+        modules: const [],
+        isOffline: false,
+        isBatchSyncing: false,
+        onSyncModule: (_) {},
+        onSyncAll: () {},
+      ),
       loginBuilder: (_) => const Text('Sign in route'),
       sessionRefresh: sessionRefresh,
       isAuthenticated: isAuthenticated,
@@ -92,6 +100,36 @@ void main() {
     expect(SecurityRoute.path, '/profile/security');
     expect(router.namedLocation(SecurityRoute.name), SecurityRoute.path);
   });
+
+  testWidgets(
+    'the sync route pushes without bottom navigation and stays private',
+    (tester) async {
+      var signedIn = true;
+      final refresh = ChangeNotifier();
+      addTearDown(refresh.dispose);
+
+      final router = await pumpAuthRouter(
+        tester,
+        isAuthenticated: () => signedIn,
+        sessionRefresh: refresh,
+      );
+
+      expect(SyncRoute.path, '/profile/sync');
+      expect(router.namedLocation(SyncRoute.name), SyncRoute.path);
+
+      router.push(SyncRoute.path);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SyncView), findsOneWidget);
+      expect(find.byType(DsBottomNavigation), findsNothing);
+
+      signedIn = false;
+      refresh.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in route'), findsOneWidget);
+      expect(find.byType(SyncView), findsNothing);
+    },
+  );
 
   testWidgets('the edit profile deep link opens the edit screen', (
     tester,

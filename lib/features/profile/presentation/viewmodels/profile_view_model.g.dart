@@ -232,6 +232,18 @@ mixin _$ProfileViewModel on ProfileViewModelBase, Store {
   );
 
   @override
+  void confirmExternalSync() {
+    final _$actionInfo = _$ProfileViewModelBaseActionController.startAction(
+      name: 'ProfileViewModelBase.confirmExternalSync',
+    );
+    try {
+      return super.confirmExternalSync();
+    } finally {
+      _$ProfileViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
   void clearFailure() {
     final _$actionInfo = _$ProfileViewModelBaseActionController.startAction(
       name: 'ProfileViewModelBase.clearFailure',

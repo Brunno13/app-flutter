@@ -117,11 +117,15 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
   Future<void> load({
     bool forceRefresh = true,
     bool reportFailureWhenCached = false,
+    bool unified = false,
+    bool restart = false,
   }) {
     return _$loadAsyncAction.run(
       () => super.load(
         forceRefresh: forceRefresh,
         reportFailureWhenCached: reportFailureWhenCached,
+        unified: unified,
+        restart: restart,
       ),
     );
   }
@@ -174,6 +178,18 @@ mixin _$MenuViewModel on MenuViewModelBase, Store {
     );
     try {
       return super.dismissFailure();
+    } finally {
+      _$MenuViewModelBaseActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void notifyExternalRefreshSucceeded() {
+    final _$actionInfo = _$MenuViewModelBaseActionController.startAction(
+      name: 'MenuViewModelBase.notifyExternalRefreshSucceeded',
+    );
+    try {
+      return super.notifyExternalRefreshSucceeded();
     } finally {
       _$MenuViewModelBaseActionController.endAction(_$actionInfo);
     }

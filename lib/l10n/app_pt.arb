@@ -973,5 +973,129 @@
         "type": "int"
       }
     }
+  },
+  "profileSync": "Sincronização",
+  "@profileSync": {
+    "description": "Opção do perfil que abre a tela Central de Sincronização."
+  },
+  "profileSyncPendingCount": "{count, plural, one{1 pendente} other{{count} pendentes}}",
+  "@profileSyncPendingCount": {
+    "description": "Badge combinado de aviso na linha Sincronização do Perfil contando módulos pendentes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileSignOutPendingMessage": "Existem alterações salvas apenas neste dispositivo que ainda não foram sincronizadas. Se você sair agora, esses dados poderão ser perdidos.",
+  "@profileSignOutPendingMessage": {
+    "description": "Texto do diálogo destrutivo de saída quando existem alterações locais não sincronizadas."
+  },
+  "syncTitle": "Sincronização",
+  "@syncTitle": {
+    "description": "Título da AppBar da tela Central de Sincronização."
+  },
+  "syncSectionTitle": "Itens de sincronização",
+  "@syncSectionTitle": {
+    "description": "Título acima do card agrupado de módulos de sincronização."
+  },
+  "syncSectionSubtitleOnline": "Toque em um item para sincronizar manualmente.",
+  "@syncSectionSubtitleOnline": {
+    "description": "Subtítulo de apoio na tela Sincronização quando online."
+  },
+  "syncSectionSubtitleOffline": "Aguardando reconexão para sincronizar.",
+  "@syncSectionSubtitleOffline": {
+    "description": "Subtítulo de apoio na tela Sincronização quando offline."
+  },
+  "syncOfflineTitle": "Sem conexão com o servidor",
+  "@syncOfflineTitle": {
+    "description": "Título do alerta de aviso exibido na tela Sincronização quando offline."
+  },
+  "syncOfflineMessage": "Suas alterações continuam salvas neste dispositivo e serão sincronizadas quando a conexão voltar.",
+  "@syncOfflineMessage": {
+    "description": "Corpo do alerta de aviso exibido na tela Sincronização quando offline."
+  },
+  "syncAppConfigTitle": "Configurações do app",
+  "@syncAppConfigTitle": {
+    "description": "Título do item fixo em destaque na tela Sincronização."
+  },
+  "syncAppConfigScope": "Menu, perfil e preferências",
+  "@syncAppConfigScope": {
+    "description": "Linha de escopo abaixo do item em destaque Configurações do app."
+  },
+  "syncBadgeFeatured": "Principal",
+  "@syncBadgeFeatured": {
+    "description": "Badge que identifica o item fixo em destaque na tela Sincronização."
+  },
+  "syncBadgePending": "Pendente",
+  "@syncBadgePending": {
+    "description": "Badge textual indicando alterações locais não sincronizadas no módulo."
+  },
+  "syncBadgeError": "Falha ao sincronizar",
+  "@syncBadgeError": {
+    "description": "Badge indicando falha isolada ao sincronizar um módulo."
+  },
+  "syncStatusSyncing": "Sincronizando...",
+  "@syncStatusSyncing": {
+    "description": "Texto inline e rótulo do botão enquanto a sincronização está em andamento."
+  },
+  "syncErrorRetryHint": "Toque para tentar novamente.",
+  "@syncErrorRetryHint": {
+    "description": "Orientação exibida abaixo do item após uma falha de sincronização."
+  },
+  "syncLastSyncedAt": "Sincronizado: {date} · {time}",
+  "@syncLastSyncedAt": {
+    "description": "Timestamp em linha única exibindo a última sincronização bem-sucedida.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNeverSynced": "Ainda não sincronizado",
+  "@syncNeverSynced": {
+    "description": "Texto alternativo antes da primeira sincronização concluída do módulo."
+  },
+  "syncActionAll": "Sincronizar tudo",
+  "@syncActionAll": {
+    "description": "Botão primário em largura total que inicia a sincronização em lote."
+  },
+  "syncAppConfigSuccessSnackbar": "Configurações do app sincronizadas.",
+  "@syncAppConfigSuccessSnackbar": {
+    "description": "Snackbar de sucesso exibido após sincronizar Configurações do app."
+  },
+  "syncAppConfigErrorSnackbar": "Falha ao sincronizar configurações do app.",
+  "@syncAppConfigErrorSnackbar": {
+    "description": "Snackbar de erro exibido após falha ao sincronizar Configurações do app."
+  },
+  "syncItemSuccessSnackbar": "{name}: sincronização concluída.",
+  "@syncItemSuccessSnackbar": {
+    "description": "Snackbar de sucesso exibido após sincronizar uma funcionalidade.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncItemErrorSnackbar": "Falha ao sincronizar {name}.",
+  "@syncItemErrorSnackbar": {
+    "description": "Snackbar de erro exibido após falha ao sincronizar uma funcionalidade.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAllSuccessSnackbar": "Todos os itens foram sincronizados.",
+  "@syncAllSuccessSnackbar": {
+    "description": "Snackbar de sucesso exibido quando Sincronizar tudo conclui sem falhas."
+  },
+  "syncAllPartialErrorSnackbar": "Alguns itens não puderam ser sincronizados.",
+  "@syncAllPartialErrorSnackbar": {
+    "description": "Snackbar de aviso exibido quando Sincronizar tudo conclui com falhas."
   }
 }

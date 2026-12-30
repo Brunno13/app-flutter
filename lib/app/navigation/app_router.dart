@@ -4,6 +4,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/features/sync/sync.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/presentation/design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ GoRouter createAppRouter({
   required WidgetBuilder profileBuilder,
   required WidgetBuilder editProfileBuilder,
   required WidgetBuilder securityBuilder,
+  WidgetBuilder? syncBuilder,
   required WidgetBuilder loginBuilder,
   WidgetBuilder? createAccountBuilder,
   WidgetBuilder? resetPasswordBuilder,
@@ -76,6 +78,12 @@ GoRouter createAppRouter({
         name: SecurityRoute.name,
         builder: (context, state) => securityBuilder(context),
       ),
+      if (syncBuilder != null)
+        GoRoute(
+          path: SyncRoute.path,
+          name: SyncRoute.name,
+          builder: (context, state) => syncBuilder(context),
+        ),
       GoRoute(
         path: AuthRoute.path,
         name: AuthRoute.name,
