@@ -22,6 +22,8 @@ class ProfileView extends StatelessWidget {
     required this.onSignOut,
     required this.onEditProfile,
     required this.onSecurity,
+    this.onSync,
+    this.pendingSyncModulesCount = 0,
     this.isLoading = false,
     super.key,
   });
@@ -37,6 +39,11 @@ class ProfileView extends StatelessWidget {
   final VoidCallback onSignOut;
   final VoidCallback onEditProfile;
   final VoidCallback onSecurity;
+  final VoidCallback? onSync;
+
+  /// Number of distinct modules with pending local changes. Drives both the
+  /// warning badge on the `Sincronização` row and the destructive Logout Guard.
+  final int pendingSyncModulesCount;
 
   /// Shows a structural [DsSkeleton] placeholder while the initial profile
   /// read is in flight (Doop frame `App · Perfil — Loading`).
@@ -44,11 +51,14 @@ class ProfileView extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
+    final hasPending = pendingSyncModulesCount > 0;
     final confirmed = await showDsConfirmDialog(
       context,
       tone: DsDialogTone.destructive,
       title: l10n.profileSignOutConfirmTitle,
-      message: l10n.profileSignOutConfirmMessage,
+      message: hasPending
+          ? l10n.profileSignOutPendingMessage
+          : l10n.profileSignOutConfirmMessage,
       confirmLabel: l10n.profileSignOut,
       cancelLabel: l10n.dialogCancel,
     );
@@ -104,24 +114,20 @@ class ProfileView extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: layout.gapXs,
-                        horizontal: layout.insetLg,
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0)
+                        DsDivider(
+                          variant: DsDividerVariant.inset,
+                          insetIndent: layout.dividerInsetLeading,
+                        ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: layout.gapXs,
+                          horizontal: layout.insetLg,
+                        ),
+                        child: const DsSkeleton(variant: DsSkeletonVariant.row),
                       ),
-                      child: const DsSkeleton(variant: DsSkeletonVariant.row),
-                    ),
-                    DsDivider(
-                      variant: DsDividerVariant.inset,
-                      insetIndent: layout.dividerInsetLeading,
-                    ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: layout.gapXs,
-                        horizontal: layout.insetLg,
-                      ),
-                      child: const DsSkeleton(variant: DsSkeletonVariant.row),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -181,6 +187,25 @@ class ProfileView extends StatelessWidget {
                   leading: const DsIconBox(icon: Icons.edit_outlined),
                   title: l10n.profileEditProfileData,
                   onTap: onEditProfile,
+                ),
+                DsDivider(
+                  variant: DsDividerVariant.inset,
+                  insetIndent: layout.dividerInsetLeading,
+                ),
+                DsListItem.navigation(
+                  leading: const DsIconBox(icon: Icons.sync_rounded),
+                  title: l10n.profileSync,
+                  badge: pendingSyncModulesCount > 0
+                      ? DsBadge.pill(
+                          label: l10n.profileSyncPendingCount(
+                            pendingSyncModulesCount,
+                          ),
+                          tone: DsBadgeTone.warning,
+                          horizontalPadding: 9,
+                          fontWeight: FontWeight.w500,
+                        )
+                      : null,
+                  onTap: onSync,
                 ),
                 DsDivider(
                   variant: DsDividerVariant.inset,

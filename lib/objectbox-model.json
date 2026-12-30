@@ -317,10 +317,48 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "9:1091805448046110702",
+      "lastPropertyId": "5:5845860306108491839",
+      "name": "SyncStateEntity",
+      "properties": [
+        {
+          "id": "1:3373600648912076588",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:3139012705026255102",
+          "name": "scope",
+          "indexId": "5:6314482596977804654",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:8212353862231651151",
+          "name": "userId",
+          "indexId": "6:6540148324744585166",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:1783236160570005511",
+          "name": "moduleId",
+          "type": 9
+        },
+        {
+          "id": "5:5845860306108491839",
+          "name": "lastSyncedAt",
+          "type": 10
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "8:5688632692952799985",
-  "lastIndexId": "4:1719840498795849545",
+  "lastEntityId": "9:1091805448046110702",
+  "lastIndexId": "6:6540148324744585166",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

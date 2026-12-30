@@ -2,6 +2,7 @@ import 'package:app_flutter/shared/data/network/feature_read_backoff.dart';
 
 import 'dart:io';
 
+import 'package:app_flutter/app/sync/catalog_refresh_coordinator.dart';
 import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/config/app_config.dart';
 import 'package:app_flutter/app/environment/app_environment.dart';
@@ -38,11 +39,19 @@ import 'package:app_flutter/features/security/domain/repositories/biometric_auth
 import 'package:app_flutter/features/security/domain/repositories/biometric_unlock_preferences.dart';
 import 'package:app_flutter/features/security/domain/repositories/security_account_repository.dart';
 import 'package:app_flutter/features/security/presentation/viewmodels/security_view_model.dart';
+import 'package:app_flutter/features/sync/data/modules/app_config_sync_module.dart';
+import 'package:app_flutter/features/sync/data/persistence/sync_state_store.dart';
+import 'package:app_flutter/features/sync/data/repositories/default_sync_repository.dart';
+import 'package:app_flutter/features/sync/sync.dart';
 import 'package:app_flutter/objectbox.g.dart';
+import 'package:app_flutter/shared/data/network/connectivity_plus_adapter.dart';
 import 'package:app_flutter/shared/data/network/dio_http_transport.dart';
+import 'package:app_flutter/shared/data/network/http_server_reachability.dart';
 import 'package:app_flutter/shared/data/security/flutter_secure_storage_adapter.dart';
 import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/network/http_transport.dart';
+import 'package:app_flutter/shared/domain/network/network_connectivity.dart';
+import 'package:app_flutter/shared/domain/network/server_reachability.dart';
 import 'package:app_flutter/shared/domain/security/secure_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
@@ -82,6 +91,9 @@ Future<void> configureDependencies(
   String? initialAcceptLanguage,
   SecureStorage? secureStorage,
   Directory? invalidationDirectory,
+  NetworkConnectivity? connectivity,
+  ApiReachability? reachability,
+  List<SyncModule> extraSyncModules = const [],
 }) async {
   container.registerSingleton<AppEnvironment>(environment);
   final appLanguage = AppLanguage(initialAcceptLanguage);
@@ -151,14 +163,19 @@ Future<void> configureDependencies(
     () => ThemeViewModel(preferences),
   );
   if (endpoint != null) {
+    ApiReachability? activeReachability;
+    QuarkusAuthRepository? activeAuth;
+    DefaultSyncRepository? sync;
+    CatalogRefreshCoordinator? catalogRefresh;
+
     container.registerLazySingleton<HttpTransport>(
       () => DioHttpTransport(
         baseUrl: endpoint,
         userAgent: userAgent,
         resolveAcceptLanguage: () => appLanguage.tag,
-        // Resolved lazily at failure time to avoid a circular dependency
-        // between HttpTransport and AuthRepository while keeping shared/
-        // independent of app/ and features/ (ARCH002).
+        // Resolved lazily at failure/request time to avoid circular
+        // dependencies while keeping shared/ independent of app/ and
+        // features/ (ARCH002).
         onSessionRevoked: (bearerToken) async {
           if (!container.isRegistered<AuthRepository>()) return;
           final auth = container<AuthRepository>();
@@ -166,9 +183,60 @@ Future<void> configureDependencies(
             await concrete.handleSessionRevoked(bearerToken: bearerToken);
           }
         },
+        onBeforeRequest: (request) async {
+          final adapter = sync;
+          if (adapter == null) return;
+          await adapter.beforeRequest(request);
+        },
+        resolveAuthSnapshot: () {
+          final auth = activeAuth;
+          final session = auth?.currentSession;
+          final token = auth?.sameApiAccessToken;
+          if (auth == null || session == null || token == null) return null;
+          return TransportAuthSnapshot(
+            userId: session.user.id,
+            sessionId: session.sessionId,
+            accessToken: token,
+          );
+        },
+        onServerReachable: () {
+          activeReachability?.reportReachable();
+        },
+        onServerUnreachable: () {
+          activeReachability?.reportUnreachable();
+        },
       ),
       dispose: (transport) => transport.dispose(),
     );
+
+    container.registerSingleton<NetworkConnectivity>(
+      connectivity ?? ConnectivityPlusAdapter(),
+    );
+    if (reachability != null) {
+      activeReachability = reachability;
+      container.registerSingleton<ApiReachability>(
+        reachability,
+        dispose: (monitor) {
+          monitor.dispose();
+          if (identical(activeReachability, monitor)) {
+            activeReachability = null;
+          }
+        },
+      );
+    } else {
+      container.registerLazySingleton<ApiReachability>(
+        () => activeReachability = HttpServerReachability.forTransport(
+          container<HttpTransport>(),
+          connectivity: container<NetworkConnectivity>(),
+        ),
+        dispose: (monitor) {
+          monitor.dispose();
+          if (identical(activeReachability, monitor)) {
+            activeReachability = null;
+          }
+        },
+      );
+    }
     // Resolve the store on each cache operation so an initial open failure
     // does not permanently disable cleanup for the session.
     final cache = objectBoxDirectory == null
@@ -206,6 +274,13 @@ Future<void> configureDependencies(
             environment: environment.name,
             baseUrl: endpoint,
           );
+    final syncStateStore = objectBoxDirectory == null
+        ? null
+        : SyncStateStore.lazy(
+            () => container<Store>(),
+            environment: environment.name,
+            baseUrl: endpoint,
+          );
 
     final featureReadBackoff = FeatureReadBackoff();
     QuarkusMenuRepository? menu;
@@ -226,6 +301,16 @@ Future<void> configureDependencies(
       final adapter = home;
       if (adapter == null) {
         homeFeedCache?.clear();
+      } else {
+        adapter.clearSession();
+      }
+    }
+
+    void clearSync() {
+      catalogRefresh?.reset();
+      final adapter = sync;
+      if (adapter == null) {
+        syncStateStore?.clear();
       } else {
         adapter.clearSession();
       }
@@ -295,7 +380,7 @@ Future<void> configureDependencies(
     // and revocation; the record lives in secure storage under one key per
     // environment and base URL.
     container.registerLazySingleton<AuthRepository>(
-      () => QuarkusAuthRepository(
+      () => activeAuth = QuarkusAuthRepository(
         container<HttpTransport>(),
         AuthSessionRecordStore(
           container<SecureStorage>(),
@@ -312,11 +397,13 @@ Future<void> configureDependencies(
           if (biometricPreferences != null) biometricPreferences.clear,
           clearMenu,
           clearHome,
+          clearSync,
         ]),
       ),
       dispose: (repository) {
         if (repository case final QuarkusAuthRepository concrete) {
           concrete.dispose();
+          if (identical(activeAuth, concrete)) activeAuth = null;
         }
       },
     );
@@ -388,6 +475,58 @@ Future<void> configureDependencies(
       dispose: (_) {
         home?.dispose();
         home = null;
+      },
+    );
+
+    container.registerLazySingleton<CatalogRefreshCoordinator>(
+      () => catalogRefresh = CatalogRefreshCoordinator(
+        homeRepository: container<HomeRepository>(),
+        menuRepository: container<MenuRepository>(),
+      ),
+      dispose: (coordinator) {
+        coordinator.reset();
+        catalogRefresh = null;
+      },
+    );
+
+    // Offline-first Synchronization Center coordinator (AFT-39).
+    container.registerLazySingleton<SyncRepository>(
+      () {
+        final auth = container<AuthRepository>();
+        final monitor = container<ApiReachability>();
+        final refresh = container<CatalogRefreshCoordinator>();
+        return sync = DefaultSyncRepository(
+          modules: [
+            AppConfigSyncModule(
+              profileRepository: container<ProfileRepository>(),
+              refreshMenu: () => refresh.refreshOne(CatalogRefreshOrigin.menu),
+              refreshHome: () => refresh.refreshOne(CatalogRefreshOrigin.home),
+              isServerOffline: () => monitor.isOffline,
+            ),
+            ...extraSyncModules,
+          ],
+          currentSession: () {
+            final session = auth.currentSession;
+            final now = DateTime.now();
+            if (session == null ||
+                !session.isActiveAt(now) && !session.isRenewableAt(now)) {
+              return null;
+            }
+            return SessionGeneration.capture(
+              session.user.id,
+              session.sessionId,
+              activeAuth?.sameApiUserId,
+            );
+          },
+          sessionChanges: auth.watchSession().map<void>((_) {}),
+          initiallyForeground: false,
+          stateStore: syncStateStore,
+          reachability: monitor,
+        );
+      },
+      dispose: (_) {
+        sync?.dispose();
+        sync = null;
       },
     );
   }

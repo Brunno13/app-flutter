@@ -26,6 +26,7 @@ class HomePage extends StatefulWidget {
     this.onCatalogInvalidated,
     this.onOpenProfile,
     this.onExploreMenu,
+    this.refreshCatalogOnMount = false,
     this.onOpenStore,
     super.key,
   });
@@ -40,6 +41,7 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onCatalogInvalidated;
   final VoidCallback? onOpenProfile;
   final VoidCallback? onExploreMenu;
+  final bool refreshCatalogOnMount;
   final VoidCallback? onOpenStore;
 
   @override
@@ -50,14 +52,14 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    unawaited(widget.viewModel.load(forceRefresh: true));
+    unawaited(widget.viewModel.load(unified: widget.refreshCatalogOnMount));
   }
 
   @override
   void didUpdateWidget(covariant HomePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.viewModel != widget.viewModel) {
-      unawaited(widget.viewModel.load(forceRefresh: true));
+      unawaited(widget.viewModel.load(unified: widget.refreshCatalogOnMount));
     }
   }
 
@@ -114,10 +116,17 @@ class _HomePageState extends State<HomePage> {
         installedVersion: widget.installedVersion,
         rendererRegistry: widget.rendererRegistry,
         onRetry: () => unawaited(
-          model.load(forceRefresh: true, reportFailureWhenCached: true),
+          model.load(
+            forceRefresh: true,
+            reportFailureWhenCached: true,
+            unified: true,
+          ),
         ),
-        onRefresh: () =>
-            model.load(forceRefresh: true, reportFailureWhenCached: true),
+        onRefresh: () => model.load(
+          forceRefresh: true,
+          reportFailureWhenCached: true,
+          unified: true,
+        ),
         onDismissFailure: model.dismissFailure,
         onRetryWidget: (featureId) => unawaited(model.retryWidget(featureId)),
         onOpenWidget: widget.onOpenWidget == null

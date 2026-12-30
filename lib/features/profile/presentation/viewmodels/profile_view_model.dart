@@ -45,6 +45,11 @@ abstract class ProfileViewModelBase with Store {
   final AvatarImagePicker _picker;
   final AvatarImageConverter _converter;
   final ProfileDisplayNameSink _displayNameSink;
+
+  /// Optional callback invoked when a live read confirms profile metadata and
+  /// avatar bytes (when present). Set by the composition root.
+  void Function()? onServerSyncConfirmed;
+
   StreamSubscription<ProfileSnapshot?>? _profileSubscription;
   bool _disposed = false;
 
@@ -149,6 +154,20 @@ abstract class ProfileViewModelBase with Store {
   bool get isBusy =>
       isLoading || isSavingName || isChangingPhoto || isRemovingPhoto;
 
+  /// Confirms the cached snapshot after an external live sync (for example
+  /// `Configurações do app` in the Synchronization Center) so editing unlocks
+  /// and transient offline failures clear without requiring another fetch.
+  @action
+  void confirmExternalSync() {
+    if (_disposed) return;
+    final current = _repository.readCachedProfile();
+    if (current == null) return;
+    _applySnapshot(current);
+    isServerConfirmed = true;
+    failure = null;
+    avatarLoadFailed = false;
+  }
+
   /// Reads the confirmed profile, then the avatar bytes the metadata
   /// confirms. A cached photo stays visible when its download fails.
   @action
@@ -162,6 +181,11 @@ abstract class ProfileViewModelBase with Store {
       if (_disposed) return;
       _confirmSnapshot();
       await _syncAvatarBytes();
+      if (!_disposed &&
+          isServerConfirmed &&
+          (profile?.avatar == null || !avatarLoadFailed)) {
+        onServerSyncConfirmed?.call();
+      }
     } on ProfileFailure catch (error) {
       if (_disposed) return;
       _reportFailure(error);

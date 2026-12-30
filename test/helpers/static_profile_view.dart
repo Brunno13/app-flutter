@@ -17,6 +17,8 @@ ProfileView staticProfileView({
   VoidCallback? onSignOut,
   VoidCallback? onEditProfile,
   VoidCallback? onSecurity,
+  VoidCallback? onSync,
+  int pendingSyncModulesCount = 0,
 }) => ProfileView(
   profile: noProfile
       ? null
@@ -29,4 +31,6 @@ ProfileView staticProfileView({
   onSignOut: onSignOut ?? () {},
   onEditProfile: onEditProfile ?? () {},
   onSecurity: onSecurity ?? () {},
+  onSync: onSync ?? () {},
+  pendingSyncModulesCount: pendingSyncModulesCount,
 );

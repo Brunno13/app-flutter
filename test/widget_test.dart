@@ -215,12 +215,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('5'), findsOneWidget);
         expect(transport.menuReads, 3);
-        expect(transport.homeReads, 2);
+        expect(transport.homeReads, 3);
 
         await tester.tap(find.text('Home'));
         await tester.pumpAndSettle();
-        expect(find.text('3'), findsOneWidget);
-        expect(transport.homeReads, 2);
+        expect(find.text('5'), findsOneWidget);
+        expect(transport.homeReads, 3);
 
         await tester.tap(find.text("Profile"));
         await tester.pumpAndSettle();

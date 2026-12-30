@@ -20,6 +20,8 @@ class ProfilePage extends StatefulWidget {
     required this.onSignOut,
     required this.onEditProfile,
     required this.onSecurity,
+    this.onSync,
+    this.pendingSyncModulesCount = 0,
     super.key,
   });
 
@@ -31,6 +33,10 @@ class ProfilePage extends StatefulWidget {
   final VoidCallback onSignOut;
   final VoidCallback onEditProfile;
   final VoidCallback onSecurity;
+  final VoidCallback? onSync;
+
+  /// Number of distinct modules with pending local changes in the Sync Center.
+  final int pendingSyncModulesCount;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -65,6 +71,8 @@ class _ProfilePageState extends State<ProfilePage> {
         onSignOut: widget.onSignOut,
         onEditProfile: widget.onEditProfile,
         onSecurity: widget.onSecurity,
+        onSync: widget.onSync,
+        pendingSyncModulesCount: widget.pendingSyncModulesCount,
       ),
     );
   }

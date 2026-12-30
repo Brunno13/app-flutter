@@ -366,6 +366,21 @@ View
 ```
 
 A refresh updates the local source of truth. The UI reacts to the resulting database change instead of depending directly on the API response.
+
+### Synchronization Center
+
+Open **Profile → Synchronization** to refresh app settings or a registered
+offline-first feature. Home and Menu manual refreshes update both cached
+snapshots. The Synchronization Center saves the latest successful sync for each
+module in ObjectBox, scoped to the API environment and account.
+
+Register offline-first modules through `bootstrap(syncModules: ...)` and connect
+their navigation with `onOpenFeature` and `onOpenHomeWidget`. A module reads its
+queue for the supplied session, checks its execution scope before sending work
+or acknowledging queued changes, and reuses the configured transport. Tag a
+request with `syncModuleId` when it depends on that module's pending changes.
+Foreground recovery checks API reachability before syncing pending work. The
+logout confirmation warns when the current session has unsynced modules.
 ObjectBox entities are intentionally separated from Domain models:
 
 ```text

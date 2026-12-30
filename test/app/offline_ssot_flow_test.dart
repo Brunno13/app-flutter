@@ -122,6 +122,7 @@ String _profileJson(String userId, String name, String email) => jsonEncode({
 });
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   loadObjectBoxLibraryForTests();
 
   test('API -> ObjectBox SSOT -> UI works completely offline after restart (including expired access token and biometric lock) and wipes everything on 401 SESSION_REVOKED', () async {

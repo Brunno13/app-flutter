@@ -15,13 +15,22 @@ part 'menu_view_model.g.dart';
 class MenuViewModel = MenuViewModelBase with _$MenuViewModel;
 
 abstract class MenuViewModelBase with Store {
-  MenuViewModelBase(this._repository) {
+  MenuViewModelBase(
+    this._repository, {
+    this.refreshCatalog,
+    this.refreshSingle,
+  }) {
     catalog = _repository.readCachedMenu();
     _subscribe();
   }
 
   final MenuRepository _repository;
   StreamSubscription<MenuCatalog?>? _catalogSubscription;
+
+  /// Optional unified manual refresh hook that synchronizes Menu and Home
+  /// together in ObjectBox (wired by the composition root).
+  final Future<void> Function()? refreshCatalog;
+  final Future<void> Function({required bool restart})? refreshSingle;
 
   int _requestId = 0;
   bool _disposed = false;
@@ -98,6 +107,8 @@ abstract class MenuViewModelBase with Store {
   Future<void> load({
     bool forceRefresh = true,
     bool reportFailureWhenCached = false,
+    bool unified = false,
+    bool restart = false,
   }) async {
     if (_disposed) return;
     final requestId = ++_requestId;
@@ -105,7 +116,15 @@ abstract class MenuViewModelBase with Store {
     failure = null;
     showInlineFailure = false;
     try {
-      await _repository.loadMenu(forceRefresh: forceRefresh);
+      final refresh = refreshCatalog;
+      final single = refreshSingle;
+      if (unified && refresh != null) {
+        await refresh();
+      } else if (forceRefresh && single != null) {
+        await single(restart: restart);
+      } else {
+        await _repository.loadMenu(forceRefresh: forceRefresh);
+      }
       if (_disposed || requestId != _requestId) return;
       catalog = _repository.readCachedMenu();
     } on MenuFailure catch (error) {
@@ -137,6 +156,16 @@ abstract class MenuViewModelBase with Store {
     showInlineFailure = false;
   }
 
+  /// Clears transient errors after an external unified refresh succeeded for
+  /// this catalog (for example when triggered from the Home tab).
+  @action
+  void notifyExternalRefreshSucceeded() {
+    if (_disposed) return;
+    failure = null;
+    showInlineFailure = false;
+    catalog = _repository.readCachedMenu();
+  }
+
   void _clearCatalog({required bool isLoading}) {
     _requestId++;
     _repository.cancelPending();
@@ -165,7 +194,7 @@ abstract class MenuViewModelBase with Store {
     if (discard) _repository.clearCache();
     _clearCatalog(isLoading: true);
     _subscribe();
-    await load(forceRefresh: true);
+    await load(restart: true);
   }
 
   @action

@@ -826,4 +826,104 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get profileSync => 'Sincronização';
+
+  @override
+  String profileSyncPendingCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString pendentes',
+      one: '1 pendente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileSignOutPendingMessage =>
+      'Existem alterações salvas apenas neste dispositivo que ainda não foram sincronizadas. Se você sair agora, esses dados poderão ser perdidos.';
+
+  @override
+  String get syncTitle => 'Sincronização';
+
+  @override
+  String get syncSectionTitle => 'Itens de sincronização';
+
+  @override
+  String get syncSectionSubtitleOnline =>
+      'Toque em um item para sincronizar manualmente.';
+
+  @override
+  String get syncSectionSubtitleOffline =>
+      'Aguardando reconexão para sincronizar.';
+
+  @override
+  String get syncOfflineTitle => 'Sem conexão com o servidor';
+
+  @override
+  String get syncOfflineMessage =>
+      'Suas alterações continuam salvas neste dispositivo e serão sincronizadas quando a conexão voltar.';
+
+  @override
+  String get syncAppConfigTitle => 'Configurações do app';
+
+  @override
+  String get syncAppConfigScope => 'Menu, perfil e preferências';
+
+  @override
+  String get syncBadgeFeatured => 'Principal';
+
+  @override
+  String get syncBadgePending => 'Pendente';
+
+  @override
+  String get syncBadgeError => 'Falha ao sincronizar';
+
+  @override
+  String get syncStatusSyncing => 'Sincronizando...';
+
+  @override
+  String get syncErrorRetryHint => 'Toque para tentar novamente.';
+
+  @override
+  String syncLastSyncedAt(String date, String time) {
+    return 'Sincronizado: $date · $time';
+  }
+
+  @override
+  String get syncNeverSynced => 'Ainda não sincronizado';
+
+  @override
+  String get syncActionAll => 'Sincronizar tudo';
+
+  @override
+  String get syncAppConfigSuccessSnackbar =>
+      'Configurações do app sincronizadas.';
+
+  @override
+  String get syncAppConfigErrorSnackbar =>
+      'Falha ao sincronizar configurações do app.';
+
+  @override
+  String syncItemSuccessSnackbar(String name) {
+    return '$name: sincronização concluída.';
+  }
+
+  @override
+  String syncItemErrorSnackbar(String name) {
+    return 'Falha ao sincronizar $name.';
+  }
+
+  @override
+  String get syncAllSuccessSnackbar => 'Todos os itens foram sincronizados.';
+
+  @override
+  String get syncAllPartialErrorSnackbar =>
+      'Alguns itens não puderam ser sincronizados.';
 }

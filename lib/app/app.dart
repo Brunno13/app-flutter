@@ -4,6 +4,7 @@ import 'package:app_flutter/app/account/account_display_name.dart';
 import 'package:app_flutter/app/localization/app_locale.dart';
 import 'package:app_flutter/app/navigation/app_router.dart';
 import 'package:app_flutter/app/navigation/session_controller.dart';
+import 'package:app_flutter/app/sync/catalog_refresh_coordinator.dart';
 import 'package:app_flutter/app/theme/app_theme.dart';
 import 'package:app_flutter/app/theme/theme_view_model.dart';
 import 'package:app_flutter/features/auth/auth.dart';
@@ -11,6 +12,7 @@ import 'package:app_flutter/features/home/home.dart';
 import 'package:app_flutter/features/menu/menu.dart';
 import 'package:app_flutter/features/profile/profile.dart';
 import 'package:app_flutter/features/security/security.dart';
+import 'package:app_flutter/features/sync/sync.dart';
 import 'package:app_flutter/l10n/app_localizations.dart';
 import 'package:app_flutter/shared/domain/network/accept_language.dart';
 import 'package:app_flutter/shared/domain/version/app_version.dart';
@@ -30,6 +32,9 @@ class App extends StatefulWidget {
     this.createSecurityViewModel,
     this.createMenuViewModel,
     this.createHomeViewModel,
+    this.catalogRefreshCoordinator,
+    this.syncRepository,
+    this.createSyncViewModel,
     this.installedVersion,
     this.homeWidgetRegistry,
     this.onOpenFeature,
@@ -74,6 +79,16 @@ class App extends StatefulWidget {
   final HomeViewModel Function(VoidCallback onCatalogInvalidated)?
   createHomeViewModel;
 
+  /// Optional unified Home + Menu manual refresh coordinator built by the
+  /// composition root.
+  final CatalogRefreshCoordinator? catalogRefreshCoordinator;
+
+  /// Optional Synchronization Center coordinator (AFT-39).
+  final SyncRepository? syncRepository;
+
+  /// Optional factory of the route-scoped Synchronization Center ViewModel.
+  final SyncViewModel Function()? createSyncViewModel;
+
   /// Installed semantic app version (`MAJOR.MINOR.PATCH`) used for
   /// `minAppVersion` enforcement on Menu and Home items.
   final AppVersion? installedVersion;
@@ -108,6 +123,16 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   late final AccountDisplayName _accountDisplayName =
       widget.accountDisplayName ?? AccountDisplayName();
 
+  StreamSubscription<List<SyncModuleSnapshot>>? _syncModulesSub;
+  StreamSubscription<int>? _pendingSyncSub;
+  int _pendingSyncModulesCount = 0;
+  bool _initialProfileSynced = false;
+  bool _initialMenuSynced = false;
+  bool _initialHomeSynced = false;
+  bool _initialAppConfigRecorded = false;
+  DateTime? _lastObservedAppConfigSync;
+  DateTime? _selfRecordedAppConfigSync;
+
   @override
   void initState() {
     super.initState();
@@ -118,8 +143,142 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         AppLocalizations.supportedLocales,
       ),
     );
+    _bindCatalogRefreshCoordinator(widget.catalogRefreshCoordinator);
+    _bindSyncRepository();
+    widget.biometricGate?.addListener(_onBiometricGateChanged);
+    _onBiometricGateChanged();
     widget.session?.addListener(_syncAccount);
     if (widget.session?.session != null) _syncAccount();
+    _setInitialSyncForeground();
+  }
+
+  @override
+  void didUpdateWidget(covariant App oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.catalogRefreshCoordinator !=
+        widget.catalogRefreshCoordinator) {
+      _detachCatalogRefreshCoordinator(oldWidget.catalogRefreshCoordinator);
+      _bindCatalogRefreshCoordinator(widget.catalogRefreshCoordinator);
+    }
+    if (oldWidget.syncRepository != widget.syncRepository) {
+      oldWidget.syncRepository?.setForeground(false);
+      _bindSyncRepository();
+      _onBiometricGateChanged();
+      _setInitialSyncForeground();
+    }
+    if (oldWidget.biometricGate != widget.biometricGate) {
+      oldWidget.biometricGate?.removeListener(_onBiometricGateChanged);
+      widget.biometricGate?.addListener(_onBiometricGateChanged);
+      _onBiometricGateChanged();
+    }
+    if (oldWidget.session != widget.session) {
+      oldWidget.session?.removeListener(_syncAccount);
+      widget.session?.addListener(_syncAccount);
+      _syncAccount();
+    }
+  }
+
+  void _bindCatalogRefreshCoordinator(CatalogRefreshCoordinator? coordinator) {
+    if (coordinator == null) return;
+    coordinator.onHomeSucceeded = () {
+      _homeViewModel?.notifyExternalRefreshSucceeded();
+      _markAppConfigComponentSynced(home: true);
+    };
+    coordinator.onMenuSucceeded = () {
+      _menuViewModel?.notifyExternalRefreshSucceeded();
+      _markAppConfigComponentSynced(menu: true);
+    };
+  }
+
+  void _detachCatalogRefreshCoordinator(
+    CatalogRefreshCoordinator? coordinator,
+  ) {
+    if (coordinator == null) return;
+    coordinator.onHomeSucceeded = null;
+    coordinator.onMenuSucceeded = null;
+  }
+
+  static DateTime? _appConfigTimestamp(List<SyncModuleSnapshot> snapshots) {
+    for (final snapshot in snapshots) {
+      if (snapshot.id == appConfigSyncModuleId) return snapshot.lastSyncedAt;
+    }
+    return null;
+  }
+
+  void _bindSyncRepository() {
+    unawaited(_syncModulesSub?.cancel());
+    _syncModulesSub = null;
+    unawaited(_pendingSyncSub?.cancel());
+    _pendingSyncSub = null;
+    final sync = widget.syncRepository;
+    if (sync == null) {
+      _pendingSyncModulesCount = 0;
+      _lastObservedAppConfigSync = null;
+      return;
+    }
+    final initial = sync.currentSnapshots;
+    _pendingSyncModulesCount = sync.pendingModulesCount;
+    _lastObservedAppConfigSync = _appConfigTimestamp(initial);
+    _pendingSyncSub = sync.watchPendingModulesCount().listen((_) {
+      if (!mounted || !identical(widget.syncRepository, sync)) return;
+      final count = sync.pendingModulesCount;
+      if (_pendingSyncModulesCount == count) return;
+      setState(() => _pendingSyncModulesCount = count);
+    });
+    _syncModulesSub = sync.watchModules().listen((_) {
+      if (!mounted || !identical(widget.syncRepository, sync)) return;
+      final syncedAt = _appConfigTimestamp(sync.currentSnapshots);
+      if (syncedAt != null && syncedAt != _lastObservedAppConfigSync) {
+        _lastObservedAppConfigSync = syncedAt;
+        if (syncedAt != _selfRecordedAppConfigSync) {
+          _initialAppConfigRecorded = true;
+          _profileViewModel?.confirmExternalSync();
+          _homeViewModel?.notifyExternalRefreshSucceeded();
+          _menuViewModel?.notifyExternalRefreshSucceeded();
+        }
+      }
+    }, onError: (Object _) {});
+  }
+
+  void _onBiometricGateChanged() {
+    widget.syncRepository?.setBiometricLocked(
+      widget.biometricGate?.isLocked ?? false,
+    );
+  }
+
+  void _setInitialSyncForeground() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    widget.syncRepository?.setForeground(
+      state == null ||
+          state == AppLifecycleState.resumed ||
+          state == AppLifecycleState.inactive,
+    );
+  }
+
+  void _markAppConfigComponentSynced({
+    bool profile = false,
+    bool menu = false,
+    bool home = false,
+  }) {
+    if (profile) _initialProfileSynced = true;
+    if (menu) _initialMenuSynced = true;
+    if (home) _initialHomeSynced = true;
+    if (!_initialAppConfigRecorded &&
+        _initialProfileSynced &&
+        _initialMenuSynced &&
+        _initialHomeSynced) {
+      final syncedAt = DateTime.fromMillisecondsSinceEpoch(
+        DateTime.now().millisecondsSinceEpoch,
+        isUtc: true,
+      );
+      _initialAppConfigRecorded =
+          widget.syncRepository?.recordModuleSynced(
+            appConfigSyncModuleId,
+            syncedAt: syncedAt,
+          ) ??
+          false;
+      if (_initialAppConfigRecorded) _selfRecordedAppConfigSync = syncedAt;
+    }
   }
 
   String? _boundUserId;
@@ -134,8 +293,14 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   MenuViewModel? _menuViewModel;
   HomeViewModel? _homeViewModel;
 
-  ProfileViewModel _sharedProfileViewModel() =>
-      _profileViewModel ??= widget.createProfileViewModel!();
+  ProfileViewModel _sharedProfileViewModel() {
+    final existing = _profileViewModel;
+    if (existing != null) return existing;
+    final created = widget.createProfileViewModel!();
+    created.onServerSyncConfirmed = () =>
+        _markAppConfigComponentSynced(profile: true);
+    return _profileViewModel = created;
+  }
 
   ProfileViewModel _profileForHome() {
     final profile = _sharedProfileViewModel();
@@ -181,6 +346,16 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     if (session?.user.id != _boundUserId ||
         session?.sessionId != _boundSessionId) {
       _refreshCatalogOnResume = false;
+      _initialProfileSynced = false;
+      _initialMenuSynced = false;
+      _initialHomeSynced = false;
+      _selfRecordedAppConfigSync = null;
+      final sync = widget.syncRepository;
+      _lastObservedAppConfigSync = sync == null
+          ? null
+          : _appConfigTimestamp(sync.currentSnapshots);
+      _initialAppConfigRecorded = _lastObservedAppConfigSync != null;
+      widget.catalogRefreshCoordinator?.reset();
       _boundUserId = session?.user.id;
       _boundSessionId = session?.sessionId;
       _accountDisplayName.syncFrom(session?.user.name);
@@ -260,6 +435,28 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     unawaited(router.push(SecurityRoute.path));
   }
 
+  void _openSync() {
+    final router = _router;
+    if (router == null) return;
+    unawaited(router.push(SyncRoute.path));
+  }
+
+  Future<void> _handleOpenFeature(MenuItem item) async {
+    final sync = widget.syncRepository;
+    if (sync != null) {
+      unawaited(sync.syncModuleIfPending(item.featureId, ignoreCooldown: true));
+    }
+    await widget.onOpenFeature!(item);
+  }
+
+  Future<void> _handleOpenHomeWidget(HomeWidget item) async {
+    final sync = widget.syncRepository;
+    if (sync != null) {
+      unawaited(sync.syncModuleIfPending(item.featureId, ignoreCooldown: true));
+    }
+    await widget.onOpenHomeWidget!(item);
+  }
+
   void _openCreateAccount() {
     final router = _router;
     if (router == null) return;
@@ -307,6 +504,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       AppLocalizations.supportedLocales,
     );
     if (!language.update(nextTag)) return;
+    widget.catalogRefreshCoordinator?.reset();
+    _initialMenuSynced = false;
+    _initialHomeSynced = false;
     final session = widget.session;
     if (session == null || session.session == null) return;
     if (widget.biometricGate?.isLocked == true || !session.isAuthenticated) {
@@ -324,12 +524,15 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused) {
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
       _wasInBackground = true;
       _refreshCatalogOnResume = false;
+      widget.syncRepository?.setForeground(false);
     } else if (state == AppLifecycleState.resumed) {
       if (_wasInBackground) _refreshCatalogOnResume = true;
       _wasInBackground = false;
+      widget.syncRepository?.setForeground(true);
       // The session listener refreshes the catalog once the session is usable.
       widget.session?.revalidate();
     }
@@ -388,6 +591,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    unawaited(_syncModulesSub?.cancel());
+    unawaited(_pendingSyncSub?.cancel());
+    widget.syncRepository?.setForeground(false);
+    _detachCatalogRefreshCoordinator(widget.catalogRefreshCoordinator);
+    widget.biometricGate?.removeListener(_onBiometricGateChanged);
     widget.session?.removeListener(_syncAccount);
     WidgetsBinding.instance.removeObserver(this);
     _profileViewModel?.dispose();
@@ -424,10 +632,15 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   avatarRevision: profile.avatarRevision,
                   installedVersion: widget.installedVersion,
                   rendererRegistry: widget.homeWidgetRegistry,
-                  onOpenWidget: widget.onOpenHomeWidget,
+                  onOpenWidget: widget.onOpenHomeWidget == null
+                      ? null
+                      : _handleOpenHomeWidget,
                   onCatalogInvalidated: _onHomeCatalogInvalidated,
                   onOpenProfile: _openProfileTab,
                   onExploreMenu: _openMenuTab,
+                  refreshCatalogOnMount:
+                      widget.syncRepository != null &&
+                      !_initialAppConfigRecorded,
                   onOpenStore: widget.onOpenStore,
                 );
               },
@@ -451,10 +664,14 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             onOpenStore: widget.onOpenStore,
           );
         }
+        final model = _sharedMenuViewModel();
         return MenuPage(
-          viewModel: _sharedMenuViewModel(),
+          viewModel: model,
+          refreshOnMount: !_initialMenuSynced || model.catalog == null,
           installedVersion: widget.installedVersion,
-          onOpenFeature: widget.onOpenFeature,
+          onOpenFeature: widget.onOpenFeature == null
+              ? null
+              : _handleOpenFeature,
           onOpenStore: widget.onOpenStore,
           onCatalogInvalidated: _onMenuCatalogInvalidated,
         );
@@ -468,6 +685,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             onSignOut: () => _handleSignOut(context),
             onEditProfile: _openEditProfile,
             onSecurity: _openSecurity,
+            onSync: widget.createSyncViewModel == null ? null : _openSync,
+            pendingSyncModulesCount: _pendingSyncModulesCount,
           ),
         ),
       ),
@@ -485,6 +704,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                 ),
               );
       },
+      syncBuilder: widget.createSyncViewModel == null
+          ? null
+          : (_) => _withUser(
+              (_) => SyncPage(createViewModel: widget.createSyncViewModel!),
+            ),
       loginBuilder: (_) {
         final factory = widget.createAuthViewModel;
         return factory == null

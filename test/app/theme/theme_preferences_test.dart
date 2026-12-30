@@ -18,6 +18,7 @@ import '../../helpers/load_objectbox_library.dart';
 import '../../helpers/memory_secure_storage.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   loadObjectBoxLibraryForTests();
   late Directory directory;
   setUp(() async {
@@ -74,6 +75,9 @@ void main() {
     test(
       'restores $mode after confirmation and clears it on offline logout',
       () async {
+        final previousOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previousOverrides);
         final api = await FakeAuthApi.start();
         addTearDown(api.stop);
         final storage = MemorySecureStorage();

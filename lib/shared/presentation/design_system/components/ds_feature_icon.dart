@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 /// Maps the canonical API Quarkus `v1.8.0` / Doop feature icon slugs onto
 /// Material icons, returning a neutral fallback icon for unknown slugs.
 ///
-/// Canonical slugs: `tasks`, `calendar`, `inbox`, `folder`, `chart`, `bell`,
-/// `clock`, `help`.
+/// Canonical slugs: `settings`, `tasks`, `calendar`, `inbox`, `folder`,
+/// `chart`, `bell`, `clock`, `help`.
 IconData dsFeatureIconForSlug(String? slug) {
   switch (slug?.trim().toLowerCase()) {
+    case 'settings':
+      return Icons.settings_outlined;
     case 'tasks':
       return Icons.check_box_outlined;
     case 'calendar':

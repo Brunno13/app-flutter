@@ -24,6 +24,7 @@ void main() {
         'Test User',
         'tester@example.org',
         'Edit Profile Data',
+        'Sync',
         'Security & Sessions',
         'App Theme',
         'Choose how the app looks',
@@ -81,6 +82,102 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(opens, 1);
+    });
+
+    testWidgets('the security row stays below sync and forwards tap', (
+      tester,
+    ) async {
+      var syncOpens = 0;
+      await tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(body: staticProfileView(onSync: () => syncOpens++)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final editTop = tester.getTopLeft(find.text('Edit Profile Data')).dy;
+      final syncTop = tester.getTopLeft(find.text('Sync')).dy;
+      final securityTop = tester
+          .getTopLeft(find.text('Security & Sessions'))
+          .dy;
+      expect(editTop, lessThan(syncTop));
+      expect(syncTop, lessThan(securityTop));
+
+      await tester.tap(find.text('Sync'));
+      await tester.pumpAndSettle();
+      expect(syncOpens, 1);
+    });
+
+    testWidgets('sync badge hides at 0, uses singular at 1 and plural at 2+', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('pt'),
+          home: Scaffold(body: staticProfileView(pendingSyncModulesCount: 0)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(DsBadge), findsNothing);
+
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('pt'),
+          home: Scaffold(body: staticProfileView(pendingSyncModulesCount: 1)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 pendente'), findsOneWidget);
+      expect(find.byType(DsBadge), findsOneWidget);
+
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('pt'),
+          home: Scaffold(body: staticProfileView(pendingSyncModulesCount: 2)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 pendentes'), findsOneWidget);
+    });
+
+    testWidgets('sign-out dialog warns when pending sync changes exist', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('pt'),
+          home: Scaffold(body: staticProfileView(pendingSyncModulesCount: 0)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sair'));
+      await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Você precisará entrar novamente com seu e-mail e senha para acessar sua conta.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('pt'),
+          home: Scaffold(body: staticProfileView(pendingSyncModulesCount: 2)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sair'));
+      await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Existem alterações salvas apenas neste dispositivo que ainda não foram sincronizadas. Se você sair agora, esses dados poderão ser perdidos.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('cancelling the sign-out dialog keeps the session', (
@@ -172,9 +269,9 @@ void main() {
       expect(avatarSkeleton.height, DsSizes.avatarXxl);
       expect(
         skeletons.where((s) => s.variant == DsSkeletonVariant.row).length,
-        2,
+        3,
       );
-      expect(find.byType(DsDivider), findsOneWidget);
+      expect(find.byType(DsDivider), findsNWidgets(2));
       expect(
         skeletons.where((s) => s.variant == DsSkeletonVariant.card).length,
         1,
